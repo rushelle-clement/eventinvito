@@ -2,10 +2,11 @@
 // Signed-out visitors see Home / Explore / How It Works; signed-in users see their workspace links.
 // Based on the Stitch "Host Dashboard" header.
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { NavLink, Outlet, Link } from 'react-router-dom'
 import { Menu, Plus, X } from 'lucide-react'
 import Logo from './Logo'
+import Loader from './Loader'
 import UserMenu from './UserMenu'
 import PlanBadge from './PlanBadge'
 import { useSiteConfig } from '../lib/siteConfig'
@@ -117,7 +118,10 @@ export default function AppLayout() {
       </header>
 
       <main id="main" className="flex-1">
-        <Outlet />
+        {/* Each page loads when it's first opened: the menu stays while it does */}
+        <Suspense fallback={<Loader label="Loading" />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <SiteFooter />

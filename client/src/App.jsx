@@ -4,27 +4,29 @@ import { Suspense, lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
 import AppLayout from './components/AppLayout'
-import SignIn from './pages/SignIn'
-import SignUp from './pages/SignUp'
-import Dashboard from './pages/Dashboard'
-import Templates from './pages/Templates'
-import InvitationEditor from './pages/InvitationEditor'
-import InvitationPreview from './pages/InvitationPreview'
-import ManageGuests from './pages/ManageGuests'
-import MyGuests from './pages/MyGuests'
-import GuestInvite from './pages/GuestInvite'
-import ForgotPassword from './pages/ForgotPassword'
-import ResetPassword from './pages/ResetPassword'
 import NotFound from './pages/NotFound'
-import TemplateDemo from './pages/TemplateDemo'
-import InvitationQr from './pages/InvitationQr'
-import Home from './pages/Home'
-import ComingSoon from './pages/ComingSoon'
 import ScrollToTop from './components/ScrollToTop'
-import Admin from './pages/Admin'
 import Loader from './components/Loader'
 
-// Loaded only when opened: the spreadsheet libraries are large and most visitors never need them
+// Every page is loaded only when it's opened, so a guest opening their invitation downloads the
+// invitation page and nothing of the editor, dashboard or admin page (and the reverse)
+const SignIn = lazy(() => import('./pages/SignIn'))
+const SignUp = lazy(() => import('./pages/SignUp'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Templates = lazy(() => import('./pages/Templates'))
+const InvitationEditor = lazy(() => import('./pages/InvitationEditor'))
+const InvitationPreview = lazy(() => import('./pages/InvitationPreview'))
+const ManageGuests = lazy(() => import('./pages/ManageGuests'))
+const MyGuests = lazy(() => import('./pages/MyGuests'))
+const GuestInvite = lazy(() => import('./pages/GuestInvite'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
+const TemplateDemo = lazy(() => import('./pages/TemplateDemo'))
+const InvitationQr = lazy(() => import('./pages/InvitationQr'))
+const Home = lazy(() => import('./pages/Home'))
+const ComingSoon = lazy(() => import('./pages/ComingSoon'))
+const Admin = lazy(() => import('./pages/Admin'))
+// The spreadsheet libraries are large and most visitors never need them
 const ImportGuests = lazy(() => import('./pages/ImportGuests'))
 const GuestAgenda = lazy(() => import('./pages/GuestAgenda'))
 const QrReply = lazy(() => import('./pages/QrReply'))
@@ -39,6 +41,8 @@ export default function App() {
   return (
     <>
     <ScrollToTop />
+    {/* Pages inside the site layout have their own (smaller) loading state, see AppLayout */}
+    <Suspense fallback={loading}>
     <Routes>
       <Route path="/signin" element={<SignIn />} />
       <Route path="/signup" element={<SignUp />} />
@@ -102,6 +106,7 @@ export default function App() {
 
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </Suspense>
     </>
   )
 }

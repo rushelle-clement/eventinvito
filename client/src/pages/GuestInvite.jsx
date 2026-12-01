@@ -6,6 +6,8 @@ import { useParams } from 'react-router-dom'
 import { LinkIcon, Clock, Heart } from 'lucide-react'
 import { api } from '../lib/api'
 import InvitationExperience from '../templates/experience/InvitationExperience'
+import { preloadDesign } from '../templates/experience/designRegistry'
+import { takeEarlyInvite } from '../lib/earlyInvite'
 import RsvpForm from '../templates/RsvpForm'
 import { invitationTitle, isBirthday, isChristmas, isCorporate, stringsFor } from '../templates/strings'
 import Loader from '../components/Loader'
@@ -44,10 +46,20 @@ export default function GuestInvite() {
     // Sent with the couple's sign-in when they open a guest's link themselves, so it isn't counted
     // as the guest opening it (guests have no sign-in, so nothing is sent for them)
     // The envelope shows for at least a moment, so a fast answer doesn't just flash
-    const started = Date.now()
+    // (usually already on its way: see lib/earlyInvite.js)
+    const early = takeEarlyInvite(token)
+    const started = early?.started ?? Date.now()
     const settle = (next) => setTimeout(() => setState(next), Math.max(0, 900 - (Date.now() - started)))
-    api(`/invite/${encodeURIComponent(token)}`)
+    const request = early
+      ? early.outcome.then(({ data, error }) => {
+          if (error) throw error
+          return data
+        })
+      : api(`/invite/${encodeURIComponent(token)}`)
+    request
       .then((data) => {
+        // Fetch the design's own code while the envelope is still showing
+        preloadDesign(data.invitation.templateKey)
         settle({ status: 'ready', ...data })
         document.title = `${invitationTitle(data.invitation, data.invitation.language)} — Invitation`
       })

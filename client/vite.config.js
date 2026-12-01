@@ -14,9 +14,24 @@ function siteUrlPlugin(env) {
   }
 }
 
+// When the API is on another address (VITE_API_URL, e.g. Render), the browser starts connecting to it
+// while the page's code is still downloading, so the invitation's details arrive sooner
+function apiPreconnectPlugin(env) {
+  let origin = ''
+  try {
+    origin = env.VITE_API_URL ? new URL(env.VITE_API_URL).origin : ''
+  } catch {
+    origin = ''
+  }
+  return {
+    name: 'api-preconnect',
+    transformIndexHtml: (html) => (origin ? html.replace('</title>', `</title>\n    <link rel="preconnect" href="${origin}" crossorigin />`) : html),
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), tailwindcss(), siteUrlPlugin(loadEnv(mode, process.cwd(), 'VITE_'))],
+  plugins: [react(), tailwindcss(), siteUrlPlugin(loadEnv(mode, process.cwd(), 'VITE_')), apiPreconnectPlugin(loadEnv(mode, process.cwd(), 'VITE_'))],
   server: {
     // Calls to /api/... from the React app are forwarded to the Express server,
     // so the client can use relative URLs like fetch("/api/auth/login").

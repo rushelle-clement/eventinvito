@@ -40,7 +40,7 @@ test.describe('Invitation editor', () => {
 
     // EDT-09: a free design publishes with the free card
     await expect(page.getByText(/publishing it uses your free card/i)).toBeVisible()
-    await page.getByRole('button', { name: 'Publish' }).click()
+    await page.getByRole('button', { name: 'Publish', exact: true }).click()
     await expect(page.getByText('Your invitation is live.')).toBeVisible()
     await page.goto('/dashboard')
     await expect(page.getByText('Free card: used')).toBeVisible()
@@ -54,7 +54,7 @@ test.describe('Invitation editor', () => {
     await page.goto(`/invitations/${second}/edit`)
     await settled(page)
     await expect(page.getByText('Your free card has already been used.')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Publish', exact: true })).toBeDisabled()
     await page.getByRole('button', { name: 'Choose a package' }).click()
     await expect(page.getByRole('dialog', { name: /^Upgrade/ })).toBeVisible()
   })
@@ -66,7 +66,7 @@ test.describe('Invitation editor', () => {
     await page.goto(`/invitations/${id}/edit`)
     await settled(page)
     await expect(page.getByText(/This invitation uses a Premium design\. Choose a package/)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Publish', exact: true })).toBeDisabled()
     // The checklist doesn't say "Ready to publish" while it still needs its package
     await expect(page.getByRole('heading', { name: 'Details complete' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Ready to publish' })).toHaveCount(0)
@@ -83,15 +83,15 @@ test.describe('Invitation editor', () => {
     await signIn(page, c)
     await page.goto(`/invitations/${id}/edit`)
     await settled(page)
-    await page.getByRole('button', { name: 'Unpublish' }).click()
-    await page.getByRole('dialog', { name: 'Unpublish this invitation?' }).getByRole('button', { name: 'Unpublish' }).click()
-    await expect(page.getByRole('button', { name: 'Publish' })).toBeEnabled()
+    await page.getByRole('button', { name: 'Unpublish', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Unpublish this invitation?' }).getByRole('button', { name: 'Unpublish', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Publish', exact: true })).toBeEnabled()
 
     const g = await browser.newPage()
     await g.goto(guest.path)
     await expect(g.getByText('Not available right now')).toBeVisible()
 
-    await page.getByRole('button', { name: 'Publish' }).click()
+    await page.getByRole('button', { name: 'Publish', exact: true }).click()
     await expect(page.getByText('Your invitation is live.')).toBeVisible()
     await g.reload()
     await expect(g.getByText('Dear Kamal Silva')).toBeVisible() // a free design opens straight away
@@ -121,7 +121,7 @@ test.describe('Invitation editor', () => {
     await settled(page)
     await openSection(page, 'RSVP Settings')
     await page.getByLabel('RSVP deadline').fill(day(-1))
-    await page.getByRole('button', { name: 'Publish' }).click()
+    await page.getByRole('button', { name: 'Publish', exact: true }).click()
     await expect(page.getByText(/today or later|deadline has already passed/i).first()).toBeVisible()
     expect((await ok(`/invitations/${id}`, { token: c.token })).invitation.status).toBe('draft')
 
@@ -131,7 +131,7 @@ test.describe('Invitation editor', () => {
     await settled(page)
     await openSection(page, 'Event Details')
     await page.getByLabel('Event date').fill(day(-3))
-    await page.getByRole('button', { name: 'Publish' }).click()
+    await page.getByRole('button', { name: 'Publish', exact: true }).click()
     await expect(page.getByText('This event date has already passed.', { exact: false }).first()).toBeVisible()
     expect((await ok(`/invitations/${free}`, { token: c.token })).invitation.status).toBe('draft')
   })

@@ -9,33 +9,7 @@ import { defaultTrackFor, getTrack } from '../music'
 import InvitationCard from '../InvitationCard'
 import useBackgroundMusic from './useBackgroundMusic'
 import MusicButton from './MusicButton'
-import PureElegance from './PureElegance'
-import ModernRomance from './ModernRomance'
-import RoyalIndian from './RoyalIndian'
-import CrimsonLove from './CrimsonLove'
-import NoirRouge from './NoirRouge'
-import RanPahana from './RanPahana'
-import GoldenVow from './GoldenVow'
-import WhiteLily from './WhiteLily'
-import RatnaMahal from './RatnaMahal'
-import GraceChapel from './GraceChapel'
-import CorporateCard from './CorporateCard'
-import ChristmasCard from './ChristmasCard'
-import ChristmasParty from './ChristmasParty'
-import { BlackTieGala, CorporateAnniversary, NetworkingCocktail, ProductLaunch, TechInnovation } from './CorporateEvent'
-import WhiteRose from './WhiteRose'
-import PinkFloral from './PinkFloral'
-import BlueBotanical from './BlueBotanical'
-import PurpleGarden from './PurpleGarden'
-import KandyanHeritage from './KandyanHeritage'
-import NelumLotus from './NelumLotus'
-import SwarnaNelum from './SwarnaNelum'
-import WhiteVeil from './WhiteVeil'
-import EnchantedStorybook from './EnchantedStorybook'
-import TropicalVows from './TropicalVows'
-import StaticCard from './StaticCard'
-import BirthdayCard from './BirthdayCard'
-import BirthdayParty from './BirthdayParty'
+import { BirthdayCard, EXPERIENCES, StaticCard } from './designRegistry'
 import { siteHost, siteUrl } from '../../lib/siteUrl'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
@@ -45,74 +19,6 @@ import { CalendarClock } from 'lucide-react'
 import { agendaStrings } from '../../lib/agenda'
 import './experience.css'
 import './designs.css'
-
-const EXPERIENCES = {
-  'pure-elegance': PureElegance,
-  'modern-romance': ModernRomance,
-  'royal-red': RoyalIndian, // Royal Indian Wedding (key kept for existing invitations)
-  'crimson-love': CrimsonLove,
-  'noir-rouge': NoirRouge,
-  'ran-pahana': RanPahana,
-  'golden-vow': GoldenVow,
-  'white-lily': WhiteLily,
-  'grace-chapel': GraceChapel,
-  'ratna-mahal': RatnaMahal,
-  'white-rose': WhiteRose,
-  'pink-floral': PinkFloral,
-  'blue-botanical': BlueBotanical,
-  'purple-garden': PurpleGarden,
-  'kandyan-heritage': KandyanHeritage,
-  'nelum-lotus': NelumLotus,
-  'swarna-nelum': SwarnaNelum,
-  'white-veil': WhiteVeil,
-  'enchanted-storybook': EnchantedStorybook,
-  'tropical-vows': TropicalVows,
-  // Free designs: one static card each (no animation, music, photos or RSVP)
-  'ivory-classic': StaticCard,
-  'modern-monochrome': StaticCard,
-  'pastel-blossom': StaticCard,
-  'sinhala-swarna': StaticCard,
-  'simple-lotus': StaticCard,
-  // Birthdays (Premium, animated)
-  'balloon-bash': BirthdayParty,
-  'ocean-adventure': BirthdayParty,
-  'fairy-garden': BirthdayParty,
-  'midnight-gala': BirthdayParty,
-  'rose-wish': BirthdayParty,
-  'midnight-glam': BirthdayParty,
-  'disco-fever': BirthdayParty,
-  'tropical-paradise': BirthdayParty,
-  // Free birthday cards
-  'confetti-pop': BirthdayCard,
-  'little-star': BirthdayCard,
-  'blush-bloom': BirthdayCard,
-  'black-gold': BirthdayCard,
-  'rose-bubbles': BirthdayCard,
-  // Corporate events (Premium, animated)
-  'black-tie-gala': BlackTieGala,
-  'tech-innovation': TechInnovation,
-  'corporate-anniversary': CorporateAnniversary,
-  'product-launch': ProductLaunch,
-  'networking-cocktail': NetworkingCocktail,
-  // Free corporate cards (a light animation on the card)
-  'corporate-elegance': CorporateCard,
-  'modern-business': CorporateCard,
-  'blue-gradient': CorporateCard,
-  'minimal-editorial': CorporateCard,
-  'emerald-prestige': CorporateCard,
-  // Christmas parties: animated (Premium)
-  'christmas-elegance': ChristmasParty,
-  'pink-christmas': ChristmasParty,
-  'winter-wonderland': ChristmasParty,
-  'cosy-christmas': ChristmasParty,
-  'christmas-after-dark': ChristmasParty,
-  // Free Christmas party cards
-  'classic-noel': ChristmasCard,
-  'candy-cane': ChristmasCard,
-  'nordic-pine': ChristmasCard,
-  'golden-star': ChristmasCard,
-  'silent-night': ChristmasCard,
-}
 
 // Theme colours as CSS variables, so experience.css can use them
 function themeVars(theme) {
@@ -276,7 +182,10 @@ export default function InvitationExperience({ invitation, guestName, rsvp, star
 
   return (
     <div className={`ei-root ${poster ? 'is-poster' : ''}`} lang={lang} style={{ ...themeVars(theme), '--ei-top': `${topOffset}px` }}>
-      <Experience invitation={invitation} guestName={guestName} rsvp={rsvp || sampleRsvp} music={music} t={t} lang={lang} startOpen={startOpen} poster={poster} />
+      {/* While the design downloads: its page colour, so nothing flashes */}
+      <Suspense fallback={<div className={poster ? 'h-full' : 'min-h-screen'} style={{ background: theme.page }} />}>
+        <Experience invitation={invitation} guestName={guestName} rsvp={rsvp || sampleRsvp} music={music} t={t} lang={lang} startOpen={startOpen} poster={poster} />
+      </Suspense>
       {!poster && agendaHref && <DayPlanButton href={agendaHref} lang={lang} invitation={invitation} music={music} t={t} />}
       {freeMusic && <MusicButton music={music} labels={t} />}
       {!poster && <BrandFooter />}
