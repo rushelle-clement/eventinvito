@@ -30,8 +30,12 @@ async function releaseFinishedDesigns({ force = false } = {}) {
 // Signature includes a custom design plus one more Premium invitation. While the couple's custom
 // design is waiting to be published, their last Premium invitation is kept for it.
 // Returns the custom design's name when publishing `templateKey` would use that last one.
+const paidLeft = (user) => {
+    const c = require("./packages").creditsOf(user);
+    return c.premium + c.plus + c.signature;
+};
 async function customDesignWaiting(user, templateKey) {
-    if (!user?.email || (user.publishCredits || 0) > 1) return null;
+    if (!user?.email || paidLeft(user) > 1) return null;
     const mine = await Template.find({ reservedFor: String(user.email).toLowerCase(), releasedAt: { $exists: false } });
     for (const t of mine) {
         if (t.key === templateKey) return null; // publishing the custom design itself

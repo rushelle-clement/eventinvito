@@ -2,8 +2,8 @@
 //  • the main names (couple, birthday person, company / title) can only get small spelling fixes,
 //    compared with the names it was first published with — so one card can't be turned into
 //    another event step by step. An admin can allow one real change.
-//  • after the event has ended its date can't be moved forward (that would reopen it for a new
-//    event). An admin can allow it when the event really moved.
+//  • its occasion (wedding, birthday…) stays (see invitationController.updateInvitation).
+//    The date can always be changed.
 //  • changes to the names, date and venue after publishing are recorded for the admin page.
 const AppError = require("./AppError");
 
@@ -37,8 +37,6 @@ function isSmallFix(original, next) {
 
 const namesOf = (invitation) => Object.fromEntries(NAME_FIELDS.map((f) => [f, invitation[f] || ""]));
 
-const lastDate = (eventDate, ceremonies) => [eventDate, ...(ceremonies || []).map((c) => c.date)].filter(Boolean).sort().pop() || "";
-
 // Before saving `changes`: refuse changes that would make it a different event
 function checkPublishedLocks(invitation, changes, user) {
     if (!invitation.isPaid() || user?.role === "admin") return;
@@ -55,18 +53,6 @@ function checkPublishedLocks(invitation, changes, user) {
             throw new AppError(403, "This invitation has been published, so its names can only get small spelling fixes. Contact us if you need to change a name.", errors, "names_locked");
         }
     }
-
-    if (!invitation.datesUnlocked && invitation.hasEnded() && ("eventDate" in changes || "ceremonies" in changes)) {
-        const next = lastDate(changes.eventDate ?? invitation.eventDate, changes.ceremonies ?? invitation.ceremonies);
-        if (next > invitation.lastEventDate()) {
-            throw new AppError(
-                403,
-                "This event has already taken place, so its date can’t be moved. Contact us if the event has been moved.",
-                { eventDate: "The event is over. Contact us if it has been moved." },
-                "event_ended"
-            );
-        }
-    }
 }
 
 // After the changes are applied (before saving): note what changed, and use up a one-off unlock
@@ -81,7 +67,6 @@ function recordPublishedChanges(invitation, before) {
         invitation.namesUnlocked = false;
         invitation.publishedNames = namesOf(invitation); // the new names are the ones that stay
     }
-    if (invitation.datesUnlocked && changed.includes("eventDate")) invitation.datesUnlocked = false;
 }
 
 // When it's published for the first time: the names it belongs to

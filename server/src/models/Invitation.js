@@ -193,6 +193,21 @@ const invitationSchema = new mongoose.Schema(
         creditUsed: { type: Boolean, default: false },
         // Which allowance paid for it: a free card (free designs only) or a premium credit
         creditKind: { type: String, enum: ["free", "premium", "printed"] },
+        // The package it was published with (paid invitations), raised by an upgrade. It never
+        // follows the account's other packages. See utils/packages.js invitationPlan
+        // The package bought for this invitation (a draft or live): Premium, Premium Plus, Signature,
+        // or Printed Cards for a printed-cards invitation. Empty: Simple Card (the free card).
+        plan: { type: String, enum: ["premium", "plus", "signature", "printed"] },
+        // An upgrade the couple asked for, waiting for payment (the admin activates it). From a free
+        // design they may also choose the Premium design (and its reply-by date) it switches to then.
+        requestedPlan: { type: String, enum: ["premium", "plus", "signature", "printed"] },
+        // Its event took place while it was published: it can't go live again, even with a new date
+        // (so a paid invitation can't be reused for another event)
+        finished: { type: Boolean, default: false },
+        requestedDesign: {
+            type: new mongoose.Schema({ key: String, name: String, rsvpDeadline: String }, { _id: false }),
+            default: undefined,
+        },
     },
     { timestamps: true }
 );
@@ -322,14 +337,19 @@ invitationSchema.methods.toOwnerJSON = function (owner) {
         photos: (this.photos || []).map(photoJSON),
         missingForPublish: this.missingForPublish(),
         paid: this.isPaid(), // publishing it again uses no credit
+        plan: this.plan || null, // the package bought for it (null: Simple Card)
+        finished: Boolean(this.finished),
         paidKind: this.paidKind(),
+        requestedPlan: this.requestedPlan || null, // an upgrade waiting for payment
+        requestedDesign: this.requestedPlan && this.requestedDesign?.key ? { key: this.requestedDesign.key, name: this.requestedDesign.name, rsvpDeadline: this.requestedDesign.rsvpDeadline || "" } : null,
         onlineUntil: this.onlineUntil(), // guests can open it until the end of this day
         ended: this.hasEnded(),
         qr: this.qrJSON(owner),
         printed: Boolean(this.printed),
-        // Published already: names only take small fixes; an ended event's date is fixed
+        // Published already: names only take small fixes, and the occasion stays
         namesLocked: this.isPaid() && !this.namesUnlocked,
-        datesLocked: this.isPaid() && this.hasEnded() && !this.datesUnlocked,
+        occasionLocked: this.isPaid(),
+        datesLocked: false, // the date can always be changed
         publishedAt: this.publishedAt,
         createdAt: this.createdAt,
         updatedAt: this.updatedAt,
@@ -362,6 +382,7 @@ invitationSchema.methods.onlineUntil = function () {
     return last ? addDays(last, 1) : "";
 };
 invitationSchema.methods.hasEnded = function () {
+    if (this.finished) return true;
     const until = this.onlineUntil();
     return Boolean(until) && todayIn(this.timeZone || "Asia/Colombo") > until;
 };
@@ -373,6 +394,14 @@ invitationSchema.methods.hasEnded = function () {
 invitationSchema.methods.qrUnlocked = function (owner) {
     if (!this.printed) return true;
     return this.isPaid() || (owner?.printedCredits || 0) > 0 || owner?.role === "admin";
+};
+
+// Once a published invitation's event has taken place it's finished for good (see `finished`).
+// Returns true when it has just been marked, so the caller can save it.
+invitationSchema.methods.markFinished = function () {
+    if (this.finished || !this.isPaid() || !this.hasEnded()) return false;
+    this.finished = true;
+    return true;
 };
 
 invitationSchema.methods.isPaid = function () {
@@ -390,7 +419,8 @@ invitationSchema.methods.paidKind = function () {
 // Simple Card (free designs) has no deadline: replies stay open until the invitation ends.
 invitationSchema.methods.isRsvpOpen = function () {
     if (this.isFreeDesign()) return !this.hasEnded();
-    if (!this.rsvpDeadline) return false;
+    // No reply-by date yet (a Simple Card just upgraded): open until the event, like before
+    if (!this.rsvpDeadline) return !this.hasEnded();
     return todayIn(this.timeZone || "Asia/Colombo") <= this.rsvpDeadline;
 };
 

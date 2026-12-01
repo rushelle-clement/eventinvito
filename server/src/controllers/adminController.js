@@ -11,7 +11,7 @@ const { releaseFinishedDesigns } = require("../utils/customDesigns");
 const AppError = require("../utils/AppError");
 const { accountStatus } = require("../utils/accountAccess");
 const { checkNewAccount, createAccount, str } = require("./authController");
-const { PLANS } = require("../utils/packages");
+const { PLANS, PAID, NAMES, higher, creditsOf } = require("../utils/packages");
 
 // Premium credits that come with each package: one invitation each (Signature's is its custom design)
 const PLAN_CREDITS = { free: 0, premium: 1, plus: 1, signature: 1 };
@@ -22,6 +22,8 @@ function planFrom(value) {
 }
 
 const MAX_CREDITS = 50;
+const LONG_LIVE_MS = 60 * 86400000; // about two months
+const FREE_ALERT_WEEK = () => Math.max(1, Number(process.env.FREE_ALERT_WEEK) || 20); // new free-only accounts a week before the admin is warned
 
 function creditsFrom(value) {
     const n = Number(value);
@@ -38,6 +40,13 @@ function invitationSummary(i) {
         status: i.status,
         paid: i.isPaid(),
         paidKind: i.paidKind(),
+        // Its own package (Simple Card, Premium…), and an upgrade waiting for payment
+        plan: i.plan || (!i.isPaid() ? null : i.printed ? "printed" : i.paidKind() === "premium" ? "premium" : "free"), // a draft with no package: none yet
+        publishedAt: i.publishedAt || null,
+        // Live for 2 months or more: worth a look (one paid invitation reused for several events?)
+        liveLong: i.status === "published" && Boolean(i.publishedAt) && Date.now() - new Date(i.publishedAt).getTime() >= LONG_LIVE_MS,
+        requestedPlan: i.requestedPlan || null,
+        requestedDesign: i.requestedPlan && i.requestedDesign?.key ? { name: i.requestedDesign.name, rsvpDeadline: i.requestedDesign.rsvpDeadline || "" } : null,
         printed: Boolean(i.printed),
         eventDate: i.eventDate,
         onlineUntil: i.onlineUntil(),
@@ -56,6 +65,9 @@ async function listInvitations(req, res) {
     const limit = PAGE_SIZES.includes(Number(req.query?.limit)) ? Number(req.query.limit) : 20;
     const filter = { status: { $ne: "archived" }, $or: [{ creditUsed: true }, { publishedAt: { $ne: null } }] };
     if (req.query?.changed === "1") filter["changeLog.0"] = { $exists: true };
+    // Published free cards (not upgraded), and invitations live for 2 months or more
+    if (req.query?.free === "1") Object.assign(filter, { creditKind: "free", plan: { $exists: false } });
+    if (req.query?.long === "1") Object.assign(filter, { status: "published", publishedAt: { $lte: new Date(Date.now() - LONG_LIVE_MS) } });
     if (q) {
         const rx = { $regex: escapeRegex(q), $options: "i" };
         const owners = await User.find({ $or: [{ name: rx }, { email: rx }] }).select("_id");
@@ -69,17 +81,60 @@ async function listInvitations(req, res) {
         .skip((page - 1) * limit)
         .limit(limit);
     const owners = new Map((await User.find({ _id: { $in: list.map((i) => i.owner) } }).select("name email")).map((u) => [String(u._id), u]));
+    const dupes = await freeCardDuplicates();
     res.json({
         success: true,
         invitations: list.map((i) => {
             const o = owners.get(String(i.owner));
-            return { ...invitationSummary(i), changeCount: (i.changeLog || []).length, owner: o ? { name: o.name, email: o.email } : null };
+            const others = i.creditKind === "free" && !i.plan ? (dupes.get(dupKey(i)) || []).filter((x) => String(x.owner) !== String(i.owner)) : [];
+            return {
+                ...invitationSummary(i),
+                changeCount: (i.changeLog || []).length,
+                owner: o ? { name: o.name, email: o.email } : null,
+                // The same names and date as a free card in another account: maybe one couple with several accounts
+                possibleDuplicate: others.length ? { accounts: new Set(others.map((x) => String(x.owner))).size } : null,
+            };
         }),
         page,
         pages,
         total,
         limit,
+        ...(await freeCardStats()),
     });
+}
+
+// ---- free cards: spotting one couple using several accounts ----
+
+const normName = (s) => String(s || "").normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+// Names (in any order) and date: "amaya|nuwan|2026-12-20"
+const dupKey = (i) => [...[i.partnerOne, i.partnerTwo, i.celebrant, i.companyName, i.eventTitle].map(normName).filter(Boolean).sort(), i.eventDate || ""].join("|");
+
+// Published free cards grouped by names and date (only groups from more than one account)
+async function freeCardDuplicates() {
+    const cards = await Invitation.find({ creditKind: "free", plan: { $exists: false }, status: { $ne: "archived" } }).select("owner partnerOne partnerTwo celebrant companyName eventTitle eventDate");
+    const groups = new Map();
+    for (const c of cards) {
+        const key = dupKey(c);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(c);
+    }
+    for (const [key, list] of groups) if (new Set(list.map((c) => String(c.owner))).size < 2) groups.delete(key);
+    return groups;
+}
+
+// Accounts that have only ever published free cards (nothing paid): in total and new this week.
+// Many new ones in a week can mean someone is making accounts to get free cards.
+async function freeCardStats() {
+    const paidOwners = new Set((await Invitation.distinct("owner", { $or: [{ plan: { $exists: true, $ne: null } }, { creditKind: { $in: ["premium", "printed"] } }] })).map(String));
+    const freeOwners = (await Invitation.distinct("owner", { creditKind: "free" })).map(String).filter((id) => !paidOwners.has(id));
+    const weekAgo = new Date(Date.now() - 7 * 86400000);
+    const newThisWeek = await User.countDocuments({ _id: { $in: freeOwners }, createdAt: { $gte: weekAgo } });
+    const dupes = await freeCardDuplicates();
+    return {
+        freeOnly: { total: freeOwners.length, newThisWeek, alert: newThisWeek >= FREE_ALERT_WEEK(), alertAt: FREE_ALERT_WEEK() },
+        possibleDuplicates: [...dupes.values()].reduce((n, list) => n + list.length, 0),
+        liveLong: await Invitation.countDocuments({ status: "published", publishedAt: { $lte: new Date(Date.now() - LONG_LIVE_MS) } }),
+    };
 }
 
 // PATCH /api/admin/invitations/:id  { namesUnlocked?, datesUnlocked? }
@@ -106,11 +161,13 @@ async function accountJSON(user, invitations, customs = []) {
         ...user.toPublicJSON(),
         disabled: user.disabled,
         freeCredits: user.freeCredits || 0,
+        credits: creditsOf(user), // paid invitations still to publish, per package
         keepAccess: user.keepAccess,
         status: await accountStatus(user, paid),
         drafts: mine.filter((i) => !i.isPaid()).length,
         customDesigns: customs.filter((t) => t.reservedFor === email && !t.releasedAt).map((t) => ({ key: t.key, name: t.name })),
-        invitations: paid.map(invitationSummary),
+        // Published ones, and drafts with a package bought or asked for
+        invitations: mine.filter((i) => i.isPaid() || i.plan || i.requestedPlan).map(invitationSummary),
     };
 }
 
@@ -121,7 +178,11 @@ const PAGE_SIZES = [10, 20, 50];
 async function listAccounts(req, res) {
     const q = str(req.query?.q).slice(0, 100);
     const filter = q ? { $or: [{ name: { $regex: escapeRegex(q), $options: "i" } }, { email: { $regex: escapeRegex(q), $options: "i" } }] } : {};
-    if (req.query?.waiting === "1") filter.requestedPlan = { $in: ["premium", "plus", "signature", "printed"] };
+    if (req.query?.waiting === "1") {
+        const upgrading = await Invitation.distinct("owner", { requestedPlan: { $in: [...PAID, "printed"] }, status: { $ne: "archived" } });
+        Object.assign(filter, { $and: [...(filter.$or ? [{ $or: filter.$or }] : []), { _id: { $in: upgrading } }] });
+        delete filter.$or;
+    }
     const limit = PAGE_SIZES.includes(Number(req.query?.limit)) ? Number(req.query.limit) : 20;
     const total = await User.countDocuments(filter);
     const pages = Math.max(1, Math.ceil(total / limit));
@@ -131,7 +192,7 @@ async function listAccounts(req, res) {
         .skip((page - 1) * limit)
         .limit(limit);
     const invitations = await Invitation.find({ owner: { $in: users.map((u) => u._id) }, status: { $ne: "archived" } }).select(
-        "owner partnerOne partnerTwo celebrant age companyName eventTitle eventType status eventDate ceremonies timeZone creditUsed creditKind publishedAt printed changeLog namesUnlocked datesUnlocked"
+        "owner partnerOne partnerTwo celebrant age companyName eventTitle eventType status eventDate ceremonies timeZone creditUsed creditKind plan requestedPlan requestedDesign publishedAt printed changeLog namesUnlocked datesUnlocked"
     );
     const customs = await Template.find({ reservedFor: { $in: users.map((u) => String(u.email).toLowerCase()) } });
     res.json({
@@ -141,7 +202,7 @@ async function listAccounts(req, res) {
         pages,
         total,
         limit,
-        waiting: await User.countDocuments({ requestedPlan: { $in: ["premium", "plus", "signature", "printed"] } }),
+        waiting: (await Invitation.distinct("owner", { requestedPlan: { $in: [...PAID, "printed"] }, status: { $ne: "archived" } })).length,
         lockAfterEvent: process.env.LOCK_AFTER_EVENT === "true", // accounts close after their event
     });
 }
@@ -157,13 +218,16 @@ async function createUserAccount(req, res) {
     const email = str(req.body?.email).toLowerCase();
     const password = typeof req.body?.password === "string" ? req.body.password : "";
     checkNewAccount({ name, email, password });
-    const plan = planFrom(req.body?.plan ?? "premium");
-    const credits = creditsFrom(req.body?.credits ?? PLAN_CREDITS[plan]);
+    const plan = planFrom(req.body?.plan ?? "free");
+    const credits = creditsFrom(req.body?.credits ?? 0);
     const printedCredits = "printedCredits" in (req.body || {}) ? creditsFrom(req.body.printedCredits) : 0;
     // Only Simple Card comes with the free card: a paid package has its own invitation (free designs
     // use it too), and Printed Cards are paper only
-    const freeCredits = "freeCredits" in (req.body || {}) ? creditsFrom(req.body.freeCredits) : plan === "free" && !printedCredits ? 1 : 0;
-    const user = await createAccount({ name, email, password, publishCredits: credits, freeCredits, printedCredits, plan });
+    // Every account has its free card (packages are bought per invitation)
+    const freeCredits = "freeCredits" in (req.body || {}) ? creditsFrom(req.body.freeCredits) : 1;
+    // A paid package's invitations are at that package; a Simple Card account given credits by
+    // hand gets Premium ones
+    const user = await createAccount({ name, email, password, publishCredits: 0, freeCredits, printedCredits, plan, credits: { [PAID.includes(plan) ? plan : "premium"]: credits } });
     res.status(201).json({ success: true, user: await accountJSON(user, []) });
 }
 
@@ -182,7 +246,18 @@ async function updateUserAccount(req, res) {
     if (!wasPaid && user.plan && user.plan !== "free" && !("freeCredits" in body)) user.freeCredits = 0;
     // Giving a paid package or Printed Cards by hand also settles the package they asked for
     if ((user.plan && user.plan !== "free") || ("printedCredits" in body && Number(body.printedCredits) > 0)) user.requestedPlan = undefined;
-    if ("credits" in body) user.publishCredits = creditsFrom(body.credits);
+    // `credits`: paid invitations at the account's package (as before); `levelCredits`: per package
+    if ("credits" in body) {
+        const at = PAID.includes(user.plan) ? user.plan : "premium";
+        user.publishCredits = 0;
+        user.credits = { ...creditsOf({ credits: user.credits }), [at]: creditsFrom(body.credits) };
+    }
+    if (body.levelCredits && typeof body.levelCredits === "object") {
+        const next = creditsOf({ credits: user.credits, publishCredits: user.publishCredits, plan: user.plan });
+        for (const p of PAID) if (p in body.levelCredits) next[p] = creditsFrom(body.levelCredits[p]);
+        user.publishCredits = 0;
+        user.credits = next;
+    }
     if ("freeCredits" in body) user.freeCredits = creditsFrom(body.freeCredits);
     if ("printedCredits" in body) {
         const firstPrinted = !user.printedMember && !(user.printedCredits > 0);
@@ -217,7 +292,7 @@ async function updateUserAccount(req, res) {
     await user.save();
 
     const invitations = await Invitation.find({ owner: user._id, status: { $ne: "archived" } }).select(
-        "owner partnerOne partnerTwo celebrant age companyName eventTitle eventType status eventDate ceremonies timeZone creditUsed creditKind publishedAt printed changeLog namesUnlocked datesUnlocked"
+        "owner partnerOne partnerTwo celebrant age companyName eventTitle eventType status eventDate ceremonies timeZone creditUsed creditKind plan requestedPlan requestedDesign publishedAt printed changeLog namesUnlocked datesUnlocked"
     );
     const customs = await Template.find({ reservedFor: String(user.email).toLowerCase() });
     res.json({ success: true, user: await accountJSON(user, invitations, customs) });
@@ -237,17 +312,52 @@ async function activateAccount(req, res) {
         user.printedMember = true;
         user.freeCredits = 0;
     } else {
-        user.plan = wanted;
-        user.publishCredits = (user.publishCredits || 0) + PLAN_CREDITS[wanted];
+        // One more invitation at that package. The account's badge shows its best package; each
+        // invitation keeps its own (an earlier Premium invitation stays Premium)
+        user.plan = higher(PLANS.includes(user.plan) ? user.plan : "free", wanted);
+        user.credits = { ...creditsOf({ credits: user.credits }), [wanted]: (creditsOf({ credits: user.credits })[wanted] || 0) + PLAN_CREDITS[wanted] };
         user.freeCredits = 0; // one invitation with the package: free designs use it too
     }
     user.requestedPlan = undefined;
     await user.save();
     const invitations = await Invitation.find({ owner: user._id, status: { $ne: "archived" } }).select(
-        "owner partnerOne partnerTwo celebrant age companyName eventTitle eventType status eventDate ceremonies timeZone creditUsed creditKind publishedAt printed changeLog namesUnlocked datesUnlocked"
+        "owner partnerOne partnerTwo celebrant age companyName eventTitle eventType status eventDate ceremonies timeZone creditUsed creditKind plan requestedPlan requestedDesign publishedAt printed changeLog namesUnlocked datesUnlocked"
     );
     const customs = await Template.find({ reservedFor: String(user.email).toLowerCase() });
     res.json({ success: true, user: await accountJSON(user, invitations, customs) });
+}
+
+// POST /api/admin/invitations/:id/upgrade — the couple paid to upgrade this invitation: it moves
+// to the package they asked for straight away (also while live). Only this invitation changes.
+async function activateUpgrade(req, res) {
+    if (!mongoose.isValidObjectId(req.params.id)) throw new AppError(404, "Invitation not found.");
+    const invitation = await Invitation.findById(req.params.id);
+    if (!invitation) throw new AppError(404, "Invitation not found.");
+    const wanted = invitation.requestedPlan;
+    if (![...PAID, "printed"].includes(wanted)) throw new AppError(400, "This invitation isn't waiting for an upgrade.", undefined, "not_waiting");
+    // Upgrading the free invitation (published with the free card): it's paid for now, so the
+    // account's free card comes back
+    const wasFreeCard = invitation.paidKind() === "free";
+    invitation.plan = wanted;
+    if (invitation.isPaid()) invitation.creditKind = wanted === "printed" ? "printed" : "premium";
+    // The Premium design they chose switches in now, with its reply-by date (a date that has passed
+    // meanwhile is left empty: replies stay open until the event, and the couple is asked for a new one)
+    const design = invitation.requestedDesign;
+    if (design?.key) {
+        const template = await Template.findOne({ key: design.key, status: "published" });
+        if (template) {
+            invitation.template = template;
+            invitation.templateKey = template.key;
+            invitation.templateVersion = template.version;
+            const today = new Date().toISOString().slice(0, 10);
+            if (design.rsvpDeadline && design.rsvpDeadline >= today) invitation.rsvpDeadline = design.rsvpDeadline;
+        }
+    }
+    invitation.requestedPlan = undefined;
+    invitation.requestedDesign = undefined;
+    await invitation.save();
+    if (wasFreeCard) await User.updateOne({ _id: invitation.owner }, { $max: { freeCredits: 1 } });
+    res.json({ success: true, invitation: invitationSummary(invitation), message: `${NAMES[wanted]} activated.` });
 }
 
 // ---- Signature custom designs ----
@@ -316,4 +426,6 @@ function passwordSuggestion(req, res) {
     res.json({ success: true, password: suggestPassword() });
 }
 
-module.exports = { activateAccount, listInvitations, updateInvitationLocks, PLAN_CREDITS, listCustomDesigns, updateCustomDesign, listAccounts, createUserAccount, updateUserAccount, passwordSuggestion };
+module.exports = {
+    activateUpgrade,
+    activateAccount, listInvitations, updateInvitationLocks, PLAN_CREDITS, listCustomDesigns, updateCustomDesign, listAccounts, createUserAccount, updateUserAccount, passwordSuggestion };

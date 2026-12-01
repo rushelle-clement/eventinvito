@@ -94,10 +94,21 @@ describe("QR replies for printed cards", () => {
         assert.equal((await find(code, "Saman Guest3")).body.matches.length, 1);
     });
 
-    it("saves the reply as coming from the QR code, and lets the guest change it", async () => {
+    it("saves the reply as coming from the QR code, and locks it: only the couple can change it", async () => {
         const [m] = (await find(code, "Amal Perera")).body.matches;
         assert.equal((await reply(code, m.id, "attending")).status, 200);
+        // Anyone with the code could try to change it: refused, and the answer stays
+        const again = await reply(code, m.id, "not_attending");
+        assert.equal(again.status, 409);
+        assert.equal(again.body.code, "already_replied");
+        assert.equal(again.body.guest.status, "attending");
+        assert.equal((await models.Guest.findById(m.id)).rsvpStatus, "attending");
+
+        // The couple sets it back to "Awaiting reply": the guest can answer by QR again
+        const reopened = await api().post(`/api/invitations/${id}/guests/${m.id}/reply`).set(auth(owner.token)).send({ response: "pending" });
+        assert.equal(reopened.status, 200);
         const res = await reply(code, m.id, "not_attending");
+        assert.equal(res.status, 200);
         assert.equal(res.body.guest.status, "not_attending");
 
         const list = await api().get(`/api/invitations/${id}/guests`).set(auth(owner.token));

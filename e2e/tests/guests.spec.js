@@ -1,0 +1,133 @@
+// The guest list (test plan: GST-…)
+const { test, expect } = require('@playwright/test')
+const { couple, signIn, draft, publish, liveInvitation, addGuest, ok, api, settled } = require('./helpers')
+
+const addDialog = (page) => page.getByRole('dialog', { name: 'Add guest' })
+const row = (page, name) => page.getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: `Select ${name}` }) })
+
+async function openGuests(page, account, id) {
+  await signIn(page, account)
+  await page.goto(`/invitations/${id}/guests`)
+  await settled(page)
+}
+
+test.describe('Guest list', () => {
+  test('GST-01 / GST-03 add a guest: phone tidied, name on invitation previewed', async ({ page }) => {
+    const c = await couple()
+    const id = await liveInvitation(c)
+    await openGuests(page, c, id)
+    await page.getByRole('button', { name: 'Add Guest' }).first().click()
+    const dlg = addDialog(page)
+    await dlg.getByLabel('Guest name *').fill('Ruwan Perera')
+    await dlg.getByRole('button', { name: 'Mr. & Mrs.' }).click()
+    await expect(dlg.getByText('Dear Mr. & Mrs. Ruwan Perera')).toBeVisible()
+    await dlg.getByLabel('Phone (for WhatsApp)').fill('077 123 4567')
+    await dlg.getByRole('button', { name: '+ Office' }).click()
+    await dlg.getByRole('button', { name: 'Add guest' }).click()
+    await expect(page.getByText('Ruwan Perera added')).toBeVisible()
+    await expect(row(page, 'Ruwan Perera')).toContainText('0771234567')
+  })
+
+  test('GST-02 a bad phone number or email is refused, nothing saved', async ({ page }) => {
+    const c = await couple()
+    const id = await liveInvitation(c)
+    await openGuests(page, c, id)
+    await page.getByRole('button', { name: 'Add Guest' }).first().click()
+    const dlg = addDialog(page)
+    await dlg.getByLabel('Guest name *').fill('Wrong Number')
+    await dlg.getByLabel('Phone (for WhatsApp)').fill('12345')
+    await dlg.getByLabel('Email').fill('not-an-email')
+    await dlg.getByRole('button', { name: 'Add guest' }).click()
+    await expect(dlg.getByRole('alert')).toContainText('Please fix the highlighted fields.')
+    await expect(dlg.getByLabel('Phone (for WhatsApp)')).toHaveAttribute('aria-invalid', 'true')
+    await expect(dlg.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true')
+    expect((await ok(`/invitations/${id}/guests`, { token: c.token })).guests).toHaveLength(0)
+  })
+
+  test('GST-04 edit and remove a guest; the removed guest’s link stops working', async ({ page, browser }) => {
+    const c = await couple()
+    const id = await liveInvitation(c)
+    const g = await addGuest(c, id, { name: 'Old Name' })
+    await openGuests(page, c, id)
+    await page.getByRole('button', { name: 'More actions for Old Name' }).click()
+    await page.getByRole('menuitem', { name: 'Edit details' }).click()
+    const dlg = page.getByRole('dialog', { name: 'Edit guest' })
+    await dlg.getByLabel('Guest name *').fill('New Name')
+    await dlg.getByRole('button', { name: 'Save changes' }).click()
+    await expect(row(page, 'New Name')).toBeVisible()
+
+    await page.getByRole('button', { name: 'More actions for New Name' }).click()
+    await page.getByRole('menuitem', { name: 'Remove guest' }).click()
+    await page.getByRole('dialog', { name: 'Remove New Name?' }).getByRole('button', { name: 'Remove guest' }).click()
+    await expect(row(page, 'New Name')).toHaveCount(0)
+    const gp = await browser.newPage()
+    await gp.goto(g.path)
+    await expect(gp.getByText(/not valid/i)).toBeVisible()
+  })
+
+  test('GST-05 copy a link: marked as shared', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    const c = await couple()
+    const id = await liveInvitation(c)
+    const g = await addGuest(c, id, { name: 'Copy Me', phone: '0771234567' })
+    await openGuests(page, c, id)
+    await page.getByRole('button', { name: 'Copy link for Copy Me' }).click()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(g.path)
+    // Copying alone doesn't prove it was sent: the toast asks
+    await page.getByRole('button', { name: 'Mark as shared' }).click()
+    await expect(row(page, 'Copy Me')).toContainText(/Shared/)
+  })
+
+  test('GST-10 / GST-11 / GST-13 groups, group counts and filters (Premium)', async ({ page }) => {
+    const c = await couple()
+    const id = await liveInvitation(c)
+    await addGuest(c, id, { name: 'Office One', group: 'office' })
+    await addGuest(c, id, { name: 'Office Two', group: 'Office' })
+    await addGuest(c, id, { name: 'Family One', group: "Bride's family" })
+    await openGuests(page, c, id)
+    const groups = page.getByRole('region', { name: 'Groups' })
+    await expect(groups.getByRole('button', { name: /^office 2/i })).toBeVisible() // "office" and "Office" are one group
+    await page.getByRole('combobox', { name: 'Group' }).selectOption({ label: 'office (2)' })
+    await expect(page.getByText(/^Showing 2 of 2 guests/)).toBeVisible()
+    await page.getByRole('combobox', { name: 'Group' }).selectOption({ index: 0 })
+    await page.getByRole('searchbox', { name: 'Search guests' }).fill('family')
+    await expect(page.getByText(/^Showing 1 of \d+ guests/)).toBeVisible()
+  })
+
+  test('GST-14 the free card holds 25 guests', async ({ page }) => {
+    const c = await couple()
+    const id = await draft(c)
+    await publish(c, id)
+    for (let i = 1; i <= 25; i += 1) await addGuest(c, id, { name: `Guest ${String(i).padStart(2, '0')}` })
+    expect((await api(`/invitations/${id}/guests`, { method: 'POST', token: c.token, body: { name: 'Guest 26' } })).status).toBeGreaterThanOrEqual(400)
+    await openGuests(page, c, id)
+    await expect(page.getByText(/added all 25 guests/i)).toBeVisible()
+    await expect(page.getByText('of 25 in Simple Card')).toBeVisible()
+  })
+
+  test('GST-15 Excel download: Premium Plus gets a file, Premium sees the upgrade message', async ({ page }) => {
+    const c = await couple()
+    const plus = await liveInvitation(c, 'plus')
+    await addGuest(c, plus)
+    await openGuests(page, c, plus)
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download Excel' }).click()])
+    expect(file.suggestedFilename()).toMatch(/\.xlsx$/)
+
+    const c2 = await couple()
+    const prem = await liveInvitation(c2, 'premium')
+    await openGuests(page, c2, prem)
+    await expect(page.getByRole('button', { name: 'Download Excel' })).toHaveCount(0)
+  })
+
+  test('GST-16 the couple marks a reply for a guest who phoned', async ({ page }) => {
+    const c = await couple()
+    const id = await liveInvitation(c)
+    await addGuest(c, id, { name: 'Phoned Aunty' })
+    await openGuests(page, c, id)
+    await page.getByRole('button', { name: 'More actions for Phoned Aunty' }).click()
+    await page.getByRole('menuitemradio', { name: 'Attending' }).click()
+    await expect(row(page, 'Phoned Aunty')).toContainText(/Attending/)
+    await page.getByRole('group', { name: 'Filter guests' }).getByRole('button', { name: /^Attending 1/ }).click()
+    await expect(page.getByText(/Showing 1 of 1 guests/)).toBeVisible()
+  })
+})

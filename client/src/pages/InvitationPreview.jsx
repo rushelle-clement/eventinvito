@@ -9,11 +9,14 @@ import FormAlert from '../components/FormAlert'
 import InvitationExperience from '../templates/experience/InvitationExperience'
 import { sampleGuestName } from '../templates/strings'
 import Loader from '../components/Loader'
+import SampleWatermark from '../components/SampleWatermark'
+import { useAuth } from '../context/AuthContext'
 
 const BAR_HEIGHT = 56
 
 export default function InvitationPreview() {
   const { id } = useParams()
+  const { user } = useAuth()
   const [params, setParams] = useSearchParams()
   const [invitation, setInvitation] = useState(null)
   const [error, setError] = useState('')
@@ -78,6 +81,8 @@ export default function InvitationPreview() {
         // the "Day plan" button, as guests will see it (only when it's switched on and in the package)
         agendaHref={invitation.agendaVisible && invitation.limits?.agenda && invitation.agenda?.length ? `/invitations/${id}/preview/agenda` : ''}
       />
+      {/* A Premium design without its package yet: marked as a sample until it's paid for */}
+      {invitation.tier !== 'free' && !invitation.printed && !invitation.paid && !invitation.plan && user?.role !== 'admin' && <SampleWatermark fixed topOffset={BAR_HEIGHT} />}
     </>
   )
 }

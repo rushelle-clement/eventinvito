@@ -37,15 +37,15 @@ describe("Packages", () => {
         });
     });
 
-    it("limits a free card to 50 guests, added one at a time (importing is Premium)", async () => {
+    it("limits a free card to 25 guests, added one at a time (importing is Premium)", async () => {
         const free = await registerUser("Free couple", { plan: "free" });
         const id = await createInvitation(free.token, {}, "ivory-classic");
         const imp = await importRows(free.token, id, rows(5));
         assert.equal(imp.status, 403);
         assert.equal(imp.body.code, "needs_plan");
 
-        for (let i = 1; i <= 50; i++) await addGuest(free.token, id, { name: `Guest ${i}` });
-        const over = await api().post(`/api/invitations/${id}/guests`).set(auth(free.token)).send({ name: "Guest 51" });
+        for (let i = 1; i <= 25; i++) await addGuest(free.token, id, { name: `Guest ${i}` });
+        const over = await api().post(`/api/invitations/${id}/guests`).set(auth(free.token)).send({ name: "Guest 26" });
         assert.equal(over.status, 403);
         assert.equal(over.body.code, "guest_limit");
         assert.match(over.body.message, /Upgrade your package/);
@@ -131,20 +131,13 @@ describe("Packages", () => {
         assert.equal((await get(couple.token, id)).body.invitation.limits.guests, 150);
     });
 
-    it("lets the admin choose an account's package, with its Premium credits", async () => {
+    it("creates accounts on the admin page with their free card (packages are bought per invitation)", async () => {
         const admin = await registerUser("Admin", { plan: null });
         await models.User.updateOne({ email: admin.email }, { $set: { role: "admin" } });
-        const create = (body) => api().post("/api/admin/users").set(auth(admin.token)).send({ name: "Amaya", password: "Password123", ...body });
-
-        const plus = await create({ email: "plus@test.local", plan: "plus" });
-        assert.equal(plus.status, 201);
-        assert.equal(plus.body.user.plan, "plus");
-        assert.equal(plus.body.user.publishCredits, 1, "Premium Plus includes one invitation");
-        assert.equal((await create({ email: "premium@test.local", plan: "premium" })).body.user.publishCredits, 1);
-        assert.equal((await create({ email: "bad@test.local", plan: "gold" })).status, 400);
-
-        const patch = await api().patch(`/api/admin/users/${plus.body.user.id}`).set(auth(admin.token)).send({ plan: "signature" });
-        assert.equal(patch.body.user.plan, "signature");
-        assert.equal(patch.body.user.publishCredits, 1, "changing the package alone doesn't change credits");
+        const made = await api().post("/api/admin/users").set(auth(admin.token)).send({ name: "Amaya", email: "made@test.local", password: "Password123" });
+        assert.equal(made.status, 201);
+        assert.equal(made.body.user.freeCredits, 1);
+        assert.equal(made.body.user.publishCredits, 0);
+        assert.equal(made.body.user.plan, "free");
     });
 });

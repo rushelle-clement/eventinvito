@@ -7,6 +7,8 @@ const {
     updateInvitation,
     publishInvitation,
     unpublishInvitation,
+    requestUpgrade,
+    cancelUpgrade,
     archiveInvitation,
 } = require("../controllers/invitationController");
 const { importGuests } = require("../controllers/guestImportController");
@@ -28,6 +30,8 @@ router.patch("/:id", updateInvitation);
 router.delete("/:id", archiveInvitation);
 router.post("/:id/publish", publishInvitation);
 router.post("/:id/unpublish", unpublishInvitation);
+router.post("/:id/upgrade", requestUpgrade); // ask to upgrade this invitation (waits for payment)
+router.delete("/:id/upgrade", cancelUpgrade);
 
 // Photos (stored in Cloudinary)
 router.post("/:id/photos/signature", photoSignature);

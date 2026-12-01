@@ -1,0 +1,299 @@
+/* Tropical Vows (tv-). The opening plays on its own as a CSS timeline (seconds):
+   0.0 the garden at golden hour fades in · 0.3 leaf curtains slide in from both sides ·
+   1.1 the hanging heliconia drops in from the top · 1.9 the card rises, crowned with flowers ·
+   2.6 guest · 2.9 names · 3.5 date · 3.7 venue · 4.1 "Open Invitation".
+   On the tap (is-leaving, 1.3 s): the leaves sweep apart, the heliconia lifts away, petals scatter. */
+
+.tv-opening,
+.tv-invite {
+  --tv-green: #1f3d2b;
+  --tv-crimson: #b3203a;
+  --tv-orange: #e0662a;
+  --tv-gold: #c9962f;
+  --tv-pink: #e2557f;
+}
+
+/* ================================================================ opening */
+.tv-opening {
+  position: fixed;
+  inset: var(--ei-top, 0px) 0 0 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
+  flex-direction: column;
+  padding: 40px 16px 28px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  text-align: center;
+  background: #f6ecd2;
+}
+.tv-opening.is-leaving { animation: tv-leave 1.3s ease forwards; pointer-events: none; }
+@keyframes tv-leave {
+  0%, 55% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+/* the garden at golden hour */
+.tv-bg { position: absolute; inset: 0; pointer-events: none; opacity: 0; animation: tv-fade 1.2s ease forwards; }
+.tv-bg img { width: 100%; height: 100%; object-fit: cover; }
+@keyframes tv-fade { to { opacity: 1; } }
+/* a warm glow behind the card, so the text always reads */
+.tv-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(calc(120 * var(--ei-vmin, 1vmin)), 820px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 250, 236, 0.9) 0%, rgba(255, 244, 214, 0.55) 38%, rgba(255, 240, 205, 0) 68%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0;
+  animation: tv-fade 1.6s ease 0.5s forwards;
+}
+.tv-open-drift { z-index: 4; }
+
+/* leaf curtains: slide in from the sides, then sway as if in a warm breeze */
+.tv-curtains { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.tv-curtain { position: absolute; top: -2%; bottom: -2%; width: min(calc(34 * var(--ei-vw, 1vw)), calc(36 * var(--ei-vh, 1svh)), 360px); }
+.tv-curtain img { display: block; width: 100%; height: 100%; object-fit: cover; max-width: none; filter: drop-shadow(0 10px 18px rgba(20, 50, 25, 0.25)); }
+.tv-curtain.left { left: 0; transform-origin: 0 0; animation: tv-in-left 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both, tv-sway-left 6s ease-in-out 1.9s infinite alternate; }
+.tv-curtain.left img { object-position: 0 50%; }
+.tv-curtain.right { right: 0; transform-origin: 100% 0; animation: tv-in-right 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.45s both, tv-sway-right 6.6s ease-in-out 2s infinite alternate; }
+.tv-curtain.right img { object-position: 100% 50%; }
+@keyframes tv-in-left { from { transform: translateX(-105%) rotate(-4deg); } to { transform: none; } }
+@keyframes tv-in-right { from { transform: translateX(105%) rotate(4deg); } to { transform: none; } }
+@keyframes tv-sway-left { from { transform: rotate(0deg); } to { transform: rotate(1.3deg) translateX(4px); } }
+@keyframes tv-sway-right { from { transform: rotate(0deg); } to { transform: rotate(-1.3deg) translateX(-4px); } }
+
+/* the hanging heliconia drops in from the top and swings gently */
+.tv-heliconia {
+  position: absolute;
+  top: -1%;
+  right: calc(18 * var(--ei-vw, 1vw));
+  width: min(calc(15 * var(--ei-vmin, 1vmin)), 120px);
+  transform-origin: 50% 0;
+  animation: tv-swing 5s ease-in-out 2.4s infinite alternate;
+}
+.tv-heliconia img { display: block; width: 100%; max-width: none; filter: drop-shadow(0 12px 14px rgba(90, 20, 30, 0.25)); transform: translateY(-105%); animation: tv-drop 1.5s cubic-bezier(0.3, 1.3, 0.5, 1) 1.1s forwards; }
+@keyframes tv-drop { to { transform: none; } }
+@keyframes tv-swing { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+/* on narrow phones it hangs between the right leaves and the card, smaller */
+@media (max-aspect-ratio: 3/4) {
+  .tv-heliconia { right: calc(6 * var(--ei-vw, 1vw)); width: min(calc(14 * var(--ei-vw, 1vw)), 70px); }
+}
+
+/* the card: ivory, crowned with flowers */
+.tv-open-card {
+  position: relative;
+  z-index: 3;
+  display: flow-root;
+  flex-shrink: 0;
+  /* height-aware, so the button stays on screen on short phones and landscape */
+  width: max(240px, min(calc(78 * var(--ei-vw, 1vw)), 360px, calc((calc(100 * var(--ei-vh, 1svh)) - var(--ei-top, 0px) - 90px) * 0.66)));
+  margin-top: clamp(26px, calc(6 * var(--ei-vh, 1svh)), 56px);
+  padding: 0 22px;
+  border-radius: 26px;
+  background: rgba(255, 251, 243, 0.96);
+  box-shadow: 0 0 70px -14px rgba(255, 236, 190, 0.95), 0 40px 70px -44px rgba(40, 60, 30, 0.7), inset 0 0 0 1px rgba(201, 150, 47, 0.45);
+  opacity: 0;
+  animation: tv-card 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) 1.9s forwards;
+}
+@keyframes tv-card { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 1; transform: none; } }
+.tv-open-card::before,
+.tv-card::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(201, 150, 47, 0.4);
+  border-radius: 20px;
+  pointer-events: none;
+}
+.tv-crown {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 130%;
+  max-width: none;
+  margin: -17% -15% -7%;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 12px rgba(40, 60, 30, 0.22));
+}
+.tv-open-card .tv-crown { transform-origin: 50% 80%; animation: tv-bloom 1.3s cubic-bezier(0.2, 0.9, 0.3, 1.15) 2.1s both; }
+@keyframes tv-bloom { from { opacity: 0; transform: scale(0.6) translateY(16px); } to { opacity: 1; transform: none; } }
+
+.tv-open-text { position: relative; padding: 0 0 clamp(22px, calc(4.5 * var(--ei-vh, 1svh)), 34px); }
+.tv-step { opacity: 0; animation: tv-step 1s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.tv-step.s1 { animation-delay: 2.6s; }
+.tv-step.s2 { animation-delay: 2.9s; animation-duration: 1.4s; }
+.tv-step.s3 { animation-delay: 3.5s; }
+.tv-step.s4 { animation-delay: 3.7s; }
+.tv-step.s5 { animation-delay: 4.1s; }
+@keyframes tv-step { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+.tv-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ei-accent-text); }
+.tv-eyebrow.is-local { letter-spacing: normal; text-transform: none; font-size: 14px; }
+.tv-open-names { margin-top: 6px; font-family: var(--ei-names-font); font-style: italic; font-weight: 500; font-size: clamp(34px, min(calc(10.5 * var(--ei-vw, 1vw)), calc(6.2 * var(--ei-vh, 1svh))), 50px); line-height: 1.05; color: var(--tv-green); overflow-wrap: anywhere; }
+.tv-open-names span { display: block; }
+.tv-amp { font-family: 'Great Vibes', var(--ei-names-font); font-style: normal; font-weight: 400; color: var(--tv-crimson); }
+.tv-open-names .tv-amp { font-size: 0.72em; }
+.tv-open-names:lang(si), .tv-open-names:lang(ta) { font-style: normal; font-size: clamp(24px, min(calc(8 * var(--ei-vw, 1vw)), calc(5 * var(--ei-vh, 1svh))), 36px); line-height: 1.3; }
+.tv-open-date { margin-top: clamp(10px, calc(2 * var(--ei-vh, 1svh)), 16px); font-family: var(--ei-heading-font); font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ei-text); }
+.tv-open-venue { margin-top: 2px; font-family: var(--ei-heading-font); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ei-muted); }
+.tv-open-date.is-local, .tv-open-venue.is-local { letter-spacing: normal; text-transform: none; font-size: 15px; }
+.tv-open-btn {
+  margin-top: clamp(12px, calc(2.4 * var(--ei-vh, 1svh)), 20px);
+  padding: clamp(10px, calc(1.8 * var(--ei-vh, 1svh)), 13px) clamp(20px, calc(6 * var(--ei-vw, 1vw)), 30px);
+  white-space: nowrap;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #d0324a, var(--tv-crimson));
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  box-shadow: 0 0 0 1px rgba(201, 150, 47, 0.55), 0 12px 26px -12px rgba(150, 20, 40, 0.8);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.tv-open-btn:hover { transform: translateY(-1px); }
+.tv-open-btn:focus-visible { outline: 2px solid var(--tv-crimson); outline-offset: 4px; }
+.tv-open-btn:lang(si), .tv-open-btn:lang(ta) { letter-spacing: normal; text-transform: none; font-size: 15px; }
+
+/* ---- the tap: leaves sweep apart, the heliconia lifts away, petals scatter ---- */
+.is-leaving .tv-curtain.left { animation: tv-out-left 1.1s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+.is-leaving .tv-curtain.right { animation: tv-out-right 1.1s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+@keyframes tv-out-left { to { transform: translateX(-110%) rotate(-6deg); } }
+@keyframes tv-out-right { to { transform: translateX(110%) rotate(6deg); } }
+.is-leaving .tv-heliconia { animation: tv-lift 0.9s cubic-bezier(0.6, 0, 0.4, 1) forwards; }
+@keyframes tv-lift { to { transform: translateY(-110%); } }
+.is-leaving .tv-open-card { opacity: 1; animation: tv-card-out 1s ease 0.1s forwards; }
+@keyframes tv-card-out { to { opacity: 0; transform: scale(1.06); } }
+.tv-scatter { position: absolute; left: 50%; top: 50%; z-index: 5; pointer-events: none; }
+.tv-scatter span { position: absolute; left: 0; top: 0; width: 34px; margin: -17px 0 0 -17px; opacity: 0; }
+.tv-scatter img { width: 100%; display: block; }
+.is-leaving .tv-scatter span { animation: tv-scatter 1.15s cubic-bezier(0.15, 0.7, 0.3, 1) var(--dl) forwards; }
+@keyframes tv-scatter {
+  0% { opacity: 0; transform: rotate(var(--a)) translateX(0) rotate(0deg) scale(0.6); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--r)) rotate(220deg) scale(1.1); }
+}
+
+/* ================================================================ invitation */
+.tv-invite {
+  position: relative;
+  overflow-x: clip;
+  background-color: var(--ei-page);
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 214, 150, 0.35), transparent 55%),
+    radial-gradient(ellipse at 0% 100%, rgba(31, 61, 43, 0.08), transparent 50%);
+}
+.tv-invite.is-entering { animation: tv-enter 1.1s ease both; }
+@keyframes tv-enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.tv-invite-drift { height: calc(calc(100 * var(--ei-vh, 1svh)) - var(--ei-top, 0px)); z-index: 0; }
+
+.tv-section { position: relative; z-index: 1; max-width: 700px; margin: 0 auto; padding: 0 22px 32px; }
+.tv-last { padding-bottom: 72px; }
+.tv-hero { padding-top: 80px; padding-bottom: 64px; min-height: calc(calc(100 * var(--ei-vh, 1svh)) - var(--ei-top, 0px)); display: grid; align-items: center; max-width: 760px; }
+
+/* bouquets in the hero's corners, behind the card */
+.tv-corner { position: absolute; z-index: 0; width: min(calc(56 * var(--ei-vw, 1vw)), 380px); max-width: none; pointer-events: none; filter: drop-shadow(0 10px 16px rgba(20, 50, 25, 0.2)); }
+.tv-corner.tl { left: calc(-6 * var(--ei-vw, 1vw)); top: 0; }
+.tv-corner.br { right: calc(-6 * var(--ei-vw, 1vw)); bottom: 0; transform: rotate(180deg); }
+@media (min-width: 800px) {
+  .tv-corner.tl { left: -150px; }
+  .tv-corner.br { right: -150px; }
+}
+/* wide screens: the bouquets sit beside the card, framing it rather than covering its edges */
+@media (min-width: 1100px) {
+  .tv-corner { width: 420px; }
+  .tv-corner.tl { left: -300px; top: 20px; }
+  .tv-corner.br { right: -300px; bottom: 20px; }
+}
+
+.tv-card {
+  position: relative;
+  z-index: 1;
+  display: flow-root;
+  padding: 0 9%;
+  text-align: center;
+  background: var(--ei-card);
+  border-radius: 30px;
+  box-shadow: 0 0 80px -30px rgba(255, 228, 170, 0.9), 0 44px 80px -56px rgba(40, 60, 30, 0.6), inset 0 0 0 1px rgba(201, 150, 47, 0.4);
+}
+.tv-card::before { inset: 10px; border-radius: 22px; }
+.tv-card .tv-crown { width: 128%; margin: -15% -14% -5%; }
+.tv-card-body { position: relative; padding: 0 0 52px; }
+
+.tv-greeting { display: inline-block; padding: 6px 16px; border-radius: 9999px; background: var(--ei-soft); color: var(--ei-accent-text); font-size: 14px; font-weight: 600; }
+.tv-blessing, .tv-hostline { margin: 10px auto 0; max-width: 28rem; font-family: var(--ei-heading-font); font-style: italic; font-size: 16px; color: var(--ei-muted); }
+.tv-names { margin-top: 14px; font-family: var(--ei-names-font); font-style: italic; font-weight: 500; line-height: 1.02; color: var(--tv-green); overflow-wrap: anywhere; }
+.tv-names > span { display: block; }
+.tv-name { font-size: clamp(46px, calc(12.5 * var(--ei-vw, 1vw)), 76px); animation: tv-name 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.tv-names .tv-amp { font-size: clamp(32px, calc(8 * var(--ei-vw, 1vw)), 46px); animation: tv-name 1.2s ease both; }
+.tv-names:lang(si) .tv-name, .tv-names:lang(ta) .tv-name { font-style: normal; font-size: clamp(32px, calc(9 * var(--ei-vw, 1vw)), 50px); line-height: 1.3; }
+@keyframes tv-name { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.tv-message { margin: 18px auto 0; max-width: 26rem; font-family: var(--ei-heading-font); font-size: 18px; line-height: 1.6; color: var(--ei-muted); }
+.tv-weekday { margin-top: 22px; font-family: var(--ei-heading-font); font-size: 12px; font-weight: 600; letter-spacing: 0.26em; text-transform: uppercase; color: var(--ei-accent-text); }
+.tv-invite:not(:lang(en)) .tv-weekday { letter-spacing: normal; text-transform: none; font-size: 14px; }
+.tv-date { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 4px; font-family: var(--ei-heading-font); font-size: clamp(22px, calc(6 * var(--ei-vw, 1vw)), 30px); color: var(--tv-green); }
+.tv-date-flower { width: 22px; flex-shrink: 0; transform: rotate(-12deg); }
+.tv-date-flower.is-flipped { transform: scaleX(-1) rotate(-12deg); }
+.tv-when, .tv-venue { margin-top: 8px; font-family: var(--ei-heading-font); font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ei-text); }
+.tv-venue { margin-top: 2px; color: var(--ei-muted); }
+.tv-when.is-local, .tv-venue.is-local { letter-spacing: normal; text-transform: none; font-size: 15px; }
+.tv-sub { margin-top: 4px; font-size: 15px; line-height: 1.6; color: var(--ei-muted); }
+
+.tv-details { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.tv-panel {
+  position: relative;
+  padding: 30px 24px 28px;
+  text-align: center;
+  background: rgba(255, 251, 243, 0.94);
+  border: 1px solid var(--ei-border);
+  border-radius: 22px;
+  box-shadow: 0 26px 46px -40px rgba(40, 60, 30, 0.65);
+}
+.tv-icon { display: block; margin: 0 auto 10px; color: var(--tv-crimson); }
+.tv-panel-flower { display: block; width: 34px; margin: 0 auto 8px; }
+.tv-panel-title { margin-top: 8px; font-family: var(--ei-heading-font); font-size: 24px; color: var(--ei-text); }
+.tv-panel-title.big { font-size: clamp(28px, calc(6 * var(--ei-vw, 1vw)), 36px); }
+.tv-link { display: inline-block; margin-top: 12px; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ei-accent-text); border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+
+.tv-ceremonies { margin-top: 14px; }
+.tv-ceremonies > li { padding: 16px 0; border-top: 1px solid var(--ei-border); }
+.tv-ceremonies > li:first-child { border-top: 0; }
+.tv-cer-name { font-family: var(--ei-heading-font); font-size: 24px; color: var(--ei-text); }
+.tv-cer-when { margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--ei-accent-text); }
+
+/* the RSVP panel wears the big bouquet on top */
+.tv-rsvp { margin-top: clamp(90px, calc(22 * var(--ei-vw, 1vw)), 150px); padding-top: 0; }
+.tv-bouquet { display: block; width: min(86%, 400px); margin: calc(-1 * clamp(90px, calc(22 * var(--ei-vw, 1vw)), 150px)) auto 10px; filter: drop-shadow(0 12px 16px rgba(20, 50, 25, 0.22)); }
+
+/* photos: soft rounded frames; same size in every row; an odd last photo takes the row */
+.tv-photos { display: grid; gap: 12px; margin-top: 16px; grid-template-columns: repeat(2, 1fr); }
+.tv-photo { overflow: hidden; aspect-ratio: 3 / 4; border-radius: 22px; box-shadow: 0 0 0 1px rgba(201, 150, 47, 0.45), 0 18px 32px -24px rgba(40, 60, 30, 0.7); }
+.tv-photos.count-1 { grid-template-columns: 1fr; }
+.tv-photos.count-1 .tv-photo { max-width: 360px; width: 100%; margin: 0 auto; }
+.tv-photos.count-3 .tv-photo:last-child,
+.tv-photos.count-5 .tv-photo:last-child { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+@media (min-width: 640px) {
+  .tv-photos.count-3, .tv-photos.count-6 { grid-template-columns: repeat(3, 1fr); }
+  .tv-photos.count-3 .tv-photo:last-child { grid-column: auto; aspect-ratio: 3 / 4; }
+}
+.tv-photo img { width: 100%; height: 100%; object-fit: cover; }
+
+.tv-sign { font-family: var(--ei-names-font); font-style: italic; font-weight: 500; font-size: 34px; color: var(--tv-green); }
+.tv-invite:not(:lang(en)) .tv-sign { font-style: normal; font-size: 26px; }
+.tv-sign-spray { display: block; width: min(70%, 280px); margin: 6px auto 0; filter: drop-shadow(0 8px 12px rgba(20, 50, 25, 0.2)); }
+
+/* ================================================================ thumbnails & reduced motion */
+.is-poster .tv-opening { position: absolute; inset: 0; }
+.is-poster .tv-scatter { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* a still opening: the finished garden and card, no drop, swing or scatter */
+  .tv-opening *, .tv-opening *::before, .tv-opening *::after { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .tv-scatter { display: none; }
+  .tv-name, .tv-names .tv-amp, .tv-invite.is-entering { animation: none; }
+}

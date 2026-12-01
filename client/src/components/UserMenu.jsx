@@ -51,9 +51,11 @@ export default function UserMenu() {
           <div className="border-b border-bone px-3 py-3">
             <p className="text-title-md text-espresso">{user?.name}</p>
             <p className="truncate text-body-sm text-on-surface-variant">{user?.email}</p>
-            <div className="mt-2.5">
-              <PlanBadge user={user} onClick={() => setOpen(false)} />
-            </div>
+            {(user?.role === 'admin' || user?.requestedPlan) && (
+              <div className="mt-2.5">
+                <PlanBadge user={user} onClick={() => setOpen(false)} />
+              </div>
+            )}
           </div>
           {user?.role === 'admin' && (
             <button

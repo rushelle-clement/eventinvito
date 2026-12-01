@@ -7,7 +7,7 @@ const { LOGGED_FIELDS, checkPublishedLocks, recordPublishedChanges, rememberPubl
 const User = require("../models/User");
 const AppError = require("../utils/AppError");
 const { customDesignWaiting, KEPT_FOR_CUSTOM } = require("../utils/customDesigns");
-const { limitsFor } = require("../utils/packages");
+const { PAID, rank, bestCredit, limitsFor, invitationPlan, NAMES } = require("../utils/packages");
 const { MAX_AGENDA } = require("../models/Invitation");
 
 // Fields a couple may change through the API. Anything else in the request body is ignored,
@@ -64,15 +64,58 @@ async function takeCredit(userId, field) {
     if (updated && field === "publishCredits" && !updated.plan) await User.updateOne({ _id: userId, plan: { $exists: false } }, { $set: { plan: "premium" } });
     return Boolean(updated);
 }
+// One paid invitation at `plan` (premium / plus / signature). Packages bought per invitation
+// (`credits`) first; accounts from before that use their `publishCredits` at the account's package.
+async function takePaidCredit(user, plan) {
+    const field = `credits.${plan}`;
+    const updated = await User.findOneAndUpdate({ _id: user._id, [field]: { $gte: 1 } }, { $inc: { [field]: -1 } });
+    if (updated) return true;
+    const fresh = await User.findById(user._id);
+    if (!fresh || (fresh.publishCredits || 0) < 1) return false;
+    const legacyPlan = PAID.includes(fresh.plan) ? fresh.plan : "premium";
+    if (legacyPlan !== plan) return false;
+    return takeCredit(user._id, "publishCredits");
+}
+const giveBackPaidCredit = (userId, plan) => User.updateOne({ _id: userId }, { $inc: { [`credits.${plan}`]: 1 } });
+
 const NO_CREDIT = () =>
-    new AppError(403, "You've already used your free card. Choose a Premium package to publish another invitation — please contact EventInvito.", undefined, "no_credit");
+    new AppError(
+        403,
+        "Your free card has already been used. Choose a package for this invitation to publish it.",
+        undefined,
+        "no_credit"
+    );
+const NEEDS_UPGRADE = () =>
+    new AppError(
+        403,
+        "This invitation is on Simple Card, so it can only use free designs. Upgrade this invitation to Premium to use an animated design.",
+        undefined,
+        "needs_upgrade"
+    );
 const NEEDS_PREMIUM = () =>
     new AppError(
         403,
-        "Animated designs are part of the Premium packages. Contact EventInvito to upgrade, or switch to a free design to publish with your free card.",
+        "This invitation uses a Premium design. Choose a package for it to publish — or switch to a free design to publish it with your free card.",
         undefined,
         "needs_premium"
     );
+
+// Paper cards and online invitations together are Premium Plus (its online invitation has a QR
+// code for paper-card guests). So an account with printed cards can't also publish a free card or a
+// Premium invitation, and the other way round; Premium Plus and Signature are fine.
+const PAPER_AND_ONLINE = () =>
+    new AppError(
+        403,
+        "For paper cards and online invitations together, choose Premium Plus — its online invitation has a QR code for your paper-card guests.",
+        undefined,
+        "needs_plus"
+    );
+async function checkPaperAndOnline(user, invitation) {
+    if (user.role === "admin") return;
+    const others = await Invitation.find({ owner: user._id, _id: { $ne: invitation._id }, status: { $ne: "archived" }, $or: [{ creditUsed: true }, { publishedAt: { $ne: null } }] }).populate("template", "tier");
+    const basicOnline = (i) => !i.printed && ["free", "premium"].includes(invitationPlan(i, user));
+    if (invitation.printed ? others.some(basicOnline) : basicOnline(invitation) && others.some((i) => i.printed)) throw PAPER_AND_ONLINE();
+}
 
 // Pick and check the editable fields from a request body.
 function readChanges(body = {}, current = {}) {
@@ -271,44 +314,8 @@ async function createInvitation(req, res) {
 // Printed cards still keep a design (a free one for the event type) so the invitation can be
 // moved to online cards later; guests never see it. The QR code is switched on from the start.
 async function createPrintedInvitation(req, res) {
-    // Printed Cards is a package the admin turns on (a Printed Cards credit). Premium Plus and
-    // Signature already have a QR code on their own invitations, so they never need it.
-    if (req.user.role !== "admin") {
-        // Premium (or a Premium package waiting for payment): a QR code is part of Premium Plus
-        if (req.user.plan === "premium" || ["premium", "plus", "signature"].includes(req.user.requestedPlan)) {
-            throw new AppError(
-                403,
-                "Printed cards with a QR code are part of Premium Plus. Upgrade to Premium Plus (you only pay the difference) to add a QR code for your paper-card guests.",
-                undefined,
-                "needs_plus"
-            );
-        }
-        if (["plus", "signature"].includes(req.user.plan)) {
-            throw new AppError(
-                403,
-                "Your package already includes a QR code. Open your invitation, mark paper-card guests as “Physical card” and use its QR code page.",
-                undefined,
-                "has_qr"
-            );
-        }
-        // (or chose it when signing up: they can set it up while it waits for payment)
-        const customer =
-            (req.user.printedCredits || 0) > 0 ||
-            req.user.printedMember ||
-            req.user.requestedPlan === "printed" ||
-            (await Invitation.exists({ owner: req.user._id, printed: true, creditKind: "printed" }));
-        if (!customer) throw NEEDS_PRINTED();
-        // One event, one guest list: after the free online card has been used, printed cards for the
-        // same couple would be a second list. Paper and online cards together are Premium Plus.
-        if (await Invitation.exists({ owner: req.user._id, creditKind: "free" })) {
-            throw new AppError(
-                403,
-                "You’ve already used your free online card. To send printed cards with a QR code as well, choose Premium Plus: online invitations and paper cards in one guest list.",
-                undefined,
-                "used_free_card"
-            );
-        }
-    }
+    // Anyone can start printed cards: they're paid per invitation (Printed Cards, one QR code each)
+    // before publishing. Paper and online cards together are Premium Plus — see checkPaperAndOnline.
     const eventType = req.body?.eventType;
     if (!Template.EVENT_TYPES.includes(eventType)) throw new AppError(400, "Choose the type of event.", { eventType: "Choose the type of event." });
     const designTypes = FIXED_TYPES.includes(eventType) ? [eventType] : Template.COUPLE_OCCASIONS;
@@ -346,6 +353,8 @@ async function getInvitation(req, res) {
 // Also accepts { templateKey } to switch to another published design.
 async function updateInvitation(req, res) {
     const invitation = await findOwned(req);
+    // Its event took place while live: it stays finished, whatever the date is changed to
+    invitation.markFinished();
 
     const { changes, errors } = readChanges(req.body, invitation);
 
@@ -388,31 +397,42 @@ async function updateInvitation(req, res) {
         );
     }
 
-    // Printed cards moving to online invitations (e.g. after upgrading to Premium Plus) by choosing
-    // a design. Once paid for, that needs a Premium credit, like publishing a new online invitation.
-    const toOnline = Boolean(newTemplate && invitation.printed && newTemplate.tier !== "free");
-    const paidPrinted = toOnline && invitation.paidKind() === "printed";
-    // A live invitation published as a free card can only switch to an animated design with a premium credit
-    const upgrade = paidPrinted || Boolean(newTemplate && newTemplate.tier !== "free" && invitation.status === "published" && invitation.paidKind() === "free");
-    if (upgrade && !((req.user.publishCredits || 0) > 0)) throw paidPrinted ? NEEDS_ONLINE() : NEEDS_PREMIUM(); // checked before anything changes
+    // Printed Cards is a separate package: paper cards only, it can't move to an online design
+    if (newTemplate && invitation.printed && newTemplate.tier !== "free") {
+        throw new AppError(400, "Printed Cards are paper cards with a QR code only, so they can't change to an online design.", { templateKey: "Printed Cards can't use an online design." }, "printed_only");
+    }
+    // Published already: it stays the same occasion (a paid wedding can't become a birthday)
+    if (invitation.isPaid() && req.user.role !== "admin" && "eventType" in changes && changes.eventType !== invitation.eventType) {
+        throw new AppError(
+            403,
+            "This invitation has been published, so its occasion can't be changed. Contact us if you need to change it.",
+            { eventType: "Can't be changed after publishing." },
+            "occasion_locked"
+        );
+    }
+    // A live Simple Card switching to an animated design: a paid invitation the account has upgrades it
+    const upgrade = Boolean(newTemplate && newTemplate.tier !== "free" && invitation.status === "published" && invitation.paidKind() === "free");
+    const upgradePlan = upgrade ? bestCredit(req.user) : null;
+    if (upgrade && !upgradePlan) throw NEEDS_UPGRADE(); // checked before anything changes
     if (upgrade) await keepForCustom(req.user, newTemplate.key);
 
-    // Published already: it stays the same event (names, and an ended event's date)
+    // Published already: it stays the same event (names)
     checkPublishedLocks(invitation, changes, req.user);
     const before = Object.fromEntries(LOGGED_FIELDS.map((f) => [f, invitation[f]]));
 
     Object.assign(invitation, changes);
     recordPublishedChanges(invitation, before);
-    if (toOnline) invitation.printed = false; // guests keep their physical cards and the QR code keeps working
     if (newTemplate) {
         invitation.template = newTemplate;
         invitation.templateKey = newTemplate.key;
         invitation.templateVersion = newTemplate.version;
     }
 
-    // A published invitation must stay complete — don't let edits remove required details
+    // A published invitation must stay complete — don't let edits remove required details.
+    // (Not the reply-by date: an upgraded Simple Card has none yet, and replies stay open until
+    // the event until the couple sets one.)
     if (invitation.status === "published") {
-        const missing = invitation.missingForPublish();
+        const missing = invitation.missingForPublish().filter((f) => f !== "rsvpDeadline");
         if (missing.length) {
             throw new AppError(
                 400,
@@ -423,13 +443,14 @@ async function updateInvitation(req, res) {
     }
 
     if (upgrade) {
-        if (!(await takeCredit(req.user._id, "publishCredits"))) throw paidPrinted ? NEEDS_ONLINE() : NEEDS_PREMIUM();
+        if (!(await takePaidCredit(req.user, upgradePlan))) throw NEEDS_UPGRADE();
         invitation.creditKind = "premium";
+        invitation.plan = upgradePlan;
     }
     try {
         await invitation.save();
     } catch (err) {
-        if (upgrade) await User.updateOne({ _id: req.user._id }, { $inc: { publishCredits: 1 } });
+        if (upgrade) await giveBackPaidCredit(req.user._id, upgradePlan);
         throw err;
     }
     const owner = upgrade ? await User.findById(req.user._id) : null;
@@ -447,41 +468,60 @@ async function publishInvitation(req, res) {
             Object.fromEntries(missing.map((f) => [f, "Required to publish."]))
         );
     }
+    // Its event took place while it was live: it can't go live again (not even with a new date)
+    if (invitation.markFinished()) await invitation.save();
     if (invitation.hasEnded()) {
-        throw new AppError(400, "This event has already taken place, so the invitation can't be published. Change the event date if it has moved.", {
-            eventDate: "The event is over.",
-        });
+        throw new AppError(
+            400,
+            invitation.finished
+                ? "This event has already taken place, so this invitation can't be published again. Start a new invitation for a new event."
+                : "This event date has already passed. Change the event date if it has moved.",
+            { eventDate: "The event is over." },
+            invitation.finished ? "finished" : undefined
+        );
     }
     const today = new Date().toISOString().slice(0, 10);
-    if (!invitation.isFreeDesign() && invitation.rsvpDeadline < today) {
+    if (!invitation.isFreeDesign() && invitation.rsvpDeadline && invitation.rsvpDeadline < today) {
         throw new AppError(400, "The RSVP deadline has already passed. Choose a later date before publishing.", {
             rsvpDeadline: "Must be today or later.",
         });
     }
 
-    // Publishing a new invitation uses one of the account's allowances (one payment = one card):
-    //  • a free design uses the free card (or, if that's gone, a premium credit);
-    //  • an animated design always needs a premium credit.
-    // A paid invitation can be unpublished and published again for free. One published as a free
-    // card that has since switched to an animated design needs a premium credit to go live.
-    // Printed Cards use their own credit; once paid, it can be unpublished and published again freely
+    // What publishing needs (packages belong to invitations):
+    //  • a package bought for this invitation (`plan`): publish, it's paid for;
+    //  • otherwise a free design uses the account's free card (once per account);
+    //  • a Premium design needs a package for this invitation (the couple upgrades it first).
+    // A published invitation can be unpublished and published again freely.
+    // Printed Cards are their own package, paid per printed-cards invitation.
     if (invitation.printed) return publishPrinted(req, res, invitation);
+    await checkPaperAndOnline(req.user, invitation);
 
     const kind = invitation.paidKind();
-    const needsPremium = (!kind && !(invitation.isFreeDesign() && req.user.freeCredits > 0)) || (kind === "free" && !invitation.isFreeDesign());
-    if (needsPremium) await keepForCustom(req.user, invitation.templateKey);
+    const bought = PAID.includes(invitation.plan);
+    if (!bought && !invitation.isFreeDesign()) await keepForCustom(req.user, invitation.templateKey);
     let charged = null;
+    let plan = null;
     if (!kind) {
-        if (invitation.isFreeDesign()) charged = (await takeCredit(req.user._id, "freeCredits")) ? "free" : null;
-        if (!charged) charged = (await takeCredit(req.user._id, "publishCredits")) ? "premium" : null;
-        if (!charged) throw invitation.isFreeDesign() ? NO_CREDIT() : NEEDS_PREMIUM();
-    } else if (kind === "free" && !invitation.isFreeDesign()) {
-        charged = (await takeCredit(req.user._id, "publishCredits")) ? "premium" : null;
-        if (!charged) throw NEEDS_PREMIUM();
+        if (bought) charged = "premium";
+        else if (invitation.isFreeDesign()) {
+            charged = (req.user.freeCredits || 0) > 0 && (await takeCredit(req.user._id, "freeCredits")) ? "free" : null;
+            if (!charged) throw NO_CREDIT();
+        } else {
+            // Accounts from before packages were per invitation can still use their Premium credits
+            plan = bestCredit(req.user);
+            if (plan && (await takePaidCredit(req.user, plan))) charged = "premium";
+            else throw NEEDS_PREMIUM();
+        }
+    } else if (kind === "free" && !invitation.isFreeDesign() && !bought) {
+        // Published as a free card and switched to a Premium design while unpublished: needs a package
+        plan = bestCredit(req.user);
+        if (!plan || !(await takePaidCredit(req.user, plan))) throw NEEDS_UPGRADE();
+        charged = "premium";
     }
     if (charged) {
         invitation.creditUsed = true;
         invitation.creditKind = charged;
+        if (plan) invitation.plan = plan;
     }
     invitation.status = "published";
     invitation.publishedAt ??= new Date();
@@ -490,35 +530,35 @@ async function publishInvitation(req, res) {
         await invitation.save();
     } catch (err) {
         // Give the credit back if the invitation couldn't be saved
-        if (charged) await User.updateOne({ _id: req.user._id }, { $inc: { [charged === "free" ? "freeCredits" : "publishCredits"]: 1 } });
+        if (charged === "free") await User.updateOne({ _id: req.user._id }, { $inc: { freeCredits: 1 } });
+        else if (charged) await giveBackPaidCredit(req.user._id, plan);
         throw err;
     }
     const owner = await User.findById(req.user._id);
     res.json({ success: true, invitation: invitation.toOwnerJSON(owner || req.user), user: owner?.toPublicJSON() });
 }
 
-const NEEDS_ONLINE = () =>
-    new AppError(
-        403,
-        "Adding online invitations to printed cards is part of Premium Plus. Contact EventInvito to upgrade — you only pay the difference.",
-        undefined,
-        "needs_premium"
-    );
 const NEEDS_PRINTED = () =>
     new AppError(
         403,
-        "Publishing printed cards with a QR code uses the Printed Cards package. Contact EventInvito to get it.",
+        "Printed cards with a QR code are the Printed Cards package (Rs. 1,000 per QR code). Pay for it for these cards to publish them.",
         undefined,
         "needs_printed"
     );
 
 async function publishPrinted(req, res, invitation) {
-    const charged = invitation.paidKind() ? null : (await takeCredit(req.user._id, "printedCredits")) ? "printed" : null;
-    if (!invitation.paidKind() && !charged) throw NEEDS_PRINTED();
+    await checkPaperAndOnline(req.user, invitation);
+    // Paid for this invitation (or, for accounts from before, a Printed Cards credit)
+    let charged = null;
+    if (!invitation.paidKind()) {
+        if (invitation.plan === "printed") charged = "printed";
+        else if (await takeCredit(req.user._id, "printedCredits")) charged = "printed-credit";
+        else throw NEEDS_PRINTED();
+    }
     if (charged) {
         invitation.creditUsed = true;
-        invitation.creditKind = charged;
-        await User.updateOne({ _id: req.user._id }, { $set: { printedMember: true } }); // keeps the badge after the credit is used
+        invitation.creditKind = "printed";
+        invitation.plan = "printed";
     }
     invitation.status = "published";
     invitation.publishedAt ??= new Date();
@@ -526,11 +566,68 @@ async function publishPrinted(req, res, invitation) {
     try {
         await invitation.save();
     } catch (err) {
-        if (charged) await User.updateOne({ _id: req.user._id }, { $inc: { printedCredits: 1 } });
+        if (charged === "printed-credit") await User.updateOne({ _id: req.user._id }, { $inc: { printedCredits: 1 } });
         throw err;
     }
     const owner = await User.findById(req.user._id);
     res.json({ success: true, invitation: invitation.toOwnerJSON(owner || req.user), user: owner?.toPublicJSON() });
+}
+
+// POST /api/invitations/:id/upgrade  { plan, templateKey?, rsvpDeadline? } — ask to upgrade this one
+// invitation (it can be live). It waits for payment; the admin activates it
+// (adminController.activateUpgrade). Only this invitation changes; the account's other invitations
+// keep their packages. On a free design the couple may choose the Premium design to switch to then
+// (with its reply-by date), so it becomes a full Premium invitation at once — or keep their design
+// (e.g. they only need a bigger guest list).
+// DELETE /api/invitations/:id/upgrade — changed their mind before paying
+async function requestUpgrade(req, res) {
+    const invitation = await findOwned(req);
+    const plan = req.body?.plan;
+    if (invitation.printed) {
+        // Printed cards: their package is paid per invitation, and can't be upgraded to online cards
+        if (plan !== "printed") {
+            throw new AppError(400, "Printed Cards is a separate package for paper cards only, so it can't be upgraded. For paper and online together, choose Premium Plus for an online invitation.", undefined, "printed_only");
+        }
+        if (invitation.plan === "printed" || invitation.isPaid()) throw new AppError(400, "These printed cards are already paid for.", undefined, "already_paid");
+        invitation.requestedPlan = "printed";
+        invitation.requestedDesign = undefined;
+        await invitation.save();
+        return res.json({ success: true, invitation: invitation.toOwnerJSON(req.user) });
+    }
+    if (invitation.hasEnded()) throw new AppError(400, "This event has already taken place, so it can't be upgraded.", undefined, "finished");
+    const current = invitationPlan(invitation, req.user);
+    if (!PAID.includes(plan) || rank(plan) <= rank(current)) {
+        throw new AppError(400, `Choose a package above ${NAMES[current]}.`, { plan: "Choose a higher package." });
+    }
+
+    let design;
+    const key = req.body?.templateKey;
+    if (key && invitation.isFreeDesign()) {
+        const errors = {};
+        const template = typeof key === "string" ? await Template.findOne({ key, status: "published" }) : null;
+        if (!template || !template.isVisibleTo(req.user) || template.tier === "free") errors.templateKey = "Choose one of the Premium designs.";
+        else if (familyOf(template.eventType) !== familyOf(invitation.eventType)) errors.templateKey = "Choose a design for this kind of event.";
+        const deadline = typeof req.body?.rsvpDeadline === "string" ? req.body.rsvpDeadline : "";
+        const today = new Date().toISOString().slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline)) errors.rsvpDeadline = "Choose the date guests should reply by.";
+        else if (deadline < today) errors.rsvpDeadline = "Must be today or later.";
+        else if (invitation.eventDate && deadline > invitation.eventDate) errors.rsvpDeadline = "Must be on or before the event date.";
+        if (Object.keys(errors).length) throw new AppError(400, "Please fix the highlighted fields.", errors);
+        await keepForCustom(req.user, template.key);
+        design = { key: template.key, name: template.name, rsvpDeadline: deadline };
+    }
+    invitation.requestedPlan = plan;
+    invitation.requestedDesign = design;
+    await invitation.save();
+    res.json({ success: true, invitation: invitation.toOwnerJSON(req.user) });
+}
+
+async function cancelUpgrade(req, res) {
+    const invitation = await findOwned(req);
+    invitation.requestedPlan = undefined;
+    invitation.requestedDesign = undefined;
+    await invitation.save();
+    res.json({ success: true, invitation: invitation.toOwnerJSON(req.user) });
 }
 
 // POST /api/invitations/:id/unpublish — guest links stop working until it's published again
@@ -559,5 +656,7 @@ module.exports = {
     updateInvitation,
     publishInvitation,
     unpublishInvitation,
+    requestUpgrade,
+    cancelUpgrade,
     archiveInvitation,
 };

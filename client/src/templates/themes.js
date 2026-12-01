@@ -362,6 +362,22 @@ export const THEMES = {
     namesStyle: 'normal',
     bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
   },
+  'tropical-vows': {
+    // Tropical Vows: jungle green, crimson, flame orange and golden yellow on ivory
+    layout: 'classic',
+    page: '#fbf4e8',
+    card: '#fffbf3',
+    text: '#24372b',
+    muted: '#5e6a5c',
+    accent: '#b3203a', // crimson, dark enough for white button text
+    accentText: '#a51d35',
+    soft: '#fbe5df',
+    border: '#eadcc2',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Playfair Display", "Cormorant Garamond", ${SI_TA}, serif`,
+    namesStyle: 'italic',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
   'enchanted-storybook': {
     // Enchanted Storybook
     layout: 'classic',

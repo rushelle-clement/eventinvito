@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { CalendarDays, CheckCircle2, ChevronRight, Clock, MapPin, QrCode, Search, UserX } from 'lucide-react'
+import { CalendarDays, CheckCircle2, ChevronRight, Clock, Lock, MapPin, QrCode, Search, UserX } from 'lucide-react'
 import { api } from '../lib/api'
 import { qrStringsFor } from '../lib/qrStrings'
 import { formatDate, formatTime, hostsOf, invitationTitle, isBirthday, isChristmas, isCorporate, stringsFor } from '../templates/strings'
@@ -76,8 +76,15 @@ export default function QrReply() {
   const [guest, setGuest] = useState(null) // the guest they chose
   const [sending, setSending] = useState('')
   const [sent, setSent] = useState(false)
+  const [confirming, setConfirming] = useState('') // the answer they tapped, waiting for "Yes, send"
   const inputRef = useRef(null)
+  const confirmRef = useRef(null)
   const lastAsked = useRef('')
+
+  // The confirm step: keyboard and screen-reader users land on "Yes, send my reply"
+  useEffect(() => {
+    if (confirming) confirmRef.current?.focus()
+  }, [confirming])
 
   useEffect(() => {
     const meta = document.createElement('meta')
@@ -160,6 +167,7 @@ export default function QrReply() {
 
   function choose(m) {
     setGuest(m)
+    setConfirming('')
     setOpen(false)
     setMessage('')
   }
@@ -189,14 +197,18 @@ export default function QrReply() {
       setSent(true)
     } catch (err) {
       if (err.code === 'rsvp_closed') setState({ ...state, invitation: { ...invitation, rsvpOpen: false } })
-      setMessage(err.status === 403 || err.status === 404 ? err.message : t.tryAgain)
+      // Someone already answered for this guest: show that answer, locked
+      if (err.code === 'already_replied' && err.data?.guest) setGuest(err.data.guest)
+      else setMessage(err.status === 403 || err.status === 404 ? err.message : t.tryAgain)
     } finally {
       setSending('')
+      setConfirming('')
     }
   }
 
   function startOver() {
     setGuest(null)
+    setConfirming('')
     setSent(false)
     setSearch(null)
     setMessage('')
@@ -306,28 +318,62 @@ export default function QrReply() {
             <CheckCircle2 size={40} className="mx-auto text-gold-text" aria-hidden="true" />
             <p className="mt-3 font-serif text-title-lg text-espresso">{t.dear(guest.name)}</p>
             <p className="mt-2 text-body-md text-espresso">{guest.status === 'attending' ? t.thanksYes : t.thanksNo}</p>
-            <p className="mt-3 text-body-sm text-on-surface-variant">{deadline ? t.canChangeUntil(deadline) : t.canChangeAnytime}</p>
+            <p className="mt-3 text-body-sm text-on-surface-variant">{q.ifChanges(q.who)}</p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <button type="button" className="btn-secondary" onClick={() => setSent(false)}>
-                {q.change}
-              </button>
               <button type="button" className="btn-secondary" onClick={startOver}>
                 {q.notYou}
               </button>
             </div>
           </div>
+        ) : guest.status !== 'pending' ? (
+          /* ---- 2a. Already replied: locked (only the couple can change it) ---- */
+          <div className="mt-6 text-center" role="status">
+            <Lock size={30} className="mx-auto text-gold-text" aria-hidden="true" />
+            <p className="mt-3 font-serif text-title-lg text-espresso">{t.dear(guest.name)}</p>
+            <p className="mt-2 text-body-md font-semibold text-espresso">{q.replied(answerLabel(guest.status))}</p>
+            <p className="mt-3 text-body-sm text-on-surface-variant">{q.locked(q.who)}</p>
+            <button type="button" className="btn-secondary mt-6" onClick={startOver}>
+              {q.notYou}
+            </button>
+          </div>
+        ) : confirming ? (
+          /* ---- 2b. Confirm: the answer can't be changed after this ---- */
+          <div className="mt-6 text-center">
+            <p className="font-serif text-title-lg text-espresso">{q.confirmTitle}</p>
+            <p className="mt-3 inline-block rounded-full bg-blush-tint px-4 py-1.5 text-body-md font-semibold text-espresso">{q.yourAnswer(answerLabel(confirming))}</p>
+            <p className="mx-auto mt-3 flex max-w-sm items-start gap-2 text-left text-body-sm text-on-surface-variant">
+              <Lock size={15} className="mt-0.5 shrink-0 text-gold-text" aria-hidden="true" />
+              {q.lockNote}
+            </p>
+            <div className="mt-5 grid gap-3">
+              <button ref={confirmRef} type="button" className="btn-primary w-full justify-center py-3" onClick={() => reply(confirming)} disabled={Boolean(sending)}>
+                {sending ? t.sending : q.confirmSend}
+              </button>
+              <button type="button" className="btn-secondary w-full justify-center py-3" onClick={() => setConfirming('')} disabled={Boolean(sending)}>
+                {q.back}
+              </button>
+            </div>
+            {message && (
+              <p className="mt-4 rounded-lg bg-error-container px-4 py-3 text-body-sm text-on-error-container" role="alert">
+                {message}
+              </p>
+            )}
+          </div>
         ) : (
-          /* ---- 2. Reply ---- */
+          /* ---- 2. Reply (then confirm) ---- */
           <div className="mt-6 text-center">
             <p className="font-serif text-title-lg text-espresso">{t.dear(guest.name)}</p>
-            {guest.status !== 'pending' && <p className="mt-1 text-body-sm text-on-surface-variant">{q.replied(answerLabel(guest.status))}</p>}
             <p className="mt-4 text-body-md text-espresso">{t.rsvpPrompt}</p>
+            <p className="mx-auto mt-3 flex max-w-sm items-start gap-2 rounded-lg bg-blush-tint px-4 py-3 text-left text-body-sm text-espresso">
+              <Lock size={15} className="mt-0.5 shrink-0 text-gold-text" aria-hidden="true" />
+              {q.lockNote}
+            </p>
             <div className="mt-4 grid gap-3">
-              <button type="button" className="btn-primary w-full justify-center py-3" onClick={() => reply('attending')} disabled={Boolean(sending)} aria-pressed={guest.status === 'attending'}>
-                {sending === 'attending' ? t.sending : t.accept}
+              <button type="button" className="btn-primary w-full justify-center py-3" onClick={() => setConfirming('attending')}>
+                {t.accept}
               </button>
-              <button type="button" className="btn-secondary w-full justify-center py-3" onClick={() => reply('not_attending')} disabled={Boolean(sending)} aria-pressed={guest.status === 'not_attending'}>
-                {sending === 'not_attending' ? t.sending : t.decline}
+              <button type="button" className="btn-secondary w-full justify-center py-3" onClick={() => setConfirming('not_attending')}>
+                {t.decline}
               </button>
             </div>
             {message && (

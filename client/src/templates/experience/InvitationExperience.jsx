@@ -32,6 +32,7 @@ import NelumLotus from './NelumLotus'
 import SwarnaNelum from './SwarnaNelum'
 import WhiteVeil from './WhiteVeil'
 import EnchantedStorybook from './EnchantedStorybook'
+import TropicalVows from './TropicalVows'
 import StaticCard from './StaticCard'
 import BirthdayCard from './BirthdayCard'
 import BirthdayParty from './BirthdayParty'
@@ -65,6 +66,7 @@ const EXPERIENCES = {
   'swarna-nelum': SwarnaNelum,
   'white-veil': WhiteVeil,
   'enchanted-storybook': EnchantedStorybook,
+  'tropical-vows': TropicalVows,
   // Free designs: one static card each (no animation, music, photos or RSVP)
   'ivory-classic': StaticCard,
   'modern-monochrome': StaticCard,

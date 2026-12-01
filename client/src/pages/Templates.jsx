@@ -34,6 +34,15 @@ const OCCASIONS = [{ value: 'all', label: 'All Occasions' }, ...CATEGORIES]
 let cachedTemplates = null
 const SCROLL_KEY = 'ei:gallery-scroll'
 
+// Search: every word typed must start a word of the design's name, description or tags, so "red"
+// finds "Red" and "red roses" but not "flowered" or "coloured"
+const wordsOf = (text) => text.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean)
+function matches(terms, fields) {
+  if (!terms.length) return true
+  const words = wordsOf(fields.join(' '))
+  return terms.every((term) => words.some((w) => w.startsWith(term)))
+}
+
 export default function Templates() {
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -102,13 +111,16 @@ export default function Templates() {
 
   const visible = useMemo(() => {
     if (!templates) return []
-    const q = query.trim().toLowerCase()
-    return templates.filter((t) => {
+    const terms = wordsOf(query)
+    const list = templates.filter((t) => {
       if (category && !category.types.includes(t.eventType)) return false
       if (plan !== 'all' && (t.tier || 'premium') !== plan) return false
-      if (!q) return true
-      return [t.name, t.description, ...(t.styleTags || [])].join(' ').toLowerCase().includes(q)
+      return matches(terms, [t.name, t.description, ...(t.styleTags || [])])
     })
+    // Designs tagged with the search (e.g. "Red") come first, then the rest in their usual order
+    if (!terms.length) return list
+    const tagged = list.filter((t) => matches(terms, t.styleTags || []))
+    return [...tagged, ...list.filter((t) => !tagged.includes(t))]
   }, [templates, category, plan, query])
   // One page of designs; the page is in the address too (?page=2), so Back from a preview returns to it
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))

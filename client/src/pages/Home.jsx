@@ -281,11 +281,11 @@ export default function Home() {
           <SectionHeading
             eyebrow="Packages"
             title="Choose the Right Package for Your Celebration"
-            text="Start free and upgrade when you want animation, music, photos and online replies. You pay once per package — no monthly fees."
+            text="Your first invitation is free. Upgrade any invitation when you want animation, music, photos or more guests — no monthly fees."
           />
           <Packages />
           <p className="mt-8 text-center text-body-sm text-on-surface-variant">
-            Every package works on any phone · drafts are always free · pay once, no monthly fees.
+            First invitation free · upgrade any invitation any time, even after it’s live · drafts are always free · no monthly fees.
           </p>
         </div>
       </section>

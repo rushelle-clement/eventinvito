@@ -7,6 +7,7 @@ const {
     createUserAccount,
     updateUserAccount,
     activateAccount,
+    activateUpgrade,
     passwordSuggestion,
     listCustomDesigns,
     updateCustomDesign,
@@ -25,6 +26,7 @@ router.get("/password-suggestion", passwordSuggestion);
 router.get("/custom-designs", listCustomDesigns);
 router.patch("/custom-designs/:key", updateCustomDesign);
 router.get("/invitations", listInvitations); // published invitations and what changed after
-router.patch("/invitations/:id", updateInvitationLocks); // allow one name change / a new date
+router.patch("/invitations/:id", updateInvitationLocks); // allow one name change
+router.post("/invitations/:id/upgrade", activateUpgrade); // the couple paid to upgrade this invitation
 
 module.exports = router;

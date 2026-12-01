@@ -20,8 +20,9 @@ export default defineConfig(({ mode }) => ({
   server: {
     // Calls to /api/... from the React app are forwarded to the Express server,
     // so the client can use relative URLs like fetch("/api/auth/login").
+    // (the browser tests in e2e/ run their own API on another port: VITE_API_PROXY)
     proxy: {
-      '/api': 'http://localhost:5000',
+      '/api': process.env.VITE_API_PROXY || 'http://localhost:5000',
     },
   },
 }))

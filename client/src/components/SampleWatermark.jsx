@@ -1,6 +1,7 @@
 // A faint, repeating "EventInvito · Sample" across the public design previews (Explore, the home
 // page, a design's Preview), so a screenshot of a design isn't a clean copy. It never catches
-// clicks or taps, and couples' own invitations never have it.
+// clicks or taps. A couple's own preview has it only while a Premium design waits for its package;
+// guests never see it.
 // White letters with a thin dark edge show on both light and dark designs.
 
 const TEXT = 'EventInvito · Sample'

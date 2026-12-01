@@ -10,7 +10,8 @@
     "seed:templates": "node src/scripts/seedTemplates.js",
     "seed:demo": "node src/scripts/seedDemo.js",
     "create-admin": "node src/scripts/createAdmin.js",
-    "clean-users": "node src/scripts/cleanUsers.js"
+    "clean-users": "node src/scripts/cleanUsers.js",
+    "reset-account": "node src/scripts/resetAccount.js"
   },
   "keywords": [],
   "author": "",

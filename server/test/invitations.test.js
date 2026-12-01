@@ -1,7 +1,7 @@
 // Invitations: FR-003 (ownership), FR-012, FR-020 – FR-027, BR-001, BR-002
 const { describe, it, before, after } = require("node:test");
 const assert = require("node:assert/strict");
-const { startDb, stopDb, api, auth, registerUser, createInvitation, createPublishedInvitation, COMPLETE, colomboDay } = require("./helpers");
+const { startDb, stopDb, api, auth, registerUser, createInvitation, createPublishedInvitation, addGuest, COMPLETE, colomboDay } = require("./helpers");
 
 describe("Invitations", () => {
     let owner;
@@ -148,10 +148,15 @@ describe("Invitations", () => {
         const pub = await api().post(`/api/invitations/${id}/publish`).set(auth(owner.token));
         assert.equal(pub.status, 200);
 
-        // switching a free invitation to a premium design needs the deadline again
+        // switching the live free card to a premium design (with a paid invitation): it stays live,
+        // replies stay open until the event, and the reply-by date is asked for to finish the upgrade
         const sw = await api().patch(`/api/invitations/${id}`).set(auth(owner.token)).send({ templateKey: "pure-elegance" });
-        assert.equal(sw.status, 400);
-        assert.ok(sw.body.errors.rsvpDeadline);
+        assert.equal(sw.status, 200);
+        assert.equal(sw.body.invitation.status, "published");
+        assert.equal(sw.body.invitation.paidKind, "premium");
+        assert.ok(sw.body.invitation.missingForPublish.includes("rsvpDeadline"));
+        const guest = await addGuest(owner.token, id);
+        assert.equal((await api().get(`/api/invite/${guest.token}`)).body.rsvp.open, true);
     });
 
     it("refuses to publish until required details are filled in, listing what is missing", async () => {

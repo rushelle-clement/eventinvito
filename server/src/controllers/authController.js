@@ -34,7 +34,7 @@ function checkNewAccount({ name, email, password }) {
 }
 
 // Creates a customer account (sign-up and the admin page)
-async function createAccount({ name, email, password, publishCredits = 0, freeCredits = 1, printedCredits = 0, plan, requestedPlan }) {
+async function createAccount({ name, email, password, publishCredits = 0, freeCredits = 1, printedCredits = 0, plan, requestedPlan, credits }) {
     if (await User.exists({ email })) {
         throw new AppError(409, "An account with this email already exists.", {
             email: "An account with this email already exists.",
@@ -51,6 +51,7 @@ async function createAccount({ name, email, password, publishCredits = 0, freeCr
             email,
             passwordHash,
             publishCredits,
+            ...(credits && { credits }),
             freeCredits,
             printedCredits,
             printedMember: printedCredits > 0,
@@ -85,18 +86,9 @@ async function register(req, res) {
     const email = str(req.body?.email).toLowerCase();
     const password = typeof req.body?.password === "string" ? req.body.password : "";
     checkNewAccount({ name, email, password });
-    const chosen = packageFrom(req.body?.package);
     const credits = Math.max(0, Math.min(50, Number(process.env.SIGNUP_CREDITS) || 0));
-    const user = await createAccount({
-        name,
-        email,
-        password,
-        publishCredits: credits,
-        // Only Simple Card comes with the free card: a paid package has its own invitation (free designs
-        // use it too), and Printed Cards are paper only
-        freeCredits: chosen === "free" ? 1 : 0,
-        requestedPlan: chosen === "free" ? undefined : chosen,
-    });
+    // Every account starts with its free card; packages are bought per invitation (an upgrade)
+    const user = await createAccount({ name, email, password, publishCredits: credits, freeCredits: 1 });
     res.status(201).json({ success: true, token: signToken(user), user: user.toPublicJSON() });
 }
 
@@ -133,12 +125,20 @@ async function me(req, res) {
 // Changes the package chosen at sign-up, while it's still waiting for payment. Only Simple Card has
 // the free card, so moving to a paid package takes the unused free card away, and moving back to
 // Simple Card gives it back.
+// After a package is active, this is buying another package, for another invitation: it waits for
+// payment the same way (Simple Card cancels the request; Printed Cards is a separate package).
 async function changePackage(req, res) {
     const user = req.user;
-    if (user.role === "admin" || isActivated(user)) {
-        throw new AppError(403, "Your package is already active. Please contact us to change it.", undefined, "package_active");
-    }
+    if (user.role === "admin") throw new AppError(403, "Admins don't need a package.", undefined, "package_active");
     const chosen = packageFrom(req.body?.package);
+    if (isActivated(user)) {
+        if (chosen === "printed") {
+            throw new AppError(400, "Printed Cards is a separate package. Please contact us if you'd like printed cards too.", { package: "Choose an online package." }, "printed_separate");
+        }
+        user.requestedPlan = chosen === "free" ? undefined : chosen;
+        await user.save();
+        return res.json({ success: true, user: user.toPublicJSON() });
+    }
     const usedFreeCard = await Invitation.exists({ owner: user._id, creditKind: "free" });
     // Free online card already used: printed cards would be a second guest list (that's Premium Plus)
     if (chosen === "printed" && usedFreeCard) {

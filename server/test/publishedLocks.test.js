@@ -50,13 +50,16 @@ describe("Published invitations stay the same event", () => {
         assert.equal((await patch({ partnerOne: "Amaya" })).status, 403, "locked again, now to the new name");
     });
 
-    it("keeps an ended event's date unless the admin allows it", async () => {
+    it("lets the date be changed, also after the event", async () => {
         await models.Invitation.updateOne({ _id: id }, { $set: { eventDate: "2024-01-10", rsvpDeadline: "2024-01-01", ceremonies: [] } });
-        const move = await patch({ eventDate: "2030-06-01", rsvpDeadline: "2030-05-01" });
-        assert.equal(move.status, 403);
-        assert.equal(move.body.code, "event_ended");
-        await api().patch(`/api/admin/invitations/${id}`).set(auth(admin.token)).send({ datesUnlocked: true });
         assert.equal((await patch({ eventDate: "2030-06-01", rsvpDeadline: "2030-05-01" })).status, 200);
+    });
+
+    it("keeps the occasion once published", async () => {
+        const move = await patch({ eventType: "engagement" });
+        assert.equal(move.status, 403);
+        assert.equal(move.body.code, "occasion_locked");
+        assert.equal((await patch({ eventType: "wedding" })).status, 200, "sending the same occasion is fine");
     });
 
     it("records changes after publishing for the admin page", async () => {

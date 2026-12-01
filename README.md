@@ -35,6 +35,7 @@ EventInvito/
 │   │   ├── data/           the built-in templates
 │   │   └── scripts/        seed templates / demo data
 │   └── test/               automated tests (npm test)
+├── e2e/                    browser tests that click through the site (npm run e2e)
 └── package.json            build / start scripts for deployment
 ```
 
@@ -70,14 +71,32 @@ Creates `demo@eventinvito.test` / `Demo1234` with five invitations in different 
 
 ## Tests
 
+There are two kinds of automatic tests, plus a manual test plan.
+
+**Server tests** check the rules behind every feature: sign-up and sign-in, packages and upgrades,
+ownership (users can't reach each other's invitations or guests), personal links, RSVP and QR
+replies, the spreadsheet import, and API safety.
+
 ```
 cd server
 npm test
 ```
 
-47 tests cover sign-up and sign-in, ownership (users can't reach each other's invitations or guests), personal links (unique, unguessable, reset/removed/unpublished), RSVP rules (deadline day, after the deadline, revoked links, no answering for someone else), the spreadsheet import, and API safety (security headers, size limits).
+**Browser tests** (`e2e/`) open the site in Chrome and click through it as a couple, a guest and
+the admin would — at desktop and phone size. See [e2e/README.md](e2e/README.md).
 
-They run against a temporary in-memory MongoDB, never your Atlas data. The first run downloads a MongoDB binary (about 100 MB), so it needs internet once.
+```
+npm install --prefix e2e
+npx --prefix e2e playwright install chromium   # once
+npm run e2e
+```
+
+Both run against a temporary in-memory MongoDB, never your Atlas data. The first run downloads a
+MongoDB binary (about 100 MB), so it needs internet once.
+
+**Test plan** (`test-plan/EventInvito-test-plan.xlsx`): step-by-step checks for a person, for what
+needs real eyes and devices (phones, WhatsApp, printing and scanning QR codes, photos and music).
+Its "Automated" column shows which rows the browser tests already cover.
 
 ## Screens
 

@@ -6,6 +6,11 @@
 //   GET   /api/qr/:code                               – names, date and venue for the reply page
 //   POST  /api/qr/:code/find        { name }          – up to 5 physical-card guests matching the name
 //   POST  /api/qr/:code/rsvp        { guestId, response }
+//
+// A QR reply can't be changed: everyone has the same code, so anyone who knows a guest's name could
+// otherwise change their answer. Once a guest has replied (or the couple entered their reply),
+// only the couple can change it, on the guest list (setting it back to "Awaiting reply" lets the
+// guest answer by QR again).
 
 const crypto = require("crypto");
 const mongoose = require("mongoose");
@@ -44,9 +49,10 @@ async function loadByCode(code) {
     if (typeof code !== "string" || !/^[\w-]{6,24}$/.test(code)) throw new AppError(404, UNAVAILABLE, undefined, "qr_unavailable");
     const invitation = await Invitation.findOne({ qrCode: code }).populate("template", "tier");
     if (!invitation || !invitation.qrEnabled || invitation.status !== "published") throw new AppError(404, UNAVAILABLE, undefined, "qr_unavailable");
+    if (invitation.markFinished()) await invitation.save(); // its event has taken place: it stays ended
     if (invitation.hasEnded()) throw new AppError(410, ENDED, undefined, "ended");
     // The package may have changed since the cards were printed
-    const owner = await User.findById(invitation.owner).select("plan role publishCredits freeCredits");
+    const owner = await User.findById(invitation.owner).select("plan role publishCredits freeCredits credits");
     if (!owner || !limitsFor(invitation, owner).qrRsvp) throw new AppError(404, UNAVAILABLE, undefined, "qr_unavailable");
     return invitation;
 }
@@ -93,12 +99,17 @@ async function submitQrRsvp(req, res) {
     if (typeof guestId !== "string" || !mongoose.isValidObjectId(guestId)) throw new AppError(404, "We couldn't find you on the guest list. Please contact the couple.", undefined, "guest_not_found");
     if (!invitation.isRsvpOpen()) throw new AppError(403, "Replies are closed for this invitation. Please contact the couple.", undefined, "rsvp_closed");
 
+    // Only a guest who hasn't replied yet (checked in the same step, so two taps can't both win)
     const guest = await Guest.findOneAndUpdate(
-        { _id: guestId, invitation: invitation._id, cardType: "physical" },
+        { _id: guestId, invitation: invitation._id, cardType: "physical", rsvpStatus: "pending" },
         { $set: { rsvpStatus: response, respondedAt: new Date(), rsvpVia: "qr" } },
         { new: true }
     );
-    if (!guest) throw new AppError(404, "We couldn't find you on the guest list. Please contact the couple.", undefined, "guest_not_found");
+    if (!guest) {
+        const existing = await Guest.findOne({ _id: guestId, invitation: invitation._id, cardType: "physical" }).select("name displayName rsvpStatus");
+        if (!existing) throw new AppError(404, "We couldn't find you on the guest list. Please contact the couple.", undefined, "guest_not_found");
+        throw new AppError(409, "This guest has already replied. To change the answer, please contact the couple.", undefined, "already_replied", { guest: guestJSON(existing) });
+    }
     res.json({ success: true, guest: guestJSON(guest), respondedAt: guest.respondedAt });
 }
 

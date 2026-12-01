@@ -1,6 +1,11 @@
 // The packages (shown on the home page) and what each allows, per invitation.
-// An account's package is set on the admin page when a couple pays; publishing still uses a
-// free card or a Premium credit (see invitationController.publishInvitation).
+//
+// Packages belong to invitations, never to accounts. Every account has one free card: one
+// invitation published free with a free design (Simple Card). Any invitation — draft or live — can
+// be upgraded to Premium, Premium Plus or Signature: the couple asks, pays, and the admin activates
+// it (`Invitation.plan`). Upgrading the free invitation gives the free card back. Printed Cards is a
+// separate package, paid per printed-cards invitation (one QR code each).
+// See invitationController.publishInvitation and requestUpgrade, adminController.activateUpgrade.
 
 const PLANS = ["free", "premium", "plus", "signature"];
 
@@ -23,7 +28,7 @@ const PLANS = ["free", "premium", "plus", "signature"];
 // "printed" (Printed Cards) isn't an account package: it's an invitation published with a
 // printed-cards credit — QR replies only, every guest has a physical card.
 const LIMITS = {
-    free: { guests: 50, photos: 0, ownMusic: false, export: false, agenda: false, rsvpDeadline: false, openDetails: false, visitDetails: false, import: false, groups: false, groupStats: false, bulkGroups: false, qrRsvp: false, onlineCards: true },
+    free: { guests: 25, photos: 0, ownMusic: false, export: false, agenda: false, rsvpDeadline: false, openDetails: false, visitDetails: false, import: false, groups: false, groupStats: false, bulkGroups: false, qrRsvp: false, onlineCards: true },
     premium: { guests: 150, photos: 3, ownMusic: false, export: true, agenda: false, rsvpDeadline: true, openDetails: true, visitDetails: false, import: true, groups: true, groupStats: true, bulkGroups: true, qrRsvp: false, onlineCards: true },
     plus: { guests: 300, photos: 6, ownMusic: true, export: true, agenda: true, rsvpDeadline: true, openDetails: true, visitDetails: true, import: true, groups: true, groupStats: true, bulkGroups: true, qrRsvp: true, onlineCards: true },
     printed: { guests: 150, photos: 0, ownMusic: false, export: true, agenda: false, rsvpDeadline: true, openDetails: false, visitDetails: false, import: true, groups: true, groupStats: true, bulkGroups: true, qrRsvp: true, onlineCards: false },
@@ -32,8 +37,10 @@ const LIMITS = {
 
 const NAMES = { free: "Simple Card", premium: "Premium", plus: "Premium Plus", signature: "Signature", printed: "Printed Cards" };
 
+const PAID = ["premium", "plus", "signature"];
 const rank = (plan) => PLANS.indexOf(plan);
 const atLeast = (plan, min) => (rank(plan) >= rank(min) ? plan : min);
+const higher = (a, b) => (rank(a) >= rank(b) ? a : b);
 
 // The account's package. Accounts from before packages existed: Premium if they have
 // Premium credits to use, otherwise free.
@@ -43,22 +50,40 @@ function accountPlan(user) {
     return (user?.publishCredits || 0) > 0 ? "premium" : "free";
 }
 
-// The package an invitation works under:
-//  • published with the free card → Simple Card limits;
-//  • published with a Premium credit → the account's package (at least Premium);
-//  • a draft → what publishing it would use: a free design with a free card left (or on a
-//    free account) is a Simple Card; anything else follows the account's package.
+// The paid invitations an account can still publish, per package. Accounts from before packages
+// were per invitation have `publishCredits`: those count at the account's package.
+function creditsOf(user) {
+    const c = { premium: 0, plus: 0, signature: 0 };
+    for (const p of PAID) c[p] = Math.max(0, Number(user?.credits?.[p]) || 0);
+    const legacy = Math.max(0, Number(user?.publishCredits) || 0);
+    if (legacy) c[atLeast(user?.plan && PLANS.includes(user.plan) ? user.plan : "free", "premium")] += legacy;
+    return c;
+}
+
+// The best package the account can still publish an invitation with (null: none left)
+function bestCredit(user) {
+    const c = creditsOf(user);
+    return [...PAID].reverse().find((p) => c[p] > 0) || null;
+}
+
+// The package an invitation works under: the package bought for it (`plan`); otherwise Simple Card.
+// Invitations from before packages were per invitation follow their account (published with a
+// Premium credit). Admins' own invitations are Signature.
 function invitationPlan(invitation, user) {
     if (invitation.printed) return "printed";
-    const account = accountPlan(user);
+    if (PAID.includes(invitation.plan)) return invitation.plan;
     const kind = invitation.paidKind();
     if (kind === "free") return "free";
-    if (kind === "premium") return atLeast(account, "premium");
-    // A draft of a couple still waiting for their package to be activated works with that
-    // package's limits, so they can set everything up (publishing still needs the payment)
-    const waiting = PLANS.includes(user?.requestedPlan) && !isActivated(user) ? user.requestedPlan : null;
-    if (invitation.isFreeDesign() && !waiting && ((user?.freeCredits || 0) > 0 || account === "free")) return "free";
-    return atLeast(waiting || account, "premium");
+    if (kind === "premium") return atLeast(accountPlan(user), "premium");
+    if (user?.role === "admin") return "signature";
+    // Accounts from before packages were per invitation (a package or Premium credits set on the
+    // account itself): their drafts follow it, as they did then. New accounts never have one.
+    const best = bestCredit(user);
+    if (PAID.includes(user?.plan) || best) {
+        if (invitation.isFreeDesign() && (user?.freeCredits || 0) > 0) return "free";
+        return best || atLeast(accountPlan(user), "premium");
+    }
+    return "free";
 }
 
 function limitsFor(invitation, user) {
@@ -72,7 +97,9 @@ const SIGNUP_PACKAGES = ["free", "premium", "plus", "signature", "printed"];
 
 // Has the account been given a paid package yet? (a package, a Premium credit or Printed Cards)
 function isActivated(user) {
-    return PLANS.includes(user?.plan) && user.plan !== "free" ? true : Boolean((user?.publishCredits || 0) > 0 || (user?.printedCredits || 0) > 0 || user?.printedMember);
+    if (PLANS.includes(user?.plan) && user.plan !== "free") return true;
+    const c = creditsOf(user);
+    return Boolean(c.premium || c.plus || c.signature || (user?.printedCredits || 0) > 0 || user?.printedMember);
 }
 
-module.exports = { PLANS, LIMITS, NAMES, SIGNUP_PACKAGES, accountPlan, invitationPlan, limitsFor, isActivated };
+module.exports = { PLANS, PAID, LIMITS, NAMES, SIGNUP_PACKAGES, rank, higher, accountPlan, creditsOf, bestCredit, invitationPlan, limitsFor, isActivated };

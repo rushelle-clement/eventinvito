@@ -32,6 +32,13 @@ const userSchema = new mongoose.Schema(
         // one; that invitation can then be unpublished and published again for free. Accounts
         // get credits from the admin page now, and from payments later.
         publishCredits: { type: Number, default: 0, min: 0 },
+        // Paid invitations it may still publish, per package (one per package bought). Publishing
+        // uses one, and that invitation keeps that package. See utils/packages.js
+        credits: {
+            premium: { type: Number, default: 0, min: 0 },
+            plus: { type: Number, default: 0, min: 0 },
+            signature: { type: Number, default: 0, min: 0 },
+        },
         // Free cards: invitations it may publish with a free (static) design. Every new account
         // gets one; animated designs always need a (paid) publish credit.
         freeCredits: { type: Number, default: 0, min: 0 },
@@ -75,7 +82,11 @@ userSchema.methods.toPublicJSON = function () {
         name: this.name,
         email: this.email,
         role: this.role,
-        publishCredits: this.publishCredits || 0,
+        // Paid invitations still to publish: in total, and per package
+        ...(() => {
+            const credits = require("../utils/packages").creditsOf(this);
+            return { publishCredits: credits.premium + credits.plus + credits.signature, credits };
+        })(),
         freeCredits: this.freeCredits || 0,
         printedCredits: this.printedCredits || 0,
         printedMember: Boolean(this.printedMember || this.printedCredits > 0),

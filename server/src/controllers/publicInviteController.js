@@ -26,6 +26,7 @@ async function loadByToken(token) {
     if (!invitation || invitation.status === "archived" || invitation.printed) throw new AppError(404, INVALID, undefined, "invalid_link");
     if (invitation.status !== "published") throw new AppError(403, UNAVAILABLE, undefined, "not_published");
     // The day after the last event has passed: only the couple's names, for a polite note
+    if (invitation.markFinished()) await invitation.save(); // its event has taken place: it stays ended
     if (invitation.hasEnded()) {
         throw new AppError(410, ENDED, undefined, "ended", {
             ended: {
@@ -47,7 +48,7 @@ async function loadByToken(token) {
 // The day plan is shown when the couple switched it on and their package includes it
 async function showAgenda(invitation) {
     if (invitation.isBirthday() || !invitation.agendaVisible || !(invitation.agenda || []).length) return false;
-    const owner = await User.findById(invitation.owner).select("plan role publishCredits freeCredits");
+    const owner = await User.findById(invitation.owner).select("plan role publishCredits freeCredits credits");
     return Boolean(owner && limitsFor(invitation, owner).agenda);
 }
 

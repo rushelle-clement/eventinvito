@@ -118,6 +118,7 @@ export const SUGGESTED_TRACK = {
   'swarna-nelum': 'nelum-mal',
   'white-veil': 'piano-romance',
   'enchanted-storybook': 'canon-music-box',
+  'tropical-vows': 'piano-romance',
   'black-tie-gala': 'grand-evening',
   'corporate-anniversary': 'grand-evening',
   'tech-innovation': 'bright-horizon',

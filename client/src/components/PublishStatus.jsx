@@ -10,15 +10,17 @@ import { useAuth } from '../context/AuthContext'
 import { publishCredit } from '../lib/publishCredit'
 import { formatDate } from '../templates/strings'
 import ContactLine from './ContactLine'
+import UpgradeModal from './UpgradeModal'
 
 // compact: one line for the Dashboard card; otherwise a banner. note: an extra line when live
 export default function PublishStatus({ invitation, onPublished, compact = false, note = '' }) {
   const { user, updateUser } = useAuth()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [buying, setBuying] = useState(false)
   const live = invitation.status === 'published' && !invitation.ended
   const missing = invitation.missingForPublish?.length || 0
-  const credit = publishCredit({ printed: invitation.printed, paid: invitation.paid, paidKind: invitation.paidKind, freeDesign: invitation.tier === 'free' }, user)
+  const credit = publishCredit({ printed: invitation.printed, paid: invitation.paid, paidKind: invitation.paidKind, freeDesign: invitation.tier === 'free', plan: invitation.plan, requestedPlan: invitation.requestedPlan }, user)
   const replyBy = invitation.rsvpDeadline ? formatDate(invitation.rsvpDeadline, 'en', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
 
   async function publish() {
@@ -45,6 +47,11 @@ export default function PublishStatus({ invitation, onPublished, compact = false
   ) : credit.used ? (
     // Package already used on another event: how to reach us for another one
     <ContactLine className="shrink-0 text-body-sm" />
+  ) : credit.buy ? (
+    // It needs its own package: choose (and pay for) it right here
+    <button type="button" className="btn-primary shrink-0 px-4 py-2 text-body-sm" onClick={() => setBuying(true)}>
+      {invitation.printed ? 'Pay for printed cards · Rs. 1,000' : 'Choose a package'}
+    </button>
   ) : credit.blocked ? (
     <a href="/#pricing" className="btn-secondary shrink-0 px-4 py-2 text-body-sm">
       See the packages
@@ -55,8 +62,21 @@ export default function PublishStatus({ invitation, onPublished, compact = false
     </button>
   )
 
+  const buyModal = buying && (
+    <UpgradeModal
+      inv={invitation}
+      onClose={() => setBuying(false)}
+      onDone={(next) => {
+        setBuying(false)
+        onPublished?.(next)
+      }}
+    />
+  )
+
   if (compact) {
     if (live) return null
+    // On the dashboard card, its package box says this already
+    if (credit.buy) return null
     return (
       <div className="flex flex-wrap items-center gap-2">
         {action}
@@ -99,6 +119,7 @@ export default function PublishStatus({ invitation, onPublished, compact = false
         {error && <p className="mt-1 text-body-sm text-error">{error}</p>}
       </div>
       {action}
+      {buyModal}
     </div>
   )
 }

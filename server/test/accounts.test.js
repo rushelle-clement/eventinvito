@@ -54,7 +54,8 @@ describe("Accounts and publish credits", () => {
         assert.equal(pub.body.user.publishCredits, 0);
         assert.equal(pub.body.invitation.paid, true);
 
-        // Its free card can't pay for an animated design
+        // One package = one invitation: the second (a Premium design) needs its own package — the
+        // account's free card is only for a free design
         const refused = await api().post(`/api/invitations/${second}/publish`).set(auth(token));
         assert.equal(refused.status, 403);
         assert.equal(refused.body.code, "needs_premium");
@@ -136,10 +137,10 @@ describe("Accounts and publish credits", () => {
         assert.equal(second.status, 403);
         assert.equal(second.body.code, "no_credit");
 
-        // The live free card can't switch to an animated design without a premium credit
+        // The live free card can't switch to an animated design without upgrading
         const sw = await api().patch(`/api/invitations/${card}`).set(auth(token)).send({ templateKey: "noir-rouge" });
         assert.equal(sw.status, 403);
-        assert.equal(sw.body.code, "needs_premium");
+        assert.equal(sw.body.code, "needs_upgrade");
 
         // After paying: the admin adds a premium credit, and the switch uses it
         const me = await api().get("/api/auth/me").set(auth(token));

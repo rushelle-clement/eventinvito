@@ -94,13 +94,13 @@ describe("Wedding day agenda", () => {
         assert.equal((await patch(couple.token, id, { agendaVisible: true })).status, 400);
     });
 
-    it("hides the plan from guests if the package no longer includes it", async () => {
+    it("hides the plan from guests if the invitation's package doesn't include it", async () => {
         const { models } = require("./helpers");
         const couple = await registerUser("Plus couple", { plan: "plus" });
         const id = await createPublishedInvitation(couple.token, { agenda: PLAN, agendaVisible: true, eventDate: colomboDay(40) });
         const guest = await addGuest(couple.token, id);
         assert.equal((await view(guest.token)).body.invitation.agenda.length, 3);
-        await models.User.updateOne({ email: couple.email }, { $set: { plan: "premium" } });
+        await models.Invitation.updateOne({ _id: id }, { $set: { plan: "premium" } });
         assert.deepEqual((await view(guest.token)).body.invitation.agenda, []);
     });
 });

@@ -40,6 +40,8 @@ import {
   readGuestFile,
 } from '../lib/guestImport'
 import Loader from '../components/Loader'
+import UpgradeModal from '../components/UpgradeModal'
+import { upgradesFor } from '../lib/packages'
 import Pagination from '../components/Pagination'
 
 const STEPS = ['Upload file', 'Match columns', 'Review', 'Confirm']
@@ -190,6 +192,8 @@ const showValue = (c, v) => (c.field === 'cardType' ? CHANGE_SHOW[v] || v : v)
 export default function ImportGuests() {
   const { id } = useParams()
   const [invitation, setInvitation] = useState(null)
+  const [upgrading, setUpgrading] = useState(false) // the upgrade window is open
+  const [upgradeAsked, setUpgradeAsked] = useState(false)
   const [loadError, setLoadError] = useState('')
 
   const [step, setStep] = useState(1)
@@ -455,6 +459,29 @@ export default function ImportGuests() {
   const names = invitationTitle(invitation)
   const guestsUrl = `/invitations/${id}/guests`
 
+  // A bigger guest list (or import itself) comes with a higher package for this invitation:
+  // the couple asks for it right here (printed cards and Signature have nothing higher)
+  const canUpgrade = !invitation.printed && upgradesFor(invitation.limits?.plan).length > 0 && !invitation.requestedPlan && !upgradeAsked
+  const waitingNote = 'Its upgrade is waiting for payment — see its card on your dashboard for how to pay. Everything switches on once we’ve received it.'
+  const orUpgrade = canUpgrade ? (
+    <>
+      , or{' '}
+      <button type="button" className="font-semibold underline underline-offset-2" onClick={() => setUpgrading(true)}>
+        upgrade this invitation
+      </button>
+    </>
+  ) : null
+  const upgradeModal = upgrading && (
+    <UpgradeModal
+      inv={invitation}
+      onClose={() => setUpgrading(false)}
+      onDone={() => {
+        setUpgrading(false)
+        setUpgradeAsked(true)
+      }}
+    />
+  )
+
   // Importing from Excel or CSV is part of Premium and above (Simple Card adds guests one by one)
   if (invitation.limits && !invitation.limits.import) {
     return (
@@ -468,10 +495,14 @@ export default function ImportGuests() {
           <Link to={guestsUrl} className="btn-secondary">
             Back to guests
           </Link>
-          <a href="/#pricing" className="btn-primary">
-            See the packages
-          </a>
+          {!invitation.requestedPlan && !upgradeAsked && (
+            <button type="button" className="btn-primary" onClick={() => setUpgrading(true)}>
+              Upgrade this invitation
+            </button>
+          )}
         </div>
+        {(invitation.requestedPlan || upgradeAsked) && <p className="mt-4 text-body-sm text-on-surface-variant">{waitingNote}</p>}
+        {upgradeModal}
       </div>
     )
   }
@@ -595,11 +626,7 @@ export default function ImportGuests() {
                         This file has {fileRows.toLocaleString()} guests, but {planName} includes up to {guestLimit.toLocaleString()} guests per invitation.
                       </p>
                       <p className="mt-1 text-body-sm text-on-error-container">
-                        Remove some rows and upload it again, or{' '}
-                        <a href="/#pricing" className="font-semibold underline underline-offset-2">
-                          see the packages
-                        </a>
-                        .
+                        Remove some rows and upload it again{orUpgrade}.
                       </p>
                     </>
                   ) : newTooMany ? (
@@ -610,11 +637,9 @@ export default function ImportGuests() {
                         {fitCheck.room > 0 ? `there’s only room for ${fitCheck.room.toLocaleString()} more` : 'your list is full'} ({fitCheck.existing.toLocaleString()} of {fitCheck.limit.toLocaleString()} guests on {planName}).
                       </p>
                       <p className="mt-1 text-body-sm text-on-error-container">
-                        {fitCheck.room > 0 ? `Keep at most ${fitCheck.room.toLocaleString()} new guests in the file` : 'Take the new guests out of the file'}, remove guests from your list, or{' '}
-                        <a href="/#pricing" className="font-semibold underline underline-offset-2">
-                          see the packages
-                        </a>
-                        .
+                        {fitCheck.room > 0 ? `Keep at most ${fitCheck.room.toLocaleString()} new guests in the file` : 'Take the new guests out of the file'}
+                        {canUpgrade ? ', remove guests from your list' : ' or remove guests from your list'}
+                        {orUpgrade}.
                       </p>
                     </>
                   ) : (
@@ -800,11 +825,7 @@ export default function ImportGuests() {
             <div className="mt-6 flex items-start gap-3 rounded-lg border border-error bg-error-container p-4 text-on-error-container" role="alert">
               <XCircle size={20} className="mt-0.5 shrink-0 text-error" aria-hidden="true" />
               <p className="text-body-md">
-                This would add {counts.add.toLocaleString()} new guests, but {fit.room > 0 ? `there’s only room for ${fit.room.toLocaleString()} more` : 'your list is full'} ({fit.existing.toLocaleString()} of {fit.limit.toLocaleString()} on {fit.planName}). Set {tooManyNew.toLocaleString()} more {tooManyNew === 1 ? 'row' : 'rows'} to “Skip this row” or “Leave this row out”, or{' '}
-                <a href="/#pricing" className="font-semibold underline underline-offset-2">
-                  see the packages
-                </a>
-                .
+                This would add {counts.add.toLocaleString()} new guests, but {fit.room > 0 ? `there’s only room for ${fit.room.toLocaleString()} more` : 'your list is full'} ({fit.existing.toLocaleString()} of {fit.limit.toLocaleString()} on {fit.planName}). Set {tooManyNew.toLocaleString()} more {tooManyNew === 1 ? 'row' : 'rows'} to “Skip this row” or “Leave this row out”{orUpgrade}.
               </p>
             </div>
           )}
@@ -1142,6 +1163,7 @@ export default function ImportGuests() {
           </div>
         </section>
       )}
+      {upgradeModal}
     </div>
   )
 }

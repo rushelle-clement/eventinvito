@@ -1,7 +1,8 @@
-// Admin page: couples sign up themselves (Simple Card comes with one free card); when a couple pays, find their
-// account here and choose their package, which adds its Premium credit (1 invitation with each
-// package; Signature's is its custom design) and sets the limits (guests, photos, own song, Excel). Also: turn accounts
-// off, set new passwords, and create accounts for couples who can't sign up themselves. Only admin accounts can open it (see App.jsx and the server's /api/admin).
+// Admin page. Packages belong to invitations: every account has one free card, and a couple asks to
+// upgrade an invitation (or pay for printed cards) from its card. When they've paid, find it under
+// Waiting for payment and press "Paid · upgrade it". Also: turn accounts off, set new passwords,
+// create accounts, and the Invitations tab with what to keep an eye on (free cards that look like the
+// same couple, free-only accounts, invitations live for months). Only admins can open it (App.jsx, /api/admin).
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, Copy, Eye, KeyRound, LayoutGrid, Minus, Plus, Power, Search, ShieldCheck, Sparkles, UserPlus, Wand2 } from 'lucide-react'
@@ -9,7 +10,7 @@ import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import FormAlert from '../components/FormAlert'
 import { formatDate } from '../templates/strings'
-import { packageOf } from '../lib/packages'
+import { PLAN_NAMES, packageOf } from '../lib/packages'
 import Loader from '../components/Loader'
 
 const input = 'w-full rounded-lg border border-bone bg-white px-4 py-3 text-body-md text-espresso outline-none focus:border-gold'
@@ -18,15 +19,6 @@ const STATUS = {
   ended: { label: 'Ended', cls: 'bg-surface-container-high text-on-surface-variant' },
   disabled: { label: 'Turned off', cls: 'bg-error-container text-on-error-container' },
 }
-
-// The packages (see Packages.jsx on the home page and the server's utils/packages.js)
-const PLANS = [
-  { value: 'free', label: 'Simple Card', credits: 0, limits: '50 invitations · replies, no deadline' },
-  { value: 'premium', label: 'Premium', credits: 1, limits: '150 invitations · 3 photos · opened tracking · groups + group stats · import · Excel' },
-  { value: 'plus', label: 'Premium Plus', credits: 1, limits: '300 invitations · 6 photos · own song · day plan · QR for printed cards' },
-  { value: 'signature', label: 'Signature', credits: 1, limits: '500 invitations · custom design · everything in Plus' },
-]
-const planOf = (value) => PLANS.find((p) => p.value === value) || PLANS[0]
 
 // The sign-in details to send to a couple
 function detailsText(name, email, password) {
@@ -61,7 +53,7 @@ async function suggestPassword() {
 }
 
 function CreateAccount({ onCreated }) {
-  const [form, setForm] = useState({ name: '', email: '', password: '', plan: 'premium', credits: 1 })
+  const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -74,10 +66,10 @@ function CreateAccount({ onCreated }) {
     setError('')
     setErrors({})
     try {
-      const body = { name: form.name.trim(), email: form.email.trim(), password: form.password, plan: form.plan, credits: Number(form.credits) }
+      const body = { name: form.name.trim(), email: form.email.trim(), password: form.password }
       const d = await api('/admin/users', { method: 'POST', body })
       setCreated(detailsText(body.name, d.user.email, body.password))
-      setForm({ name: '', email: '', password: '', plan: 'premium', credits: 1 })
+      setForm({ name: '', email: '', password: '' })
       onCreated(d.user)
     } catch (err) {
       setError(err.message)
@@ -116,31 +108,9 @@ function CreateAccount({ onCreated }) {
           </span>
           {errors.password && <span className="mt-1 block text-body-sm text-error">{errors.password}</span>}
         </label>
-        <div className="grid grid-cols-[1fr_7rem] gap-3">
-          <label className="block">
-            <span className="text-label-md text-espresso">Package</span>
-            <select
-              className={`${input} mt-1.5 h-[50px]`}
-              value={form.plan}
-              onChange={(e) => setForm((f) => ({ ...f, plan: e.target.value, credits: planOf(e.target.value).credits }))}
-            >
-              {PLANS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="text-label-md whitespace-nowrap text-espresso">Invitations</span>
-            <input className={`${input} mt-1.5 h-[50px]`} type="number" min={0} max={50} value={form.credits} onChange={set('credits')} title="Premium invitations they can publish" />
-          </label>
-          <span className="col-span-2 -mt-1 block text-body-sm text-on-surface-variant">
-            {planOf(form.plan).limits} per invitation, and {form.credits || 0} Premium invitation{Number(form.credits) === 1 ? '' : 's'} to publish.{' '}
-            {form.plan === 'free' ? 'Simple Card accounts also get 1 free card.' : 'Paid packages have no separate free card: free designs use the package’s invitation.'}{' '}
-            For the Printed Cards package, create a Simple Card account with 0 Premium invitations, then add a Printed card in its row (its free card is set to 0 then).
-          </span>
-        </div>
+        <p className="self-end text-body-sm text-on-surface-variant">
+          Like every account, it starts with its free card: one free invitation (a free design, up to 25 guests). Anything more is chosen per invitation, from the couple’s dashboard.
+        </p>
         <div className="sm:col-span-2">
           <button type="submit" className="btn-primary w-full sm:w-auto" disabled={busy}>
             <UserPlus size={17} aria-hidden="true" /> {busy ? 'Creating…' : 'Create account'}
@@ -157,6 +127,13 @@ const short = (iso) => formatDate(iso, 'en', { day: 'numeric', month: 'short', y
 // One account as a table row; "New password" opens a second row underneath
 // Names for the fields in an invitation's change history
 const CHANGE_LABELS = { partnerOne: 'First name', partnerTwo: 'Second name', celebrant: 'Birthday person', companyName: 'Company / host', eventTitle: 'Title', eventDate: 'Date', venueName: 'Venue' }
+
+// An invitation's own package (each invitation keeps the package it was bought or upgraded with)
+function PlanTag({ plan, className = '' }) {
+  if (!plan) return null
+  const cls = plan === 'free' ? 'bg-surface-container-high text-on-surface-variant' : plan === 'printed' ? 'bg-[#f1ebf8] text-[#5b3d86]' : 'bg-gold/20 text-gold-text'
+  return <span className={`rounded-full px-1.5 py-px text-[11px] uppercase ${cls} ${className}`}>{PLAN_NAMES[plan] || 'Premium'}</span>
+}
 
 function AccountRow({ account, me, onChange, lockAfterEvent, onShowInvitations }) {
   const [busy, setBusy] = useState(false)
@@ -182,13 +159,19 @@ function AccountRow({ account, me, onChange, lockAfterEvent, onShowInvitations }
     }
   }
 
-  // The couple paid for the package they chose at sign-up: set it and add its credit
-  async function activate() {
+  // The couple paid to upgrade one invitation: it moves to that package straight away (also while live)
+  async function activateUpgrade(inv) {
     setBusy(true)
     setError('')
     try {
-      const d = await api(`/admin/users/${account.id}/activate`, { method: 'POST' })
-      onChange(d.user)
+      const d = await api(`/admin/invitations/${inv.id}/upgrade`, { method: 'POST' })
+      // Upgrading the invitation that used the free card gives the card back
+      const freeCardBack = inv.paidKind === 'free'
+      onChange({
+        ...account,
+        ...(freeCardBack && { freeCredits: Math.max(1, account.freeCredits || 0) }),
+        invitations: account.invitations.map((x) => (x.id === inv.id ? { ...x, ...d.invitation } : x)),
+      })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -200,7 +183,9 @@ function AccountRow({ account, me, onChange, lockAfterEvent, onShowInvitations }
   // the last click (several quick clicks send one save). On an error the saved number comes back.
   const [counts, setCounts] = useState({}) // numbers clicked but not saved yet
   const timers = useRef({})
-  const shown = (key) => counts[key] ?? account[key] ?? 0
+  // key: an account field, or "credits.plus" (paid invitations per package)
+  const saved = (key) => (key.startsWith('credits.') ? account.credits?.[key.slice(8)] : account[key])
+  const shown = (key) => counts[key] ?? saved(key) ?? 0
   function bump(field, key, delta) {
     const next = Math.max(0, Math.min(50, shown(key) + delta))
     setCounts((c) => ({ ...c, [key]: next }))
@@ -208,7 +193,8 @@ function AccountRow({ account, me, onChange, lockAfterEvent, onShowInvitations }
     timers.current[key] = setTimeout(async () => {
       setError('')
       try {
-        const d = await api(`/admin/users/${account.id}`, { method: 'PATCH', body: { [field]: next } })
+        const body = field === 'levelCredits' ? { levelCredits: { [key.slice(8)]: next } } : { [field]: next }
+        const d = await api(`/admin/users/${account.id}`, { method: 'PATCH', body })
         onChange(d.user)
       } catch (err) {
         setError(err.message)
@@ -256,37 +242,29 @@ function AccountRow({ account, me, onChange, lockAfterEvent, onShowInvitations }
             <span className="text-body-sm text-on-surface-variant">—</span>
           ) : (
             <>
-              {/* Chose a paid package at sign-up and waiting for payment */}
-              {packageOf(account.requestedPlan) && (
-                <div className="mb-2 max-w-[11rem] rounded-lg border border-gold/50 bg-blush-tint px-2.5 py-2">
-                  <p className="text-[12px] leading-snug text-on-surface-variant">Chose at sign-up:</p>
-                  <p className="text-body-sm font-semibold text-espresso">
-                    {packageOf(account.requestedPlan).name} · {packageOf(account.requestedPlan).price}
-                  </p>
-                  <button type="button" className="btn-primary mt-1.5 w-full px-3 py-1.5 text-body-sm" onClick={activate} disabled={busy}>
-                    <Check size={14} aria-hidden="true" /> Paid · activate
-                  </button>
-                </div>
-              )}
-              <select
-                className="w-[10.5rem] rounded-lg border border-bone bg-white px-2.5 py-1.5 text-body-sm text-espresso outline-none focus:border-gold"
-                value={account.plan || 'free'}
-                onChange={(e) => {
-                  const plan = e.target.value
-                  // From a free account to a paid package: add the package's Premium invitations too
-                  const credits = (account.plan || 'free') === 'free' && !(account.publishCredits > 0) ? planOf(plan).credits : undefined
-                  patch({ plan, ...(credits && { credits }) })
-                }}
-                disabled={busy}
-                aria-label={`Package for ${account.name}`}
-              >
-                {PLANS.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-              <span className="mt-1 block max-w-[11rem] text-[12px] leading-snug text-on-surface-variant">{planOf(account.plan).limits}</span>
+              <div className="space-y-1.5">
+                {[
+                  ['freeCredits', 'freeCredits', 'Free card'],
+                  // From before packages were per invitation: shown only while an account still has some
+                  ['levelCredits', 'credits.premium', 'Premium (old)'],
+                  ['levelCredits', 'credits.plus', 'Premium Plus (old)'],
+                  ['levelCredits', 'credits.signature', 'Signature (old)'],
+                  ['printedCredits', 'printedCredits', 'Printed Cards (old)'],
+                ]
+                  .filter(([, key]) => key === 'freeCredits' || shown(key) > 0)
+                  .map(([field, key, label]) => (
+                    <div key={key} className="flex items-center gap-1.5" aria-label={`${label}: ${shown(key)} left for ${account.name}`}>
+                      <button type="button" className="btn-secondary h-7 w-7 !p-0" onClick={() => bump(field, key, -1)} disabled={!(shown(key) > 0)} aria-label={`One fewer ${label}`}>
+                        <Minus size={13} aria-hidden="true" />
+                      </button>
+                      <strong className={`w-5 text-center text-title-md ${key in counts ? 'text-gold-text' : 'text-espresso'}`}>{shown(key)}</strong>
+                      <button type="button" className="btn-secondary h-7 w-7 !p-0" onClick={() => bump(field, key, 1)} disabled={shown(key) >= (key === 'freeCredits' ? 1 : 50)} aria-label={`One more ${label}`}>
+                        <Plus size={13} aria-hidden="true" />
+                      </button>
+                      <span className="text-body-sm whitespace-nowrap text-on-surface-variant">{label}</span>
+                    </div>
+                  ))}
+              </div>
               {account.customDesigns?.map((d) => (
                 <span key={d.key} className="mt-1.5 flex max-w-[11rem] items-center gap-1 text-[12px] leading-snug font-semibold text-gold-text">
                   <Sparkles size={12} className="shrink-0" aria-hidden="true" /> {d.name}
@@ -295,44 +273,37 @@ function AccountRow({ account, me, onChange, lockAfterEvent, onShowInvitations }
             </>
           )}
         </td>
-        <td className={cell}>
-          {isAdmin ? (
-            <span className="text-body-sm text-on-surface-variant">—</span>
-          ) : (
-            <div className="space-y-1.5">
-              {[
-                ['credits', 'publishCredits', 'Premium'],
-                ['freeCredits', 'freeCredits', 'Free card'],
-                // Printed Cards package (Rs. 1,000): paper cards with a QR code, no online design
-                ['printedCredits', 'printedCredits', 'Printed Cards package'],
-              ].map(([field, key, label]) => (
-                <div key={field} className="flex items-center gap-1.5" aria-label={`${label}: ${shown(key)} left for ${account.name}`}>
-                  <button type="button" className="btn-secondary h-7 w-7 !p-0" onClick={() => bump(field, key, -1)} disabled={!(shown(key) > 0)} aria-label={`One fewer ${label}`}>
-                    <Minus size={13} aria-hidden="true" />
-                  </button>
-                  <strong className={`w-5 text-center text-title-md ${key in counts ? 'text-gold-text' : 'text-espresso'}`}>{shown(key)}</strong>
-                  <button type="button" className="btn-secondary h-7 w-7 !p-0" onClick={() => bump(field, key, 1)} disabled={shown(key) >= 50} aria-label={`One more ${label}`}>
-                    <Plus size={13} aria-hidden="true" />
-                  </button>
-                  <span className="text-body-sm whitespace-nowrap text-on-surface-variant">{label}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </td>
         <td className={`${cell} text-body-sm`}>
           {isAdmin ? (
             <span className="text-on-surface-variant">—</span>
           ) : account.invitations.length === 0 ? (
-            <span className="text-on-surface-variant">None published</span>
+            <span className="text-on-surface-variant">None yet</span>
           ) : (
             <ul className="space-y-1">
               {account.invitations.map((i) => (
                 <li key={i.id}>
                   <span className="font-semibold text-espresso">{i.names}</span>
-                  <span className={`ml-1.5 rounded-full px-1.5 py-px text-[11px] uppercase ${i.paidKind === 'free' ? 'bg-surface-container-high text-on-surface-variant' : i.paidKind === 'printed' ? 'bg-[#f1ebf8] text-[#5b3d86]' : 'bg-gold/20 text-gold-text'}`}>
-                    {i.paidKind === 'free' ? 'Free' : i.paidKind === 'printed' ? 'Printed' : 'Premium'}
-                  </span>
+                  <PlanTag plan={i.plan} className="ml-1.5" />
+                  {i.status !== 'published' && <span className="ml-1.5 text-[12px] text-on-surface-variant">draft</span>}
+                  {/* The couple asked to upgrade this invitation and is waiting for payment */}
+                  {packageOf(i.requestedPlan) && (
+                    <span className="mt-1 block max-w-[15rem] rounded-lg border border-gold/50 bg-blush-tint px-2.5 py-1.5">
+                      <span className="block text-[12px] leading-snug text-on-surface-variant">{i.requestedPlan === 'printed' ? 'Printed cards:' : 'Upgrade asked for:'}</span>
+                      <span className="block font-semibold text-espresso">
+                        {packageOf(i.requestedPlan).name} · {packageOf(i.requestedPlan).price}
+                      </span>
+                      <span className="block text-[12px] leading-snug text-on-surface-variant">
+                        {i.requestedPlan === 'printed'
+                          ? 'One QR code'
+                          : i.requestedDesign
+                            ? `New design: ${i.requestedDesign.name}${i.requestedDesign.rsvpDeadline ? ` · reply by ${short(i.requestedDesign.rsvpDeadline)}` : ''}`
+                            : 'Same design'}
+                      </span>
+                      <button type="button" className="btn-primary mt-1.5 w-full px-3 py-1 text-body-sm" onClick={() => activateUpgrade(i)} disabled={busy}>
+                        <Check size={14} aria-hidden="true" /> Paid · upgrade it
+                      </button>
+                    </span>
+                  )}
                   <span className="block text-on-surface-variant">
                     {i.eventDate ? short(i.eventDate) : 'no date'} ·{' '}
                     {i.ended ? 'ended' : i.status === 'published' ? `online until ${formatDate(i.onlineUntil, 'en', { day: 'numeric', month: 'short' })}` : i.status}
@@ -644,6 +615,7 @@ function CustomDesigns({ onChanged }) {
 function InvitationsTab({ initialQuery = '' }) {
   const [query, setQuery] = useState(initialQuery)
   const [onlyChanged, setOnlyChanged] = useState(false)
+  const [show, setShow] = useState('') // '' all, 'free' free cards only, 'long' live 2+ months
   const [page, setPage] = useState(1)
   const [limit, setLimit] = useState(20)
   const [data, setData] = useState(null)
@@ -656,6 +628,7 @@ function InvitationsTab({ initialQuery = '' }) {
         const params = new URLSearchParams({ page: String(page), limit: String(limit) })
         if (query.trim()) params.set('q', query.trim())
         if (onlyChanged) params.set('changed', '1')
+        if (show) params.set(show, '1')
         setData(await api(`/admin/invitations?${params}`))
         setError('')
       } catch (err) {
@@ -663,7 +636,7 @@ function InvitationsTab({ initialQuery = '' }) {
       }
     }, query ? 300 : 0)
     return () => clearTimeout(t)
-  }, [query, onlyChanged, page, limit])
+  }, [query, onlyChanged, show, page, limit])
 
   async function unlock(inv, body) {
     setBusyId(inv.id)
@@ -720,6 +693,43 @@ function InvitationsTab({ initialQuery = '' }) {
         </div>
       </div>
 
+      {/* What to keep an eye on: the free card used by one couple from several accounts, many accounts that
+          only ever publish free cards, and invitations live for months (one invitation reused for several events?) */}
+      {data && (
+        <div className={`mt-5 rounded-lg border px-4 py-3 text-body-sm ${data.freeOnly?.alert ? 'border-error/40 bg-error-container/40' : 'border-bone bg-surface-container-low'}`}>
+          {data.freeOnly?.alert && (
+            <p className="mb-1.5 font-semibold text-espresso">
+              {data.freeOnly.newThisWeek} new accounts this week have published only a free card. That’s a lot (the warning starts at {data.freeOnly.alertAt}) — check for the same couple using several accounts.
+            </p>
+          )}
+          <p className="text-on-surface-variant">
+            <strong className="text-espresso">{data.freeOnly?.total ?? 0}</strong> account{data.freeOnly?.total === 1 ? '' : 's'} published only a free card ({data.freeOnly?.newThisWeek ?? 0} this week) ·{' '}
+            <strong className={data.possibleDuplicates ? 'text-error' : 'text-espresso'}>{data.possibleDuplicates ?? 0}</strong> free card{data.possibleDuplicates === 1 ? '' : 's'} with the same names and date in another account ·{' '}
+            <strong className={data.liveLong ? 'text-gold-text' : 'text-espresso'}>{data.liveLong ?? 0}</strong> live for 2 months or more
+          </p>
+          <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label="Show">
+            {[
+              ['', 'All'],
+              ['free', 'Free cards'],
+              ['long', 'Live 2+ months'],
+            ].map(([v, label]) => (
+              <button
+                key={v || 'all'}
+                type="button"
+                aria-pressed={show === v}
+                onClick={() => {
+                  setShow(v)
+                  setPage(1)
+                }}
+                className={`rounded-full border px-3.5 py-1.5 text-body-sm ${show === v ? 'border-espresso bg-espresso text-white' : 'border-bone bg-white text-espresso hover:border-gold'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="mt-4">
         <FormAlert>{error}</FormAlert>
       </div>
@@ -743,9 +753,17 @@ function InvitationsTab({ initialQuery = '' }) {
                   <tr key={i.id} className="border-t border-bone">
                     <td className={cell}>
                       <p className="font-semibold text-espresso">{i.names}</p>
-                      <span className={`mt-1 inline-block rounded-full px-1.5 py-px text-[11px] uppercase ${i.paidKind === 'free' ? 'bg-surface-container-high text-on-surface-variant' : i.paidKind === 'printed' ? 'bg-[#f1ebf8] text-[#5b3d86]' : 'bg-gold/20 text-gold-text'}`}>
-                        {i.paidKind === 'free' ? 'Free' : i.paidKind === 'printed' ? 'Printed' : 'Premium'}
-                      </span>
+                      <PlanTag plan={i.plan} className="mt-1 inline-block" />
+                      {i.possibleDuplicate && (
+                        <span className="mt-1 block max-w-[14rem] rounded-md bg-error-container px-2 py-1 text-[12px] leading-snug text-on-error-container">
+                          Same names and date as a free card in {i.possibleDuplicate.accounts} other account{i.possibleDuplicate.accounts === 1 ? '' : 's'}
+                        </span>
+                      )}
+                      {i.liveLong && (
+                        <span className="mt-1 block max-w-[14rem] rounded-md bg-blush-tint px-2 py-1 text-[12px] leading-snug text-espresso">
+                          Live since {short(String(i.publishedAt).slice(0, 10))} — 2 months or more
+                        </span>
+                      )}
                     </td>
                     <td className={`${cell} text-body-sm`}>
                       <p className="text-espresso">{i.owner?.name || '—'}</p>
@@ -774,11 +792,6 @@ function InvitationsTab({ initialQuery = '' }) {
                         <button type="button" className="btn-secondary px-3 py-1.5 text-body-sm" onClick={() => unlock(i, { namesUnlocked: !i.namesUnlocked })} disabled={busyId === i.id}>
                           {i.namesUnlocked ? 'Name change allowed · undo' : 'Allow a name change'}
                         </button>
-                        {i.ended && (
-                          <button type="button" className="btn-secondary px-3 py-1.5 text-body-sm" onClick={() => unlock(i, { datesUnlocked: !i.datesUnlocked })} disabled={busyId === i.id}>
-                            {i.datesUnlocked ? 'New date allowed · undo' : 'Allow a new date'}
-                          </button>
-                        )}
                       </div>
                     </td>
                   </tr>
@@ -835,8 +848,9 @@ export default function Admin() {
     setData((d) => {
       if (!d) return d
       const before = d.users.find((a) => a.id === next.id)
-      // Activated: one fewer waiting for payment
-      const settled = before?.requestedPlan && !next.requestedPlan ? 1 : 0
+      // Upgraded: one fewer waiting for payment once none of its invitations waits any more
+      const waits = (a) => a?.invitations?.some((i) => i.requestedPlan)
+      const settled = waits(before) && !waits(next) ? 1 : 0
       return { ...d, waiting: Math.max(0, (d.waiting || 0) - settled), users: d.users.map((a) => (a.id === next.id ? next : a)) }
     })
   const accounts = data?.users
@@ -904,9 +918,10 @@ export default function Admin() {
       {tab === 'accounts' && (
       <>
       <p className="mt-6 max-w-2xl text-body-md text-on-surface-variant">
-        Couples choose their package when they sign up. Free works straight away; for the others, press{' '}
-        <strong className="text-espresso">Waiting for payment</strong>, and when a couple has paid, press <strong className="text-espresso">Paid · activate</strong>: it sets their
-        package and adds its invitation (1 Premium, or 1 Printed Cards). You can still change a package or the counts by hand.
+        Packages belong to invitations. Every account has one free card; for anything more, a couple asks to upgrade an invitation (a draft or a live one) or to pay
+        for printed cards, from its card on their dashboard. Press <strong className="text-espresso">Waiting for payment</strong>, and when they’ve paid, press{' '}
+        <strong className="text-espresso">Paid · upgrade it</strong>: the invitation moves up straight away. Upgrading the invitation that used the free card gives the
+        free card back.
       </p>
 
       <section className="mt-8" aria-labelledby="list-h">
@@ -958,14 +973,13 @@ export default function Admin() {
           <>
             {/* On small screens the table scrolls sideways inside its own box */}
             <div className="card mt-4 overflow-x-auto">
-              <table className="w-full min-w-[1080px] text-left">
+              <table className="w-full min-w-[960px] text-left">
                 <thead className="bg-surface-container-low text-label-sm text-on-surface-variant uppercase">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-semibold">Account</th>
                     <th scope="col" className="px-4 py-3 font-semibold">Status</th>
-                    <th scope="col" className="px-4 py-3 font-semibold">Package</th>
-                    <th scope="col" className="px-4 py-3 font-semibold">Left to publish</th>
-                    <th scope="col" className="px-4 py-3 font-semibold">Published invitation</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Free card</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Invitations</th>
                     <th scope="col" className="px-4 py-3 font-semibold">Actions</th>
                   </tr>
                 </thead>

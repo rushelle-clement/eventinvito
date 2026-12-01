@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Archive, CalendarDays, CalendarHeart, CircleCheck, Eye, MailOpen, MapPin, PencilLine, Plus, Printer, QrCode, Send, Users } from 'lucide-react'
+import { Archive, ArrowUpCircle, CalendarDays, CalendarHeart, CircleCheck, Eye, MailOpen, MapPin, PencilLine, Plus, Printer, QrCode, Send, Sparkles, Users } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import FormAlert from '../components/FormAlert'
@@ -13,33 +13,40 @@ import TemplateThumbnail from '../templates/TemplateThumbnail'
 import { formatDate } from '../templates/strings'
 import Loader from '../components/Loader'
 import { publishCredit } from '../lib/publishCredit'
-import { isPrintedOnly, qrLockNote } from '../lib/accountPlan'
+import { qrLockNote } from '../lib/accountPlan'
 import PublishStatus from '../components/PublishStatus'
 import { siteUrl } from '../lib/siteUrl'
 import { qrInitials } from '../lib/qrStrings'
 import { drawQr } from '../lib/qrImage'
-import { SIGNUP_PACKAGES, packageOf, paymentHref } from '../lib/packages'
+import { PLAN_NAMES, packageOf, upgradeHref, upgradesFor } from '../lib/packages'
+import UpgradeModal from '../components/UpgradeModal'
 import { useSiteConfig } from '../lib/siteConfig'
 import ContactLine from '../components/ContactLine'
 
-// The package chosen at sign-up, waiting for payment: how to pay, and a way to change it until then
-function WaitingPackage({ user, usedFreeCard, onChanged }) {
-  const pkg = packageOf(user.requestedPlan)
+// One invitation's package: its name, a request waiting for payment, or a way to upgrade it (drafts
+// too). A draft that can't be published yet (the free card is used, or it has a Premium design) says
+// so and offers its package right here. Printed cards pay for their own package (Rs. 1,000).
+function InvitationPackage({ inv, user, onChange }) {
   const { contact } = useSiteConfig()
-  const [changing, setChanging] = useState(false)
-  const [choice, setChoice] = useState(user.requestedPlan)
+  const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  if (!pkg) return null
-  const href = paymentHref(contact, pkg, user)
+  const plan = inv.limits?.plan
+  if (!plan || inv.finished || inv.ended) return null
+  const printedPaid = inv.printed && (inv.paid || inv.plan === 'printed')
+  const options = inv.printed ? (printedPaid ? [] : [packageOf('printed')]) : upgradesFor(plan)
+  const waiting = packageOf(inv.requestedPlan)
+  const asked = inv.requestedDesign
+  const name = inv.partnerOne || inv.partnerTwo || inv.celebrant ? invitationTitle(inv) : 'my invitation'
+  const payHref = waiting && upgradeHref(contact, waiting, asked ? `${name} (with the ${asked.name} design)` : name, user)
+  const credit = publishCredit({ printed: inv.printed, paid: inv.paid, paidKind: inv.paidKind, freeDesign: inv.tier === 'free', plan: inv.plan, requestedPlan: inv.requestedPlan }, user)
 
-  async function save() {
+  async function cancel() {
     setBusy(true)
     setError('')
     try {
-      const d = await api('/auth/me/package', { method: 'PATCH', body: { package: choice } })
-      onChanged(d.user)
-      setChanging(false)
+      const d = await api(`/invitations/${inv.id}/upgrade`, { method: 'DELETE' })
+      onChange(d.invitation)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -47,63 +54,101 @@ function WaitingPackage({ user, usedFreeCard, onChanged }) {
     }
   }
 
+  // A Premium design but no reply-by date yet (the date chosen had passed when it was activated):
+  // replies stay open until the event meanwhile
+  const needsDate = inv.paid && plan !== 'free' && !inv.printed && inv.tier !== 'free' && inv.missingForPublish?.includes('rsvpDeadline')
+  // Upgraded and kept its free design: photos and music are one step away, at no extra cost
+  const canAddDesign = plan !== 'free' && !inv.printed && inv.tier === 'free' && !waiting
+  // The upgrade link: the package's name when there's just one above, otherwise in general
+  const upgradeLabel = options.length === 1 ? (inv.printed ? 'Pay for these printed cards' : `Upgrade to ${options[0].name}`) : `Upgrade from ${PLAN_NAMES[plan]}`
+
   return (
-    <section className="mb-8 rounded-xl border border-gold/40 bg-blush-tint px-5 py-5 sm:px-6" aria-labelledby="waiting-h">
-      <p className="text-label-sm text-gold-text uppercase">Waiting for payment</p>
-      <h2 id="waiting-h" className="mt-1 font-serif text-headline-sm text-espresso">
-        Your {pkg.name} package · {pkg.price}
-      </h2>
-      <p className="mt-2 max-w-2xl text-body-md text-on-surface-variant">
-        {pkg.key === 'printed'
-          ? 'You can set up your printed cards now: your event details and guest list. Your QR code can be downloaded, and replies open, once we’ve received your payment.'
-          : 'You can set up your invitation now: choose a design, add your details and guests. You can publish it once we’ve received your payment.'}{' '}
-        Send us a message to pay, and we’ll activate your package, usually within a day.
-      </p>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        {href ? (
-          <a href={href} target="_blank" rel="noopener noreferrer" className="btn-primary px-5 py-2.5 text-body-md">
-            Pay for {pkg.name}
-          </a>
-        ) : (
-          <ContactLine className="text-body-md" />
-        )}
-        {!changing && (
-          <button type="button" className="text-body-sm font-semibold text-gold-text underline underline-offset-4" onClick={() => setChanging(true)}>
-            Change package
+    <div className="mt-3 text-body-sm">
+      {needsDate && (
+        <div className="mb-2 rounded-lg border border-gold/40 bg-blush-tint px-3 py-2.5">
+          <p className="flex items-center gap-2 font-semibold text-espresso">
+            <Sparkles size={15} className="shrink-0 text-gold-text" aria-hidden="true" /> Choose a reply-by date
+          </p>
+          <p className="mt-0.5 text-on-surface-variant">Until you do, guests can reply up to the day of the event.</p>
+          <Link to={`/invitations/${inv.id}/edit?fill=1`} className="btn-primary mt-2 px-4 py-1.5 text-body-sm">
+            Choose a date
+          </Link>
+        </div>
+      )}
+      {waiting ? (
+        <div className="flex gap-3 rounded-lg border border-gold/40 bg-blush-tint px-3 py-2.5">
+          {/* The new design they chose, with their own names: what guests will see after the upgrade */}
+          {asked && (
+            <div className="w-[72px] shrink-0 self-start overflow-hidden rounded-md border border-gold/40 bg-white" title={`${asked.name}: your invitation after the upgrade`}>
+              <TemplateThumbnail templateKey={asked.key} invitation={{ ...inv, templateKey: asked.key }} height={100} />
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="text-espresso">
+              <strong>{inv.printed ? 'Printed Cards' : `Upgrade to ${waiting.name}`}</strong> · {waiting.price} · waiting for payment
+            </p>
+            <p className="mt-0.5 text-on-surface-variant">
+              {asked
+                ? `New design: ${asked.name}${asked.rsvpDeadline ? ` · reply by ${formatDate(asked.rsvpDeadline, 'en', { day: 'numeric', month: 'short' })}` : ''}. `
+                : !inv.printed && inv.tier === 'free'
+                  ? 'Keeps its current design. '
+                  : ''}
+              {inv.status === 'published' ? 'Your invitation stays as it is until we’ve received your payment; then everything switches on at once.' : 'Once we’ve received your payment, you can publish it.'}
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              {payHref ? (
+                <a href={payHref} target="_blank" rel="noopener noreferrer" className="btn-primary px-4 py-1.5 text-body-sm">
+                  Pay {waiting.price}
+                </a>
+              ) : (
+                <ContactLine className="text-body-sm" />
+              )}
+              {!inv.printed && (
+                <button type="button" className="font-semibold text-gold-text underline underline-offset-4" onClick={() => setOpen(true)} disabled={busy}>
+                  Change
+                </button>
+              )}
+              <button type="button" className="font-semibold text-gold-text underline underline-offset-4" onClick={cancel} disabled={busy}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : credit.buy && !inv.paid ? (
+        // Can't be published as it is: it needs its own package
+        <div className="rounded-lg border border-gold/40 bg-blush-tint px-3 py-2.5">
+          <p className="font-semibold text-espresso">{inv.printed ? 'To publish these printed cards, pay for them.' : 'To publish this invitation, choose a package.'}</p>
+          <p className="mt-0.5 text-on-surface-variant">{credit.note}</p>
+          <button type="button" className="btn-primary mt-2 px-4 py-1.5 text-body-sm" onClick={() => setOpen(true)}>
+            {inv.printed ? 'Pay for printed cards · Rs. 1,000' : 'Choose a package'}
           </button>
-        )}
-      </div>
-      {changing && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <label className="sr-only" htmlFor="change-package">
-            Package
-          </label>
-          <select
-            id="change-package"
-            className="rounded-lg border border-bone bg-white px-3 py-2 text-body-md text-espresso outline-none focus:border-gold"
-            value={choice}
-            onChange={(e) => setChoice(e.target.value)}
-          >
-            {/* After the free online card was used, paper cards too means Premium Plus */}
-            {SIGNUP_PACKAGES.filter((p) => !(usedFreeCard && p.key === 'printed' && user.requestedPlan !== 'printed')).map((p) => (
-              <option key={p.key} value={p.key}>
-                {p.name} · {p.price}
-              </option>
-            ))}
-          </select>
-          <button type="button" className="btn-primary px-4 py-2 text-body-sm" onClick={save} disabled={busy || choice === user.requestedPlan}>
-            {busy ? 'Saving…' : 'Save'}
-          </button>
-          <button type="button" className="btn-secondary px-4 py-2 text-body-sm" onClick={() => setChanging(false)} disabled={busy}>
-            Cancel
-          </button>
-          {choice === 'printed' && user.requestedPlan !== 'printed' && (
-            <p className="basis-full text-body-sm text-on-surface-variant">Printed Cards are paper cards only, without an online card.</p>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {options.length > 0 && (
+            <button type="button" className="inline-flex items-center gap-1.5 text-left font-semibold text-gold-text underline-offset-4 hover:underline" onClick={() => setOpen(true)}>
+              <ArrowUpCircle size={15} aria-hidden="true" /> {upgradeLabel}
+            </button>
+          )}
+          {canAddDesign && (
+            <Link to={`/invitations/${inv.id}/edit?open=design`} className="inline-flex items-center gap-1.5 text-gold-text underline-offset-4 hover:underline">
+              <Sparkles size={14} aria-hidden="true" /> Want photos and music? Choose a Premium design
+            </Link>
           )}
         </div>
       )}
-      {error && <p className="mt-2 text-body-sm text-error">{error}</p>}
-    </section>
+      {error && <p className="mt-1 text-error">{error}</p>}
+      {open && (
+        <UpgradeModal
+          inv={inv}
+          onClose={() => setOpen(false)}
+          onDone={(next) => {
+            onChange(next)
+            setOpen(false)
+          }}
+        />
+      )}
+    </div>
   )
 }
 
@@ -130,11 +175,9 @@ const PRINTED_TYPES = [
 // Start a Printed Cards invitation: paper cards with one QR code, no online design
 function PrintedModal({ onClose }) {
   const navigate = useNavigate()
-  const { user } = useAuth()
   const [eventType, setEventType] = useState('wedding')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const credits = user?.printedCredits || 0
 
   async function create() {
     setBusy(true)
@@ -166,7 +209,7 @@ function PrintedModal({ onClose }) {
       <div className="space-y-4 px-5 py-5">
         <FormAlert>{error}</FormAlert>
         <p className="text-body-md text-on-surface-variant">
-          For invitations you print yourself. You get one QR code to put on every card; guests scan it, find their name and reply. Guests without a paper card can reply with the same link on WhatsApp.
+          For invitations you print yourself. You get one QR code to put on every card; guests scan it, find their name and reply. Printed Cards is Rs. 1,000 per QR code, paid before you publish; drafts are free.
         </p>
         <fieldset>
           <legend className="mb-2 text-label-md text-espresso uppercase">What are you celebrating?</legend>
@@ -183,11 +226,7 @@ function PrintedModal({ onClose }) {
           </div>
         </fieldset>
         <p className="rounded-lg bg-surface-container-low px-4 py-3 text-body-sm text-on-surface-variant">
-          {credits > 0
-            ? `You have ${credits} Printed Cards invitation${credits === 1 ? '' : 's'} to publish. Drafts are free.`
-            : user?.requestedPlan === 'printed'
-              ? 'Your Printed Cards package is waiting for payment. You can set everything up now and publish once it’s activated.'
-              : 'You’ve used your Printed Cards package. Drafts are free; publishing another one needs the package again (Rs. 1,000).'}
+          Drafts are free. Before publishing, you pay for these printed cards (Rs. 1,000 for one QR code). For paper cards and online invitations together, choose Premium Plus for an online invitation instead.
         </p>
       </div>
     </Modal>
@@ -264,27 +303,16 @@ const STATUS_STYLES = {
 }
 
 export default function Dashboard() {
-  const { user, updateUser } = useAuth()
+  const { user } = useAuth()
   const firstName = user?.name?.split(' ')[0] || ''
   const [invitations, setInvitations] = useState(null)
   const [error, setError] = useState('')
   const [archiving, setArchiving] = useState(null)
   const [busy, setBusy] = useState(false)
   const [printedOpen, setPrintedOpen] = useState(false)
-  // Printed Cards is a package the admin turns on; Premium Plus and Signature have QR on their own invitations
-  // (or chose it when signing up, while it waits for payment)
-  // Not for Premium (a QR code is Premium Plus), nor after the free online card was used (paper and
-  // online cards together are Premium Plus too)
-  const usedFreeCard = (invitations || []).some((i) => i.paidKind === 'free')
-  const canPrint =
-    user?.role === 'admin' ||
-    user?.requestedPlan === 'printed' ||
-    (!['premium', 'plus', 'signature'].includes(user?.plan) &&
-      !['premium', 'plus', 'signature'].includes(user?.requestedPlan) &&
-      !usedFreeCard &&
-      (user?.printedMember || (user?.printedCredits || 0) > 0 || (invitations || []).some((i) => i.printed && i.paidKind === 'printed')))
-  // A Printed Cards account: paper cards only (no free online card), so printed cards come first
-  const printedOnly = isPrintedOnly(user)
+  // Printed cards (paper cards with a QR code) can be started by anyone: they're paid per invitation
+  const canPrint = true
+  const printedOnly = false
   // Just reset their password (ResetPassword sends them here)
   const passwordChanged = Boolean(useLocation().state?.passwordChanged)
 
@@ -293,6 +321,7 @@ export default function Dashboard() {
       .then((d) => setInvitations(d.invitations))
       .catch((err) => setError(err.message))
   }, [])
+
 
   async function confirmArchive() {
     setBusy(true)
@@ -323,7 +352,6 @@ export default function Dashboard() {
           <CircleCheck size={18} className="shrink-0 text-gold-text" aria-hidden="true" /> Your password has been changed, and you’re signed in.
         </p>
       )}
-      {user?.requestedPlan && user.role !== 'admin' && <WaitingPackage key={user.requestedPlan} user={user} usedFreeCard={usedFreeCard} onChanged={updateUser} />}
       <nav aria-label="Breadcrumb" className="text-label-sm text-on-surface-variant uppercase">
         Home <span className="mx-1">/</span> <span className="text-gold-text">Host dashboard</span>
       </nav>
@@ -334,13 +362,10 @@ export default function Dashboard() {
           <p className="mt-2 max-w-xl text-body-md text-on-surface-variant">
             Welcome back{firstName && `, ${firstName}`}. Create invitations, manage your guests, and follow RSVPs in one place.
           </p>
-          {user?.role !== 'admin' && !user?.requestedPlan && (
+          {/* Every account's first invitation is free; anything more is a package for that invitation */}
+          {user?.role !== 'admin' && (
             <p className="mt-2 text-body-sm text-gold-text">
-              {printedOnly
-                ? `Printed cards: ${user?.printedCredits || 0} left`
-                : `Free card: ${user?.freeCredits || 0} left · Premium invitations: ${user?.publishCredits || 0} left${user?.printedCredits > 0 ? ` · Printed cards: ${user.printedCredits} left` : ''}`}{' '}
-              · Drafts are free
-              {!(user?.freeCredits || user?.publishCredits || user?.printedCredits) && ' · Contact us to upgrade'}
+              {user?.freeCredits > 0 ? 'Free card: 1 left — your first invitation is free' : 'Free card: used'} · Upgrade any invitation from its card · Drafts are free
             </p>
           )}
         </div>
@@ -430,7 +455,9 @@ export default function Dashboard() {
                     <p className="flex flex-wrap items-center gap-2">
                       <span className={`rounded-full px-2.5 py-0.5 text-label-sm uppercase ${STATUS_STYLES[status] || ''}`}>{status}</span>
                       <span className="text-body-sm text-on-surface-variant">{occasionLabel(inv.eventType)} · {inv.printed ? 'Printed cards with QR' : inv.templateName}</span>
-                      {inv.tier === 'free' && !inv.printed && <span className="rounded-full border border-bone px-2 py-0.5 text-label-sm text-on-surface-variant uppercase">Free</span>}
+                      {!inv.printed && inv.limits?.plan && (inv.paid || inv.plan) && (
+                        <span className="rounded-full border border-bone px-2 py-0.5 text-label-sm text-on-surface-variant uppercase">{PLAN_NAMES[inv.limits.plan]}</span>
+                      )}
                     </p>
                     <h2 className="mt-1.5 truncate font-serif text-headline-sm text-espresso">{names}</h2>
                     <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-on-surface-variant">
@@ -469,6 +496,11 @@ export default function Dashboard() {
                         )}
                       </div>
                     )}
+                    <InvitationPackage
+                      inv={inv}
+                      user={user}
+                      onChange={(next) => setInvitations((list) => list.map((i) => (i.id === next.id ? { ...i, ...next, guestCounts: i.guestCounts } : i)))}
+                    />
                     {/* Its QR code for physical cards, once there is one */}
                     {inv.printed && (
                       <PrintedSteps
@@ -506,9 +538,11 @@ export default function Dashboard() {
                     )}
                     {!inv.printed && inv.status !== 'published' && (() => {
                       // Not live: what's left before it can be published — details, or a package
-                      const credit = publishCredit({ printed: inv.printed, paid: inv.paid, paidKind: inv.paidKind, freeDesign: inv.tier === 'free' }, user)
+                      const credit = publishCredit({ printed: inv.printed, paid: inv.paid, paidKind: inv.paidKind, freeDesign: inv.tier === 'free', plan: inv.plan, requestedPlan: inv.requestedPlan }, user)
                       const missing = inv.missingForPublish.length
                       if (inv.status === 'unpublished' && !credit.blocked && !missing) return null
+                      // Needs its own package: the box under it says so (InvitationPackage)
+                      if (credit.buy && !inv.paid) return missing ? <p className="mt-2 text-body-sm text-gold-text">{missing} detail{missing === 1 ? '' : 's'} left before publishing</p> : null
                       return (
                         <p className="mt-2 text-body-sm text-gold-text">
                           {missing ? `${missing} detail${missing === 1 ? '' : 's'} left before publishing` : !credit.blocked && 'Ready to publish'}

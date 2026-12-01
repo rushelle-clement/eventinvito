@@ -49,6 +49,8 @@ import AgendaEditor from '../components/editor/AgendaEditor'
 import LogoSection from '../components/editor/LogoSection'
 import Loader from '../components/Loader'
 import { publishCredit } from '../lib/publishCredit'
+import UpgradeModal from '../components/UpgradeModal'
+import SampleWatermark from '../components/SampleWatermark'
 
 // The fields this screen edits, in the order the server expects
 const FIELDS = [
@@ -195,6 +197,7 @@ export default function InvitationEditor() {
   // Opened from "Fill in N details" (?fill=1): go straight to what's missing for publishing
   const [params, setParams] = useSearchParams()
   const [fillFirst, setFillFirst] = useState('')
+  const [buying, setBuying] = useState(false) // choosing a package for this invitation
 
   // Load the invitation and the list of designs
   useEffect(() => {
@@ -206,9 +209,14 @@ export default function InvitationEditor() {
         if (params.get('fill') && missingNow.length) {
           // open its section, mark every missing field, and say which ones at the top
           setOpen(sectionFor(missingNow[0]))
-          setErrors(Object.fromEntries(missingNow.map((f) => [f, 'Fill this in to publish.'])))
-          setStatus({ type: 'fill', message: `Fill in to publish: ${missingNow.map((f) => FIELD_LABELS[f] || f).join(', ')}` })
+          const live = inv.invitation.status === 'published'
+          setErrors(Object.fromEntries(missingNow.map((f) => [f, live ? 'Fill this in to finish your upgrade.' : 'Fill this in to publish.'])))
+          setStatus({ type: 'fill', message: `${live ? 'Finish your upgrade' : 'Fill in to publish'}: ${missingNow.map((f) => FIELD_LABELS[f] || f).join(', ')}` })
           setFillFirst(missingNow[0])
+        } else if (params.get('open') === 'design') {
+          // "Choose a Premium design" (finishing an upgrade): open the Design step
+          setOpen('design')
+          setTimeout(() => document.getElementById('design-panel')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300)
         }
         // A Signature couple's own custom design comes first
         setTemplates([...tpl.templates].sort((a, b) => (b.custom ? 1 : 0) - (a.custom ? 1 : 0)))
@@ -267,11 +275,6 @@ export default function InvitationEditor() {
       setStatus({ type: 'saved', message: 'All changes saved' })
       return true
     }
-    // Printed cards moving to online invitations: once published, that uses a Premium invitation
-    if (saved.printed && 'templateKey' in changes && saved.paid && templates.find((t) => t.key === changes.templateKey)?.tier !== 'free') {
-      const ok = window.confirm('Move these printed cards to online invitations? This uses 1 of your Premium invitations. Your guests, replies and QR code are kept.')
-      if (!ok) return false
-    }
     setStatus({ type: 'saving', message: 'Saving…' })
     try {
       const data = await api(`/invitations/${id}`, { method: 'PATCH', body: changes })
@@ -288,7 +291,7 @@ export default function InvitationEditor() {
       if (first) setOpen(sectionFor(first))
       return false
     }
-  }, [form, saved, id, status.type, templates])
+  }, [form, saved, id, status.type])
 
   // Ctrl+S / Cmd+S saves
   useEffect(() => {
@@ -316,7 +319,7 @@ export default function InvitationEditor() {
     if (dirty && !(await save())) return
     setPublishing(true)
     try {
-      const data = await api(`/invitations/${id}/publish`, { method: 'POST' })
+      const data = await api(`/invitations/${id}/publish`, { method: 'POST', body: {} })
       updateUser(data.user) // one fewer invitation left to publish
       setSaved(data.invitation)
       setForm(pickFields(data.invitation))
@@ -396,10 +399,12 @@ export default function InvitationEditor() {
   const previewInvitation = { ...form, photos: noPhotos ? [] : saved.photos || [], customMusic: saved.customMusic }
   const today = new Date().toISOString().slice(0, 10)
 
-  // What publishing this uses: the free card (free designs), a Premium credit (animated designs)
-  // or a Printed Cards credit. `blocked`: the account has nothing to publish it with, so the
-  // Publish button is turned off and the note says how to upgrade.
-  const credit = publishCredit({ printed, paid: saved.paid, paidKind: saved.paidKind, freeDesign: !!getTheme(form.templateKey).free }, user)
+  // What publishing this uses: the free card (a free design), its own package, or Printed Cards.
+  // `blocked`: it can't be published as it is, so Publish is turned off and the note says why;
+  // `buy`: the couple chooses a package for it right here.
+  const credit = publishCredit({ printed, paid: saved.paid, paidKind: saved.paidKind, freeDesign: !!theme.free, plan: saved.plan, requestedPlan: saved.requestedPlan }, user)
+  // A Premium design without its package: the preview carries the Sample mark until it's paid for
+  const sampleMark = !printed && !theme.free && !saved.paid && !saved.plan && user?.role !== 'admin'
 
   const preview = (
     <div className="card overflow-hidden">
@@ -434,7 +439,8 @@ export default function InvitationEditor() {
           />
         </label>
       </div>
-      <div className="flex justify-center px-4 py-8" style={{ background: theme.page }}>
+      <div className="relative flex justify-center px-4 py-8" style={{ background: theme.page }}>
+        {sampleMark && <SampleWatermark />}
         {device === 'mobile' ? (
           <div className="w-full max-w-[380px] rounded-[2.5rem] border-[10px] border-espresso bg-espresso shadow-float">
             {/* Fits the window: the preview stays pinned while the form scrolls, so the phone's bottom must stay on screen */}
@@ -485,7 +491,7 @@ export default function InvitationEditor() {
               className="btn-primary px-5 py-2.5"
               onClick={publish}
               disabled={publishing || status.type === 'saving' || credit.blocked}
-              title={credit.blocked ? 'Upgrade your package to publish this invitation' : missing.length ? 'Fill in the required details first' : undefined}
+              title={credit.blocked ? (credit.waiting ? 'Waiting for its payment' : 'Choose a package for this invitation to publish it') : missing.length ? 'Fill in the required details first' : undefined}
             >
               <Send size={16} aria-hidden="true" /> {publishing ? 'Publishing…' : 'Publish'}
             </button>
@@ -493,31 +499,38 @@ export default function InvitationEditor() {
         </div>
       </div>
 
-      {/* What publishing this uses: the free card (free designs) or a Premium credit (animated designs) */}
+      {/* What publishing this uses: the free card, its own package or Printed Cards */}
       {(() => {
-        const { note, blocked, used, waiting } = credit
+        const { note, blocked, waiting, buy } = credit
         if (!note) return null
         return (
           <div className={`mt-4 rounded-lg px-4 py-3 text-body-sm ${blocked ? 'border border-gold/40 bg-blush-tint text-espresso' : 'bg-surface-container-low text-on-surface-variant'}`}>
             <p>{note}</p>
             {blocked && (
               <>
-                {used || waiting ? (
-                  (contact?.email || contact?.phone) && <p className="mt-1.5">Contact us:</p>
-                ) : (
-                  <p className="mt-1.5">
-                    <a href="/#pricing" className="font-semibold text-gold-text underline underline-offset-4">
-                      See the packages
-                    </a>
-                    {(contact?.email || contact?.phone) && ' or contact us to upgrade:'}
-                  </p>
+                {buy && (
+                  <button type="button" className="btn-primary mt-2.5 px-4 py-2 text-body-sm" onClick={() => setBuying(true)}>
+                    {printed ? 'Pay for printed cards · Rs. 1,000' : 'Choose a package'}
+                  </button>
                 )}
-                <ContactLine className="mt-1" />
+                {(waiting || !buy) && (contact?.email || contact?.phone) && <p className="mt-1.5">Contact us:</p>}
+                {(waiting || !buy) && <ContactLine className="mt-1" />}
               </>
             )}
           </div>
         )
       })()}
+
+      {buying && (
+        <UpgradeModal
+          inv={saved}
+          onClose={() => setBuying(false)}
+          onDone={(next) => {
+            setBuying(false)
+            if (next) setSaved(next) // only its package request changed; unsaved edits stay
+          }}
+        />
+      )}
 
       {justPublished ? (
         <div className="mt-4 flex flex-col gap-3 rounded-lg border border-[#b7e0c4] bg-[#e3f4e8] px-5 py-4 sm:flex-row sm:items-center sm:justify-between" role="status">
@@ -620,9 +633,9 @@ export default function InvitationEditor() {
                         {OCCASIONS.map((o) => (
                           <label
                             key={o.value}
-                            className={`flex cursor-pointer items-center justify-center rounded-lg border px-2 py-2.5 text-center text-body-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold ${form.eventType === o.value ? 'border-gold bg-blush-tint font-semibold text-espresso' : 'border-bone bg-white text-espresso'}`}
+                            className={`flex cursor-pointer items-center justify-center rounded-lg border px-2 py-2.5 text-center text-body-sm has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-45 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold ${form.eventType === o.value ? 'border-gold bg-blush-tint font-semibold text-espresso' : 'border-bone bg-white text-espresso'}`}
                           >
-                            <input type="radio" name="eventType" value={o.value} checked={form.eventType === o.value} onChange={() => update('eventType', o.value)} className="sr-only" />
+                            <input type="radio" name="eventType" value={o.value} checked={form.eventType === o.value} onChange={() => update('eventType', o.value)} disabled={saved.occasionLocked && form.eventType !== o.value} className="sr-only" />
                             {o.label}
                           </label>
                         ))}
@@ -650,7 +663,7 @@ export default function InvitationEditor() {
                   required
                   min={today}
                   max={form.eventDate || undefined}
-                  hint="Guests can reply or change their answer until the end of this day. You can still enter replies yourself after it."
+                  hint="Guests can reply until the end of this day. Once a guest has replied by QR code, only you can change their answer, on your guest list (also after this day)."
                 />
               </div>
               <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -800,14 +813,16 @@ export default function InvitationEditor() {
                     {OCCASIONS.map((o) => (
                       <label
                         key={o.value}
-                        className={`flex cursor-pointer items-center justify-center rounded-lg border px-2 py-2.5 text-center text-body-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold ${form.eventType === o.value ? 'border-gold bg-blush-tint font-semibold text-espresso' : 'border-bone bg-white text-espresso'}`}
+                        className={`flex cursor-pointer items-center justify-center rounded-lg border px-2 py-2.5 text-center text-body-sm has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-45 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold ${form.eventType === o.value ? 'border-gold bg-blush-tint font-semibold text-espresso' : 'border-bone bg-white text-espresso'}`}
                       >
-                        <input type="radio" name="eventType" value={o.value} checked={form.eventType === o.value} onChange={() => update('eventType', o.value)} className="sr-only" />
+                        <input type="radio" name="eventType" value={o.value} checked={form.eventType === o.value} onChange={() => update('eventType', o.value)} disabled={saved.occasionLocked && form.eventType !== o.value} className="sr-only" />
                         {o.label}
                       </label>
                     ))}
                   </div>
-                  <p className="mt-2 text-body-sm text-on-surface-variant">The standard wording on your invitation follows the occasion.</p>
+                  <p className="mt-2 text-body-sm text-on-surface-variant">
+                    {saved.occasionLocked ? 'Published, so the occasion stays the same. Contact us if you need to change it.' : 'The standard wording on your invitation follows the occasion.'}
+                  </p>
                 </fieldset>
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field label="First partner" name="partnerOne" value={form.partnerOne} onChange={update} error={errors.partnerOne} maxLength={60} required placeholder="e.g. Amaya" />
@@ -1059,38 +1074,14 @@ export default function InvitationEditor() {
 
           {/* The day plan is for weddings, engagements, homecomings and corporate events (not birthdays) */}
           {printed && (
-            <Section id="design" icon={Sparkles} title="Online invitations too?" subtitle="Upgrade to Premium Plus" open={open === 'design'} onToggle={toggle}>
-              {/* Printed Cards are paper only: online invitations are Premium Plus */}
+            <Section id="design" icon={Sparkles} title="Online invitations too?" subtitle="A separate package" open={open === 'design'} onToggle={toggle}>
+              {/* Printed Cards is its own package: paper cards only, it isn't upgraded to online cards */}
               <div className="rounded-lg border border-bone bg-surface-container-low px-4 py-3 text-body-sm text-on-surface-variant">
                 <p>
-                  <strong className="text-espresso">Printed Cards are paper cards with a QR code.</strong> To also send online invitations on WhatsApp, with an animated design, photos and music, upgrade to Premium Plus — you only pay the difference. Your guests, replies and QR code stay as they are.
+                  <strong className="text-espresso">Printed Cards are paper cards with a QR code.</strong> They stay paper cards. To send online invitations on WhatsApp, with an animated design, photos and music, choose an online package (Premium, Premium Plus or Signature) for a separate invitation.
                 </p>
-                {saved.paid && (user?.publishCredits || 0) > 0 ? (
-                  <div className="mt-3 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Premium design">
-                    {templates
-                      .filter((t) => t.tier !== 'free' && kindOf(t.eventType) === kindOf(form.eventType))
-                      .map((t) => (
-                        <button
-                          key={t.key}
-                          type="button"
-                          role="radio"
-                          aria-checked={form.templateKey === t.key}
-                          onClick={() => update('templateKey', t.key)}
-                          className={`overflow-hidden rounded-lg border-2 bg-white text-left transition-colors ${form.templateKey === t.key ? 'border-gold' : 'border-bone hover:border-gold/50'}`}
-                        >
-                          <span className="relative block">
-                            <TemplateThumbnail templateKey={t.key} invitation={previewInvitation} height={150} />
-                            <TierBadge tier={t.tier} custom={t.custom} className="absolute top-2 left-2" />
-                          </span>
-                          <span className="block px-3 py-2 text-body-sm font-semibold text-espresso">{t.name}</span>
-                        </button>
-                      ))}
-                  </div>
-                ) : (
-                  <ContactLine className="mt-2" />
-                )}
+                <ContactLine className="mt-2" />
               </div>
-              {errors.templateKey && <p className="mt-2 text-body-sm text-error">{errors.templateKey}</p>}
             </Section>
           )}
 
@@ -1122,7 +1113,7 @@ export default function InvitationEditor() {
           {/* Publish checklist */}
           <section className="card p-5" aria-labelledby="ready-heading">
             <h2 id="ready-heading" className="text-title-md text-espresso">
-              {isLive ? 'Published' : missing.length ? 'Before you can publish' : 'Ready to publish'}
+              {isLive ? 'Published' : missing.length ? 'Before you can publish' : credit.blocked ? 'Details complete' : 'Ready to publish'}
             </h2>
             {missing.length ? (
               <ul className="mt-3 space-y-1.5">
@@ -1135,7 +1126,15 @@ export default function InvitationEditor() {
             ) : (
               <p className="mt-2 flex items-center gap-2 text-body-sm text-on-surface-variant">
                 <CheckCircle2 size={16} className="text-gold-text" aria-hidden="true" />
-                {isLive ? (printed ? 'Guests can reply with the QR code on their card.' : 'Guests can open their personal links.') : 'All required details are filled in. Press Publish when you’re happy with it.'}
+                {isLive
+                  ? printed
+                    ? 'Guests can reply with the QR code on their card.'
+                    : 'Guests can open their personal links.'
+                  : !credit.blocked
+                    ? 'All required details are filled in. Press Publish when you’re happy with it.'
+                    : credit.waiting
+                      ? 'All required details are filled in. You can publish as soon as its package is paid for.'
+                      : 'All required details are filled in. It needs its package before you can publish (see above).'}
               </p>
             )}
             <p className="mt-3 text-body-sm text-on-surface-variant">Based on your last saved version.</p>

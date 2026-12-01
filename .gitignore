@@ -8,3 +8,6 @@ test-plan/
 
 
 design-assets/
+# browser tests (e2e/): results of the last run
+e2e/test-results/
+e2e/playwright-report/

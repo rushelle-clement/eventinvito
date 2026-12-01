@@ -35,18 +35,49 @@ describe("Printed Cards package", () => {
         assert.equal((await create(couple.token, { printed: true, eventType: "party" })).status, 400);
     });
 
-    it("is only for accounts with the Printed Cards package, and not Premium Plus or Signature", async () => {
+    it("can be started by anyone, and is paid per invitation (one QR code each)", async () => {
         const free = await registerUser("No package", { plan: "free" });
-        const refused = await create(free.token, { printed: true, eventType: "wedding" });
-        assert.equal(refused.status, 403);
-        assert.equal(refused.body.code, "needs_printed");
-        for (const plan of ["plus", "signature"]) {
-            const u = await registerUser(`${plan} couple`, { plan });
-            await models.User.updateOne({ email: u.email }, { $set: { printedCredits: 1 } });
-            const res = await create(u.token, { printed: true, eventType: "wedding" });
-            assert.equal(res.status, 403);
-            assert.equal(res.body.code, "has_qr");
-        }
+        const started = await create(free.token, { printed: true, eventType: "wedding" });
+        assert.equal(started.status, 201, "drafts are free");
+        const pid = started.body.invitation.id;
+        await api().patch(`/api/invitations/${pid}`).set(auth(free.token)).send(details);
+        const unpaid = await api().post(`/api/invitations/${pid}/publish`).set(auth(free.token));
+        assert.equal(unpaid.status, 403);
+        assert.equal(unpaid.body.code, "needs_printed");
+        // Asking for an online package is refused: Printed Cards isn't upgraded
+        assert.equal((await api().post(`/api/invitations/${pid}/upgrade`).set(auth(free.token)).send({ plan: "plus" })).body.code, "printed_only");
+        // Paying for these printed cards: asked, then activated by the admin
+        const asked = await api().post(`/api/invitations/${pid}/upgrade`).set(auth(free.token)).send({ plan: "printed" });
+        assert.equal(asked.body.invitation.requestedPlan, "printed");
+        const admin = await registerUser("Admin", { plan: null });
+        await models.User.updateOne({ email: admin.email }, { $set: { role: "admin" } });
+        assert.equal((await api().post(`/api/admin/invitations/${pid}/upgrade`).set(auth(admin.token))).status, 200);
+        const pub = await api().post(`/api/invitations/${pid}/publish`).set(auth(free.token));
+        assert.equal(pub.status, 200);
+        assert.equal(pub.body.invitation.paidKind, "printed");
+        assert.equal(pub.body.user.freeCredits, 1, "the free card isn't touched");
+    });
+
+    it("paper and online together is Premium Plus: no free card or Premium invitation next to printed cards", async () => {
+        const c = await registerUser("Both", { plan: null });
+        const admin = await registerUser("Admin2", { plan: null });
+        await models.User.updateOne({ email: admin.email }, { $set: { role: "admin" } });
+        const printed = (await create(c.token, { printed: true, eventType: "wedding" })).body.invitation.id;
+        await api().patch(`/api/invitations/${printed}`).set(auth(c.token)).send(details);
+        await api().post(`/api/invitations/${printed}/upgrade`).set(auth(c.token)).send({ plan: "printed" });
+        await api().post(`/api/admin/invitations/${printed}/upgrade`).set(auth(admin.token));
+        assert.equal((await api().post(`/api/invitations/${printed}/publish`).set(auth(c.token))).status, 200);
+
+        // The free card (online) next to printed cards: refused
+        const online = (await create(c.token, { templateKey: "ivory-classic" })).body.invitation.id;
+        await api().patch(`/api/invitations/${online}`).set(auth(c.token)).send({ ...details, address: "77 Galle Road" });
+        const free = await api().post(`/api/invitations/${online}/publish`).set(auth(c.token));
+        assert.equal(free.status, 403);
+        assert.equal(free.body.code, "needs_plus");
+        // As Premium Plus it's fine (its QR code is for the paper-card guests)
+        await api().post(`/api/invitations/${online}/upgrade`).set(auth(c.token)).send({ plan: "plus" });
+        await api().post(`/api/admin/invitations/${online}/upgrade`).set(auth(admin.token));
+        assert.equal((await api().post(`/api/invitations/${online}/publish`).set(auth(c.token))).status, 200);
     });
 
     it("needs a reply-by date and publishes with a printed-cards credit, not a Premium one", async () => {
@@ -59,7 +90,6 @@ describe("Printed Cards package", () => {
         const pub = await api().post(`/api/invitations/${id}/publish`).set(auth(couple.token));
         assert.equal(pub.status, 200);
         assert.equal(pub.body.user.printedCredits, 0);
-        assert.equal(pub.body.user.printedMember, true, "still a Printed Cards member after the credit is used");
         assert.equal(pub.body.invitation.paidKind, "printed");
 
         // A second one has no credit left
@@ -132,20 +162,14 @@ describe("Printed Cards package", () => {
         await models.Guest.deleteOne({ _id: asked.id });
     });
 
-    it("moves to online invitations with a Premium credit after upgrading, keeping the QR code", async () => {
-        const choose = () => api().patch(`/api/invitations/${id}`).set(auth(couple.token)).send({ templateKey: "pure-elegance", address: "77 Galle Road, Colombo 3" });
-        const no = await choose();
-        assert.equal(no.status, 403);
-        assert.match(no.body.message, /Premium Plus/);
-
+    it("stays a separate package: printed cards can't move to an online design or be upgraded", async () => {
         await models.User.updateOne({ email: couple.email }, { $set: { plan: "plus", publishCredits: 1 } });
-        const yes = await choose();
-        assert.equal(yes.status, 200);
-        assert.equal(yes.body.invitation.printed, false);
-        assert.equal(yes.body.invitation.paidKind, "premium");
-        assert.equal(yes.body.invitation.limits.plan, "plus");
-        assert.equal(yes.body.invitation.qr.code, code);
-        assert.equal(yes.body.user.publishCredits, 0);
+        const choose = await api().patch(`/api/invitations/${id}`).set(auth(couple.token)).send({ templateKey: "pure-elegance", address: "77 Galle Road, Colombo 3" });
+        assert.equal(choose.status, 400);
+        assert.equal(choose.body.code, "printed_only");
+        const upgrade = await api().post(`/api/invitations/${id}/upgrade`).set(auth(couple.token)).send({ plan: "plus" });
+        assert.equal(upgrade.status, 400);
+        assert.equal(upgrade.body.code, "printed_only");
         assert.equal((await api().get(`/api/qr/${code}`)).status, 200);
     });
 

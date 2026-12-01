@@ -6,14 +6,36 @@
 export const INVITATION_NOTE = 'One invitation is for a family or one person, e.g. “Mr & Mrs Perera and family”.'
 
 export const SIGNUP_PACKAGES = [
-  { key: 'free', name: 'Simple Card', price: 'Free', line: 'One online card · up to 50 invitations' },
+  { key: 'free', name: 'Simple Card', price: 'Free', line: 'Your first invitation · a free design · up to 25 invitations' },
   { key: 'premium', name: 'Premium', price: 'Rs. 2,000', line: 'Online invitation · up to 150 invitations · photos · Excel' },
   { key: 'plus', name: 'Premium Plus', price: 'Rs. 3,500', line: 'Online invitation + QR code for paper cards · up to 300 invitations' },
   { key: 'signature', name: 'Signature', price: 'Rs. 6,000+', line: 'A custom design made for you · up to 500 invitations' },
-  { key: 'printed', name: 'Printed Cards', price: 'Rs. 1,000', line: 'Paper cards only: one QR code for replies · up to 150 invitations' },
+  { key: 'printed', name: 'Printed Cards', price: 'Rs. 1,000', line: 'Paper cards only: one QR code for replies · up to 150 invitations · per QR code' },
 ]
 
 export const packageOf = (key) => SIGNUP_PACKAGES.find((p) => p.key === key) || null
+
+// One payment = one invitation at one package. An invitation can be upgraded to a higher online
+// package (full price); Printed Cards is separate and isn't upgraded.
+export const ONLINE_ORDER = ['free', 'premium', 'plus', 'signature']
+export const PLAN_NAMES = { free: 'Simple Card', premium: 'Premium', plus: 'Premium Plus', signature: 'Signature', printed: 'Printed Cards' }
+export const upgradesFor = (plan) => (ONLINE_ORDER.includes(plan) ? SIGNUP_PACKAGES.filter((p) => ONLINE_ORDER.indexOf(p.key) > ONLINE_ORDER.indexOf(plan) && p.key !== 'free') : [])
+
+// The account's unpublished paid invitations, as words: "1 Premium Plus", "1 Premium and 1 Signature"
+export function creditsText(credits) {
+  const parts = ['signature', 'plus', 'premium'].filter((p) => credits?.[p] > 0).map((p) => `${credits[p]} ${PLAN_NAMES[p]}`)
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] || ''
+}
+
+// WhatsApp (or email) message to pay for upgrading one invitation
+export function upgradeHref(contact, pkg, invitationName, user) {
+  if (!pkg) return ''
+  const text = `Hi EventInvito, I'd like to upgrade ${invitationName || 'my invitation'} to ${pkg.name} (${pkg.price}).${user?.email ? ` My account email: ${user.email}` : ''}`
+  const phone = (contact?.phone || '').replace(/[^\d]/g, '')
+  if (phone) return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
+  if (contact?.email) return `mailto:${contact.email}?subject=${encodeURIComponent(`Upgrade to ${pkg.name}`)}&body=${encodeURIComponent(text)}`
+  return ''
+}
 
 // A WhatsApp (or email) message to EventInvito about paying for a package
 export function paymentHref(contact, pkg, user) {

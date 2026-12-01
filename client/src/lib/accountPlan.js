@@ -35,8 +35,8 @@ export function qrLockNote(user) {
   }
   if (plan === 'premium') {
     return {
-      short: 'A QR code is part of Premium Plus — upgrade to use it',
-      long: 'A QR code for paper cards is part of Premium Plus. Upgrade to Premium Plus (you only pay the difference) to use it. You can add or import your guests now.',
+      short: 'Printed cards need the Printed Cards package',
+      long: 'This is a Printed Cards invitation, a separate package (Rs. 1,000). On Premium Plus, the QR code comes with the online invitation itself: upgrade your online invitation to Premium Plus to use one there. You can add or import your guests now.',
     }
   }
   return {

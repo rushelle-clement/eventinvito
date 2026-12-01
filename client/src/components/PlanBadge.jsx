@@ -1,5 +1,6 @@
-// The account's package, shown in the header beside the account menu (and inside the menu).
-// It links to the packages, so a free account can see what upgrading adds.
+// Shown in the header beside the account menu (and inside the menu): "Admin" for admins, and a
+// package the couple chose that's waiting for payment (it links to how to pay). Packages belong to
+// each invitation (shown on its dashboard card), so there's no account-wide "member" badge.
 
 import { Link } from 'react-router-dom'
 import { PLANS, planOf } from '../lib/accountPlan'
@@ -28,11 +29,6 @@ export default function PlanBadge({ user, className = '', onClick }) {
       </Link>
     )
   }
-  const cls = `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-label-sm uppercase ${look} ${className}`
-  if (key === 'admin') return <span className={cls}>{content}</span>
-  return (
-    <Link to="/#pricing" onClick={onClick} className={`${cls} transition-shadow hover:shadow-sheet`} title={key === 'free' ? 'Free member (Simple Card). See the packages' : `${label}. See the packages`}>
-      {content}
-    </Link>
-  )
+  if (key !== 'admin') return null
+  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-label-sm uppercase ${look} ${className}`}>{content}</span>
 }
