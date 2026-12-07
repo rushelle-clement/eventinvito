@@ -3,6 +3,8 @@
 // Prices and the full feature lists are on the home page (components/Packages.jsx).
 // "Invitations": each guest on the list is one invitation, for a family or one person.
 
+import { toWhatsAppNumber } from './share'
+
 export const INVITATION_NOTE = 'One invitation is for a family or one person, e.g. “Mr & Mrs Perera and family”.'
 
 export const SIGNUP_PACKAGES = [
@@ -31,9 +33,29 @@ export function creditsText(credits) {
 export function upgradeHref(contact, pkg, invitationName, user) {
   if (!pkg) return ''
   const text = `Hi EventInvito, I'd like to upgrade ${invitationName || 'my invitation'} to ${pkg.name} (${pkg.price}).${user?.email ? ` My account email: ${user.email}` : ''}`
-  const phone = (contact?.phone || '').replace(/[^\d]/g, '')
+  const phone = toWhatsAppNumber(contact?.phone)
   if (phone) return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
   if (contact?.email) return `mailto:${contact.email}?subject=${encodeURIComponent(`Upgrade to ${pkg.name}`)}&body=${encodeURIComponent(text)}`
+  return ''
+}
+
+// WhatsApp message asking for EventInvito's bank details, to pay for a package
+export function bankDetailsHref(contact, pkg, invitationName, user) {
+  if (!pkg) return ''
+  const text = `Hi EventInvito, please send me your bank details to pay for ${invitationName || 'my invitation'}: ${pkg.name} (${pkg.price}).${user?.email ? ` My account email: ${user.email}` : ''}`
+  const phone = toWhatsAppNumber(contact?.phone)
+  if (phone) return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
+  if (contact?.email) return `mailto:${contact.email}?subject=${encodeURIComponent(`Bank details: ${pkg.name}`)}&body=${encodeURIComponent(text)}`
+  return ''
+}
+
+// WhatsApp message that goes with the payment receipt (the couple attaches the photo)
+export function receiptHref(contact, pkg, invitationName, user) {
+  if (!pkg) return ''
+  const text = `Hi EventInvito, here is my payment receipt for ${invitationName || 'my invitation'}: ${pkg.name} (${pkg.price}).${user?.email ? ` My account email: ${user.email}` : ''}`
+  const phone = toWhatsAppNumber(contact?.phone)
+  if (phone) return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
+  if (contact?.email) return `mailto:${contact.email}?subject=${encodeURIComponent(`Payment receipt: ${pkg.name}`)}&body=${encodeURIComponent(text)}`
   return ''
 }
 
@@ -41,7 +63,7 @@ export function upgradeHref(contact, pkg, invitationName, user) {
 export function paymentHref(contact, pkg, user) {
   if (!pkg) return ''
   const text = `Hi EventInvito, I'd like to pay for the ${pkg.name} package (${pkg.price}).${user?.email ? ` My account email: ${user.email}` : ''}`
-  const phone = (contact?.phone || '').replace(/[^\d]/g, '')
+  const phone = toWhatsAppNumber(contact?.phone)
   if (phone) return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
   if (contact?.email) return `mailto:${contact.email}?subject=${encodeURIComponent(`${pkg.name} package`)}&body=${encodeURIComponent(text)}`
   return ''

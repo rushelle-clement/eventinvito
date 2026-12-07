@@ -64,7 +64,7 @@ export default function ForgotPassword() {
               <button type="button" className="font-semibold text-gold-text underline underline-offset-4 hover:text-primary" onClick={() => setSent('')}>
                 Try again
               </button>
-              , or contact us:
+              , or:
             </p>
             <ContactLine className="mt-2" />
           </div>

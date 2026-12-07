@@ -6,6 +6,7 @@ const mongoose = require("mongoose");
 const Guest = require("../models/Guest");
 const AppError = require("../utils/AppError");
 const { limitsFor } = require("../utils/packages");
+const { withInvitationLock } = require("../utils/invitationLock");
 
 // "Simple Card includes up to 50 guest invitations, each for a family or one person. Upgrade to add more."
 // (each guest on the list is one invitation: a family, a couple or one person)
@@ -198,7 +199,11 @@ function applyCardType(values, limits) {
 }
 
 // POST /api/invitations/:id/guests  { name, email?, phone?, notes?, group?, cardType? }
-async function addGuest(req, res) {
+// One add at a time per invitation, so two at the same moment can't both take the last place
+function addGuest(req, res) {
+    return withInvitationLock(req.params.id, () => addGuestNow(req, res));
+}
+async function addGuestNow(req, res) {
     const invitation = await findOwned(req);
     const limits = limitsFor(invitation, req.user);
     const { values, errors } = readGuest(req.body);

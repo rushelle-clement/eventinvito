@@ -43,6 +43,7 @@ import Loader from '../components/Loader'
 import UpgradeModal from '../components/UpgradeModal'
 import { upgradesFor } from '../lib/packages'
 import Pagination from '../components/Pagination'
+import UpgradeContact from '../components/UpgradeContact'
 
 const STEPS = ['Upload file', 'Match columns', 'Review', 'Confirm']
 
@@ -462,7 +463,7 @@ export default function ImportGuests() {
   // A bigger guest list (or import itself) comes with a higher package for this invitation:
   // the couple asks for it right here (printed cards and Signature have nothing higher)
   const canUpgrade = !invitation.printed && upgradesFor(invitation.limits?.plan).length > 0 && !invitation.requestedPlan && !upgradeAsked
-  const waitingNote = 'Its upgrade is waiting for payment — see its card on your dashboard for how to pay. Everything switches on once we’ve received it.'
+  const waitingNote = 'Its upgrade works only after payment: WhatsApp us for our bank details, pay, then WhatsApp a photo of your payment receipt (see its card on your dashboard). Everything switches on once we’ve checked it.'
   const orUpgrade = canUpgrade ? (
     <>
       , or{' '}
@@ -501,6 +502,7 @@ export default function ImportGuests() {
             </button>
           )}
         </div>
+        <UpgradeContact className="mt-4" />
         {(invitation.requestedPlan || upgradeAsked) && <p className="mt-4 text-body-sm text-on-surface-variant">{waitingNote}</p>}
         {upgradeModal}
       </div>

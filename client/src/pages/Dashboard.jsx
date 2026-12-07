@@ -22,6 +22,7 @@ import { PLAN_NAMES, packageOf, upgradeHref, upgradesFor } from '../lib/packages
 import UpgradeModal from '../components/UpgradeModal'
 import { useSiteConfig } from '../lib/siteConfig'
 import ContactLine from '../components/ContactLine'
+import PaymentSteps from '../components/PaymentSteps'
 
 // One invitation's package: its name, a request waiting for payment, or a way to upgrade it (drafts
 // too). A draft that can't be published yet (the free card is used, or it has a Premium design) says
@@ -95,14 +96,9 @@ function InvitationPackage({ inv, user, onChange }) {
                   : ''}
               {inv.status === 'published' ? 'Your invitation stays as it is until we’ve received your payment; then everything switches on at once.' : 'Once we’ve received your payment, you can publish it.'}
             </p>
+            <PaymentSteps className="mt-2" pkg={waiting} invitationName={asked ? `${name} (with the ${asked.name} design)` : name} printed={inv.printed} />
+            {!payHref && <ContactLine className="mt-2 text-body-sm" />}
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              {payHref ? (
-                <a href={payHref} target="_blank" rel="noopener noreferrer" className="btn-primary px-4 py-1.5 text-body-sm">
-                  Pay {waiting.price}
-                </a>
-              ) : (
-                <ContactLine className="text-body-sm" />
-              )}
               {!inv.printed && (
                 <button type="button" className="font-semibold text-gold-text underline underline-offset-4" onClick={() => setOpen(true)} disabled={busy}>
                   Change

@@ -11,7 +11,7 @@ const { releaseFinishedDesigns } = require("../utils/customDesigns");
 const AppError = require("../utils/AppError");
 const { accountStatus } = require("../utils/accountAccess");
 const { checkNewAccount, createAccount, str } = require("./authController");
-const { PLANS, PAID, NAMES, higher, creditsOf } = require("../utils/packages");
+const { PLANS, PAID, NAMES, higher, creditsOf, invitationPlan, rank } = require("../utils/packages");
 
 // Premium credits that come with each package: one invitation each (Signature's is its custom design)
 const PLAN_CREDITS = { free: 0, premium: 1, plus: 1, signature: 1 };
@@ -330,19 +330,31 @@ async function activateAccount(req, res) {
 // POST /api/admin/invitations/:id/upgrade — the couple paid to upgrade this invitation: it moves
 // to the package they asked for straight away (also while live). Only this invitation changes.
 async function activateUpgrade(req, res) {
-    if (!mongoose.isValidObjectId(req.params.id)) throw new AppError(404, "Invitation not found.");
-    const invitation = await Invitation.findById(req.params.id);
-    if (!invitation) throw new AppError(404, "Invitation not found.");
+    const invitation = await findInvitation(req.params.id);
     const wanted = invitation.requestedPlan;
     if (![...PAID, "printed"].includes(wanted)) throw new AppError(400, "This invitation isn't waiting for an upgrade.", undefined, "not_waiting");
-    // Upgrading the free invitation (published with the free card): it's paid for now, so the
-    // account's free card comes back
+    await switchOnPackage(invitation, wanted);
+    res.json({ success: true, invitation: invitationSummary(invitation), message: `${NAMES[wanted]} activated.` });
+}
+
+async function findInvitation(id) {
+    if (!mongoose.isValidObjectId(id)) throw new AppError(404, "Invitation not found.");
+    const invitation = await Invitation.findById(id);
+    if (!invitation || invitation.status === "archived") throw new AppError(404, "Invitation not found.");
+    return invitation;
+}
+
+// Switches a paid package on for one invitation (the couple has paid): its package, and the
+// Premium design they asked for, if any. Upgrading the free invitation (published with the free
+// card) gives the account's free card back.
+async function switchOnPackage(invitation, wanted) {
     const wasFreeCard = invitation.paidKind() === "free";
     invitation.plan = wanted;
     if (invitation.isPaid()) invitation.creditKind = wanted === "printed" ? "printed" : "premium";
     // The Premium design they chose switches in now, with its reply-by date (a date that has passed
-    // meanwhile is left empty: replies stay open until the event, and the couple is asked for a new one)
-    const design = invitation.requestedDesign;
+    // meanwhile is left empty: replies stay open until the event, and the couple is asked for a new one).
+    // Only when this is the package they asked for.
+    const design = invitation.requestedPlan === wanted ? invitation.requestedDesign : null;
     if (design?.key) {
         const template = await Template.findOne({ key: design.key, status: "published" });
         if (template) {
@@ -357,7 +369,53 @@ async function activateUpgrade(req, res) {
     invitation.requestedDesign = undefined;
     await invitation.save();
     if (wasFreeCard) await User.updateOne({ _id: invitation.owner }, { $max: { freeCredits: 1 } });
-    res.json({ success: true, invitation: invitationSummary(invitation), message: `${NAMES[wanted]} activated.` });
+}
+
+// ---- Giving a package (the couple paid before asking for it) ----
+
+// The packages an invitation can be given: higher online packages, or Printed Cards for unpaid printed cards
+function packagesFor(invitation, owner) {
+    if (invitation.hasEnded()) return [];
+    if (invitation.printed) return invitation.plan === "printed" || invitation.isPaid() ? [] : ["printed"];
+    const current = invitationPlan(invitation, owner);
+    return PAID.filter((p) => rank(p) > rank(current));
+}
+
+// GET /api/admin/users/:id/invitations — every invitation of one account (drafts too), with its
+// package and the packages it can be given
+async function accountInvitations(req, res) {
+    if (!mongoose.isValidObjectId(req.params.id)) throw new AppError(404, "Account not found.");
+    const owner = await User.findById(req.params.id);
+    if (!owner) throw new AppError(404, "Account not found.");
+    const invitations = await Invitation.find({ owner: owner._id, status: { $ne: "archived" } })
+        .populate("template", "name tier")
+        .sort({ createdAt: -1 });
+    res.json({
+        success: true,
+        account: { id: owner._id.toString(), name: owner.name, email: owner.email },
+        invitations: invitations.map((i) => ({
+            ...invitationSummary(i),
+            design: i.template?.name || i.templateKey,
+            freeDesign: i.template?.tier === "free",
+            package: invitationPlan(i, owner),
+            canGive: packagesFor(i, owner),
+        })),
+    });
+}
+
+// POST /api/admin/invitations/:id/package  { plan } — the couple paid for a package without asking
+// for it on their dashboard: switch it on for this invitation now (same as activating their request)
+async function givePackage(req, res) {
+    const invitation = await findInvitation(req.params.id);
+    const owner = await User.findById(invitation.owner);
+    const plan = req.body?.plan;
+    const allowed = packagesFor(invitation, owner);
+    if (invitation.hasEnded()) throw new AppError(400, "This event has already taken place.", undefined, "finished");
+    if (!allowed.includes(plan)) {
+        throw new AppError(400, allowed.length ? `Choose ${allowed.map((p) => NAMES[p]).join(" or ")}.` : "This invitation already has its package.", { plan: "Choose a higher package." }, "bad_plan");
+    }
+    await switchOnPackage(invitation, plan);
+    res.json({ success: true, invitation: { ...invitationSummary(invitation), package: plan, canGive: packagesFor(invitation, owner) }, message: `${NAMES[plan]} switched on.` });
 }
 
 // ---- Signature custom designs ----
@@ -428,4 +486,6 @@ function passwordSuggestion(req, res) {
 
 module.exports = {
     activateUpgrade,
+    accountInvitations,
+    givePackage,
     activateAccount, listInvitations, updateInvitationLocks, PLAN_CREDITS, listCustomDesigns, updateCustomDesign, listAccounts, createUserAccount, updateUserAccount, passwordSuggestion };

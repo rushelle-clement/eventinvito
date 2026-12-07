@@ -11,7 +11,9 @@
     "seed:demo": "node src/scripts/seedDemo.js",
     "create-admin": "node src/scripts/createAdmin.js",
     "clean-users": "node src/scripts/cleanUsers.js",
-    "reset-account": "node src/scripts/resetAccount.js"
+    "reset-account": "node src/scripts/resetAccount.js",
+    "mark-production": "node src/scripts/markProduction.js",
+    "encrypt-contacts": "node src/scripts/encryptContacts.js"
   },
   "keywords": [],
   "author": "",

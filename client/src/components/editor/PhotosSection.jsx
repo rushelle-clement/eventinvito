@@ -6,6 +6,7 @@ import { api } from '../../lib/api'
 import { uploadToCloudinary } from '../../lib/cloudinaryUpload'
 import { shrinkPhoto } from '../../lib/shrinkPhoto'
 import SharePicture from './SharePicture'
+import UpgradeContact from '../UpgradeContact'
 
 // The package sets the limit: 3 photos on Premium, 6 on Premium Plus and Signature
 export default function PhotosSection({ invitationId, photos, limits, onChange, sharePhoto, onShareChange, linkTitle, linkText }) {
@@ -97,6 +98,7 @@ export default function PhotosSection({ invitationId, photos, limits, onChange, 
                 see the packages
               </a>
               .
+              <UpgradeContact inline className="mt-1" />
             </>
           )}
         </p>

@@ -130,6 +130,6 @@ test.describe('Import guests', () => {
     await page.getByRole('button', { name: 'Upgrade this invitation' }).click()
     await page.getByRole('dialog', { name: /^Upgrade/ }).getByText('Keep my current design').click()
     await page.getByRole('dialog', { name: /^Upgrade/ }).getByRole('button', { name: 'Ask to upgrade' }).click()
-    await expect(page.getByText(/Its upgrade is waiting for payment/)).toBeVisible()
+    await expect(page.getByText(/Its upgrade works only after payment/)).toBeVisible()
   })
 })

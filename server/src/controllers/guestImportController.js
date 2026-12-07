@@ -30,6 +30,7 @@ const AppError = require("../utils/AppError");
 const { findOwned } = require("./invitationController");
 const { readGuest, canonicalGroup, requireFeature, MAX_GUESTS_PER_INVITATION, guestLimitMessage } = require("./guestController");
 const { limitsFor } = require("../utils/packages");
+const { withInvitationLock } = require("../utils/invitationLock");
 const { newGuestToken } = require("../utils/guestToken");
 const qrNames = require("../utils/qrNames");
 
@@ -285,7 +286,11 @@ function summarise(analysed) {
     return s;
 }
 
-async function importGuests(req, res) {
+// One import (or added guest) at a time per invitation, so two at once can't go over the limit
+function importGuests(req, res) {
+    return withInvitationLock(req.params.id, () => importGuestsNow(req, res));
+}
+async function importGuestsNow(req, res) {
     const invitation = await findOwned(req);
     requireFeature(limitsFor(invitation, req.user), "import", "Importing guests from Excel or CSV is part of Premium and above.");
     const { rows, dryRun } = req.body || {};

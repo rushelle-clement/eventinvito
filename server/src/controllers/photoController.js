@@ -22,6 +22,7 @@ function requireConfigured() {
 
 const photosJSON = (invitation) => invitation.toOwnerJSON().photos;
 const { limitsFor } = require("../utils/packages");
+const { withInvitationLock } = require("../utils/invitationLock");
 
 // The package's photo limit (3 for Premium, 6 for Premium Plus and Signature)
 function photoLimit(invitation, user) {
@@ -45,7 +46,11 @@ async function photoSignature(req, res) {
 }
 
 // POST /api/invitations/:id/photos  { publicId, version, signature } — Cloudinary's reply after upload
-async function addPhoto(req, res) {
+// One at a time per invitation, so two uploads finishing together can't go over the photo limit
+function addPhoto(req, res) {
+    return withInvitationLock(req.params.id, () => addPhotoNow(req, res));
+}
+async function addPhotoNow(req, res) {
     requireConfigured();
     const invitation = await findOwned(req);
     const { publicId, version, signature } = req.body || {};

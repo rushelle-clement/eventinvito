@@ -612,6 +612,184 @@ function CustomDesigns({ onChanged }) {
 
 // The Invitations tab: every published invitation, what changed after publishing, and the
 // one-off permissions (a real name change, or moving an ended event's date)
+// ---- Give a package: the couple paid before tapping "Upgrade" on their dashboard ----
+// Find the account, pick the invitation they paid for and the package: it switches on at once,
+// just like activating their own request (guests keep their links; a free card used comes back).
+function GivePackageTab() {
+  const [query, setQuery] = useState('')
+  const [found, setFound] = useState(null) // accounts matching the search
+  const [account, setAccount] = useState(null) // { account, invitations }
+  const [choice, setChoice] = useState({}) // invitation id → package chosen
+  const [confirm, setConfirm] = useState('') // invitation id waiting for "Yes, switch it on"
+  const [done, setDone] = useState('') // message after switching on
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    const q = query.trim()
+    if (q.length < 2) return undefined
+    const t = setTimeout(async () => {
+      try {
+        const d = await api(`/admin/users?${new URLSearchParams({ q, limit: '10' })}`)
+        setFound(d.users.filter((u) => u.role !== 'admin'))
+        setError('')
+      } catch (err) {
+        setError(err.message)
+      }
+    }, 300)
+    return () => clearTimeout(t)
+  }, [query])
+
+  async function open(id) {
+    setError('')
+    setDone('')
+    setConfirm('')
+    try {
+      const d = await api(`/admin/users/${id}/invitations`)
+      setAccount(d)
+      setChoice(Object.fromEntries(d.invitations.map((i) => [i.id, i.canGive[0] || ''])))
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function give(inv) {
+    const plan = choice[inv.id]
+    setBusy(true)
+    setError('')
+    try {
+      const d = await api(`/admin/invitations/${inv.id}/package`, { method: 'POST', body: { plan } })
+      setAccount((a) => ({ ...a, invitations: a.invitations.map((i) => (i.id === inv.id ? { ...i, ...d.invitation } : i)) }))
+      setChoice((c) => ({ ...c, [inv.id]: d.invitation.canGive[0] || '' }))
+      setDone(`${PLAN_NAMES[plan]} is switched on for ${inv.names || 'this invitation'}. Let the couple know they can publish (or that it’s already updated, if it’s live).`)
+      setConfirm('')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="mt-8" aria-labelledby="give-h">
+      <h2 id="give-h" className="font-serif text-headline-sm text-espresso">
+        Give a package
+      </h2>
+      <p className="mt-1 max-w-2xl text-body-sm text-on-surface-variant">
+        For a couple who paid before tapping “Upgrade” on their dashboard. Check their receipt first, then find their account, choose the invitation they paid for and the package. It switches on
+        straight away — the same as “Paid · upgrade it” on the Accounts tab.
+      </p>
+
+      <label className="relative mt-5 block max-w-md">
+        <span className="sr-only">Find an account</span>
+        <Search size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-on-surface-variant" aria-hidden="true" />
+        <input
+          className={`${input} pl-10`}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setAccount(null)
+          }}
+          placeholder="Name or email"
+          type="search"
+        />
+      </label>
+
+      <FormAlert>{error}</FormAlert>
+
+      {!account && found && query.trim().length >= 2 && (
+        <ul className="mt-3 max-w-md divide-y divide-bone rounded-xl border border-bone bg-white">
+          {found.length === 0 && <li className="px-4 py-3 text-body-sm text-on-surface-variant">No accounts found.</li>}
+          {found.map((u) => (
+            <li key={u.id}>
+              <button type="button" onClick={() => open(u.id)} className="block w-full px-4 py-3 text-left hover:bg-surface-container-low">
+                <span className="block font-semibold text-espresso">{u.name}</span>
+                <span className="block text-body-sm text-on-surface-variant">{u.email}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {account && (
+        <div className="mt-5">
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <p className="text-title-md text-espresso">{account.account.name}</p>
+            <p className="text-body-sm text-on-surface-variant">{account.account.email}</p>
+            <button type="button" className="text-body-sm font-semibold text-gold-text underline underline-offset-4" onClick={() => setAccount(null)}>
+              Another account
+            </button>
+          </div>
+          {done && (
+            <p className="mt-3 rounded-lg bg-[#e7f3ea] px-4 py-3 text-body-sm text-[#1f5b33]" role="status">
+              <Check size={15} className="mr-1 inline" aria-hidden="true" /> {done}
+            </p>
+          )}
+          {account.invitations.length === 0 ? (
+            <p className="mt-3 text-body-sm text-on-surface-variant">This account has no invitations yet. Ask the couple to choose a design first (a draft is enough), then give it the package here.</p>
+          ) : (
+            <ul className="mt-3 space-y-3">
+              {account.invitations.map((i) => (
+                <li key={i.id} className="rounded-xl border border-bone bg-white p-4">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-semibold text-espresso">{i.names || 'Untitled'}</span>
+                    {/* A Premium design with no package yet isn't a Simple Card: it can't be published as it is */}
+                    {i.package === 'free' && !i.freeDesign ? <span className="text-[12px] text-on-surface-variant">no package yet</span> : <PlanTag plan={i.package} />}
+                    <span className="text-[12px] text-on-surface-variant">{i.status === 'published' ? 'live' : i.status}</span>
+                  </div>
+                  <p className="mt-0.5 text-body-sm text-on-surface-variant">
+                    {i.design}
+                    {i.freeDesign ? ' (free design)' : ''} · {i.eventDate ? short(i.eventDate) : 'no date'}
+                    {i.requestedPlan && ` · asked for ${PLAN_NAMES[i.requestedPlan]}`}
+                  </p>
+                  {i.canGive.length === 0 ? (
+                    <p className="mt-2 text-body-sm text-on-surface-variant">{i.ended ? 'The event has taken place.' : 'Nothing higher to give.'}</p>
+                  ) : confirm === i.id ? (
+                    <div className="mt-3 rounded-lg border border-gold/50 bg-blush-tint px-3 py-2.5 text-body-sm">
+                      <p className="text-espresso">
+                        Switch on <strong>{PLAN_NAMES[choice[i.id]]}</strong> ({packageOf(choice[i.id])?.price}) for <strong>{i.names || 'this invitation'}</strong>? Only after you’ve checked their payment.
+                      </p>
+                      <div className="mt-2 flex gap-2">
+                        <button type="button" className="btn-primary px-4 py-1.5 text-body-sm" onClick={() => give(i)} disabled={busy}>
+                          <Check size={14} aria-hidden="true" /> {busy ? 'Switching on…' : 'Yes, paid · switch it on'}
+                        </button>
+                        <button type="button" className="btn-secondary px-4 py-1.5 text-body-sm" onClick={() => setConfirm('')} disabled={busy}>
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <label className="sr-only" htmlFor={`pkg-${i.id}`}>
+                        Package
+                      </label>
+                      <select
+                        id={`pkg-${i.id}`}
+                        className="rounded-lg border border-bone bg-white px-3 py-2 text-body-sm text-espresso outline-none focus:border-gold"
+                        value={choice[i.id] || ''}
+                        onChange={(e) => setChoice((c) => ({ ...c, [i.id]: e.target.value }))}
+                      >
+                        {i.canGive.map((p) => (
+                          <option key={p} value={p}>
+                            {PLAN_NAMES[p]} · {packageOf(p)?.price}
+                          </option>
+                        ))}
+                      </select>
+                      <button type="button" className="btn-primary px-4 py-2 text-body-sm" onClick={() => setConfirm(i.id)}>
+                        Give this package
+                      </button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
 function InvitationsTab({ initialQuery = '' }) {
   const [query, setQuery] = useState(initialQuery)
   const [onlyChanged, setOnlyChanged] = useState(false)
@@ -859,6 +1037,7 @@ export default function Admin() {
   const TABS = [
     ['accounts', 'Accounts'],
     ['create', 'Create account'],
+    ['package', 'Give a package'],
     ['invitations', 'Invitations'],
     ['designs', 'Custom designs'],
   ]
@@ -894,6 +1073,8 @@ export default function Admin() {
       </div>
 
       {tab === 'invitations' && <InvitationsTab key={invQuery} initialQuery={invQuery} />}
+
+      {tab === 'package' && <GivePackageTab />}
 
       {tab === 'designs' && <CustomDesigns onChanged={refresh} />}
 

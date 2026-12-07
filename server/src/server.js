@@ -17,6 +17,9 @@ async function startServer() {
         .then((n) => n && console.log(`Marked ${n} Printed Cards account(s)`))
         .catch((err) => console.error("Printed Cards tidy-up failed:", err.message));
 
+    // Guests' phone numbers and emails are deleted 60 days after their event
+    require("./utils/contactRetention").startContactRetention();
+
     const server = app.listen(PORT, () => {
         console.log(`EventInvito API running on port ${PORT}`);
     });

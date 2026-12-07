@@ -11,6 +11,7 @@ require("node:dns").setServers(["8.8.8.8", "1.1.1.1"]);
 require("dotenv").config();
 
 const mongoose = require("mongoose");
+const { confirmChange, isProduction, where } = require("../utils/scriptSafety");
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
 const Template = require("../models/Template");
@@ -170,6 +171,8 @@ async function main() {
     if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is missing from .env");
 
     await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
+    if (await isProduction()) throw new Error(`Refusing to load demo data into the production database (${where()}).`);
+    if (!(await confirmChange("Loading demo accounts and invitations (any earlier demo data is replaced)."))) return;
 
     // Templates must exist first
     for (const t of templates) await Template.updateOne({ key: t.key }, { $set: t }, { upsert: true, runValidators: true });

@@ -1,5 +1,5 @@
 // The shared page frame: top navigation, page content, footer.
-// Signed-out visitors see Home / Explore / How It Works; signed-in users see their workspace links.
+// Signed-out visitors see Home / Explore / Pricing; signed-in users see their workspace links.
 // Based on the Stitch "Host Dashboard" header.
 
 import { Suspense, useState } from 'react'
@@ -13,17 +13,21 @@ import { useSiteConfig } from '../lib/siteConfig'
 import { useAuth } from '../context/AuthContext'
 import { isPrintedOnly } from '../lib/accountPlan'
 import SiteFooter from './SiteFooter'
+import { toWhatsAppNumber } from '../lib/share'
 
 const MEMBER_NAV = [
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/templates', label: 'Explore Invitations' },
   { to: '/guests', label: 'My Guests' },
+  { to: '/wedding-services', label: 'Wedding Services' },
+  { to: '/help', label: 'Help' },
 ]
 const GUEST_NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/templates', label: 'Explore Invitations' },
-  { to: '/#how-it-works', label: 'How It Works', hash: true },
   { to: '/#pricing', label: 'Pricing', hash: true },
+  { to: '/wedding-services', label: 'Wedding Services' },
+  { to: '/help', label: 'Help' },
 ]
 
 function navClass({ isActive }) {
@@ -33,7 +37,10 @@ function navClass({ isActive }) {
 export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const { user } = useAuth()
-  const { signupOpen } = useSiteConfig()
+  const { signupOpen, contact } = useSiteConfig()
+  // "Contact us": a WhatsApp chat with EventInvito
+  const whatsapp = toWhatsAppNumber(contact?.phone)
+  const contactHref = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent('Hi EventInvito, I have a question.')}` : ''
   const NAV = user ? (user.role === 'admin' ? [...MEMBER_NAV, { to: '/admin', label: 'Admin' }] : MEMBER_NAV) : GUEST_NAV
 
   return (
@@ -44,14 +51,19 @@ export default function AppLayout() {
 
       <header className="sticky top-0 z-30 border-b border-bone/70 bg-ivory/90 backdrop-blur">
         <div className="mx-auto flex h-18 max-w-[1200px] items-center justify-between gap-3 px-margin-mobile sm:gap-6 md:px-margin">
-          <div className="flex items-center gap-10">
+          <div className="flex items-center gap-8">
             <Logo className="text-[24px]" compact />
-            <nav aria-label="Main" className="hidden items-center gap-7 md:flex">
+            <nav aria-label="Main" className="hidden items-center gap-6 whitespace-nowrap xl:flex">
               {NAV.map((item) => (
                 <NavLink key={item.to} to={item.to} end={item.end} className={(st) => navClass({ isActive: st.isActive && !item.hash })}>
                   {item.label}
                 </NavLink>
               ))}
+              {contactHref && (
+                <a href={contactHref} target="_blank" rel="noopener noreferrer" className="text-body-md text-espresso transition-colors hover:text-gold-text">
+                  Contact Us
+                </a>
+              )}
             </nav>
           </div>
 
@@ -90,7 +102,7 @@ export default function AppLayout() {
             )}
             <button
               type="button"
-              className="grid h-10 w-10 place-items-center rounded-full border border-bone md:hidden"
+              className="grid h-10 w-10 place-items-center rounded-full border border-bone xl:hidden"
               onClick={() => setMobileOpen((o) => !o)}
               aria-expanded={mobileOpen}
               aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
@@ -101,7 +113,7 @@ export default function AppLayout() {
         </div>
 
         {mobileOpen && (
-          <nav aria-label="Main" className="border-t border-bone bg-ivory px-margin-mobile py-3 md:hidden">
+          <nav aria-label="Main" className="border-t border-bone bg-ivory px-margin-mobile py-3 xl:hidden">
             {(user ? [...NAV, ...(isPrintedOnly(user) ? [] : [{ to: '/templates', label: 'Create Invitation' }])] : [...NAV, { to: '/signin', label: 'Sign In' }]).map((item) => (
               <NavLink
                 key={item.to + item.label}
@@ -113,6 +125,11 @@ export default function AppLayout() {
                 {item.label}
               </NavLink>
             ))}
+            {contactHref && (
+              <a href={contactHref} target="_blank" rel="noopener noreferrer" onClick={() => setMobileOpen(false)} className="block py-3 text-body-md text-espresso hover:text-gold-text">
+                Contact Us
+              </a>
+            )}
           </nav>
         )}
       </header>

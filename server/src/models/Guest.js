@@ -1,7 +1,19 @@
 const mongoose = require("mongoose");
+const { seal, open, isSealed } = require("../utils/contactSeal");
 
 const RSVP_STATUSES = ["pending", "attending", "not_attending"];
 const CARD_TYPES = ["online", "physical"];
+
+// A field kept encrypted in the database: tidied, then sealed when set; opened when read
+function contactField(max, tidy) {
+    return {
+        type: String,
+        default: "",
+        set: (v) => (v === undefined || v === null ? v : seal(isSealed(String(v)) ? String(v) : tidy(String(v)))),
+        get: (v) => open(v),
+        validate: { validator: (v) => (open(v) || "").length <= max, message: `Must be ${max} characters or fewer.` },
+    };
+}
 
 // One invited person (BR-005). Their RSVP lives on the same record, so there can only
 // ever be one current answer per guest (FR-056).
@@ -14,9 +26,11 @@ const guestSchema = new mongoose.Schema(
         name: { type: String, required: true, trim: true, maxlength: 100 },
         // Optional name as printed on the invitation (e.g. in Sinhala). Falls back to `name`.
         displayName: { type: String, trim: true, maxlength: 100, default: "" },
-        email: { type: String, trim: true, lowercase: true, maxlength: 254, default: "" },
-        phone: { type: String, trim: true, maxlength: 20, default: "" },
-        notes: { type: String, trim: true, maxlength: 300, default: "" },
+        // Contact details and notes are stored encrypted (utils/contactSeal.js): set as text, read
+        // back as text, scrambled in the database. Lengths are checked on the text itself.
+        email: contactField(254, (v) => v.trim().toLowerCase()),
+        phone: contactField(20, (v) => v.trim()),
+        notes: contactField(300, (v) => v.trim()),
         // The couple's own grouping, e.g. "Bride's family", "Groom's friends", "Office".
         // Free text so they can use any groups they like; used for filtering and counts.
         group: { type: String, trim: true, maxlength: 40, default: "" },

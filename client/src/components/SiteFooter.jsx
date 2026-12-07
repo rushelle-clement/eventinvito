@@ -9,6 +9,8 @@ const COLUMNS = [
       { to: '/#how-it-works', label: 'How it works' },
       { to: '/#pricing', label: 'Pricing' },
       { to: '/custom-design', label: 'Custom design' },
+      { to: '/wedding-services', label: 'Wedding services' },
+      { to: '/help', label: 'Help' },
     ],
   },
   {
@@ -50,9 +52,17 @@ export default function SiteFooter() {
         ))}
       </div>
       <div className="border-t border-bone">
-        <p className="mx-auto max-w-[1200px] px-margin-mobile py-5 text-label-sm text-on-surface-variant uppercase md:px-margin">
-          © {new Date().getFullYear()} EventInvito. All rights reserved.
-        </p>
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-margin-mobile py-5 md:px-margin">
+          <p className="text-label-sm text-on-surface-variant uppercase">© {new Date().getFullYear()} EventInvito. All rights reserved.</p>
+          <p className="flex gap-5 text-body-sm">
+            <Link to="/privacy" className="text-on-surface-variant hover:text-gold-text">
+              Privacy Policy
+            </Link>
+            <Link to="/terms" className="text-on-surface-variant hover:text-gold-text">
+              Terms of Use
+            </Link>
+          </p>
+        </div>
       </div>
     </footer>
   )

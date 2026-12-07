@@ -50,6 +50,7 @@ import PublishStatus from '../components/PublishStatus'
 import Pagination from '../components/Pagination'
 import { useAuth } from '../context/AuthContext'
 import { qrLockNote } from '../lib/accountPlan'
+import UpgradeContact from '../components/UpgradeContact'
 
 const RSVP = {
   attending: { label: 'Attending', Icon: CircleCheck, className: 'bg-[#e3f4e8] text-[#1e6b3a]' },
@@ -813,11 +814,16 @@ function RowMenu({ onEdit, onReset, onRemove, onShared, onReply, reply, shared, 
   const ref = useRef(null)
   const buttonRef = useRef(null)
 
-  function toggle() {
-    if (open) return setOpen(false)
+  function placeMenu() {
+    if (!buttonRef.current) return
     const r = buttonRef.current.getBoundingClientRect()
     const right = window.innerWidth - r.right
     setPlace(window.innerHeight - r.bottom < MENU_HEIGHT + 8 ? { bottom: window.innerHeight - r.top + 4, right } : { top: r.bottom + 4, right })
+  }
+
+  function toggle() {
+    if (open) return setOpen(false)
+    placeMenu()
     setOpen(true)
   }
 
@@ -825,16 +831,18 @@ function RowMenu({ onEdit, onReset, onRemove, onShared, onReply, reply, shared, 
     if (!open) return
     const close = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false)
     const esc = (e) => e.key === 'Escape' && setOpen(false)
-    const away = () => setOpen(false) // the menu would no longer sit by its button
+    // The page moved: keep the menu next to its button (closing it here made a scroll that
+    // lands just as the menu opens shut it again).
+    const follow = () => placeMenu()
     document.addEventListener('mousedown', close)
     document.addEventListener('keydown', esc)
-    window.addEventListener('scroll', away, true)
-    window.addEventListener('resize', away)
+    window.addEventListener('scroll', follow, true)
+    window.addEventListener('resize', follow)
     return () => {
       document.removeEventListener('mousedown', close)
       document.removeEventListener('keydown', esc)
-      window.removeEventListener('scroll', away, true)
-      window.removeEventListener('resize', away)
+      window.removeEventListener('scroll', follow, true)
+      window.removeEventListener('resize', follow)
     }
   }, [open])
   const item = 'flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-body-sm hover:bg-blush-tint'
@@ -1294,14 +1302,25 @@ export default function ManageGuests() {
         <PublishStatus
           invitation={invitation}
           onPublished={(inv) => setInvitation((i) => ({ ...i, ...inv }))}
-          note={live && invitation.onlineUntil && !physicalOnly ? `Guest links open the invitation until ${formatDate(invitation.onlineUntil, 'en')}, the day after your last event.` : ''}
+          note={
+            live && invitation.onlineUntil && !physicalOnly
+              ? `Guest links open the invitation until ${formatDate(invitation.onlineUntil, 'en')}, the day after your last event.${invitation.contactsClearOn ? ` For privacy, guests’ phone numbers and emails are deleted on ${formatDate(invitation.contactsClearOn, 'en')}, 60 days after your event.` : ''}`
+              : ''
+          }
         />
       )}
 
       {live && invitation.ended && !physicalOnly && (
         <p className="mt-6 flex items-start gap-2 rounded-lg border border-gold/30 bg-blush-tint px-5 py-4 text-body-md text-espresso">
           <Info size={18} className="mt-0.5 shrink-0 text-gold-text" aria-hidden="true" />
-          This invitation ended on {formatDate(invitation.onlineUntil, 'en')}, the day after your last event. Guests who open their link now see a short note that it has ended.
+          <span>
+            This invitation ended on {formatDate(invitation.onlineUntil, 'en')}, the day after your last event. Guests who open their link now see a short note that it has ended.
+            {invitation.contactsCleared
+              ? ' For privacy, your guests’ phone numbers and emails have been deleted; their names and replies are still here.'
+              : invitation.contactsClearOn
+                ? ` For privacy, your guests’ phone numbers and emails will be deleted on ${formatDate(invitation.contactsClearOn, 'en')}.`
+                : ''}
+          </span>
         </p>
       )}
 
@@ -1816,10 +1835,13 @@ export default function ManageGuests() {
             </>
           }
         >
-          <p className="px-5 py-5 text-body-md text-on-surface-variant">
-            {UPGRADE[modal.reason]?.text ||
-              `${limits.planName || 'Your package'} includes up to ${guestLimit} guests per invitation. Premium includes 150, Premium Plus 300 and Signature 500.`}
-          </p>
+          <div className="px-5 py-5">
+            <p className="text-body-md text-on-surface-variant">
+              {UPGRADE[modal.reason]?.text ||
+                `${limits.planName || 'Your package'} includes up to ${guestLimit} guests per invitation. Premium includes 150, Premium Plus 300 and Signature 500.`}
+            </p>
+            <UpgradeContact className="mt-3" />
+          </div>
         </Modal>
       )}
       {modal?.type === 'reset' && (

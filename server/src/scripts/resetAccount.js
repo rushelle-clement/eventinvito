@@ -10,6 +10,7 @@
 require("dotenv").config({ quiet: true });
 const mongoose = require("mongoose");
 const connectDB = require("../config/db");
+const { confirmChange } = require("../utils/scriptSafety");
 const User = require("../models/User");
 const Invitation = require("../models/Invitation");
 const Guest = require("../models/Guest");
@@ -54,6 +55,7 @@ async function main() {
         console.log(`\nNothing was changed. To do it, run: npm run reset-account -- --email=${email} --yes`);
         return mongoose.disconnect();
     }
+    if (!(await confirmChange(`Resetting ${email}: removing ${invitations.length} invitation(s) and ${guests} guest(s). This can't be undone.`))) return mongoose.disconnect();
 
     let filesRemoved = 0;
     for (const [publicId, type] of files) {

@@ -3,6 +3,7 @@
 // it on. Part of Premium Plus and Signature (`limits.agenda`).
 
 import { Eye, Plus, Trash2 } from 'lucide-react'
+import UpgradeContact from '../UpgradeContact'
 
 const MAX = 30
 const EMPTY = { date: '', time: '', endTime: '', title: '', place: '', note: '' }
@@ -19,7 +20,8 @@ export default function AgendaEditor({ value = [], visible = false, onChange, on
         <span className="mt-0.5 shrink-0 rounded-full bg-espresso px-2.5 py-0.5 text-label-sm text-ivory uppercase">Premium Plus</span>
         <p className="text-body-sm text-on-surface-variant">
           {corporate ? 'An event agenda' : 'A wedding day agenda'} — a timed plan of your day that guests open from your invitation, showing what’s happening now — is part of Premium Plus
-          and Signature{planName ? `. Your package is ${planName}` : ''}. Contact EventInvito to upgrade.
+          and Signature{planName ? `. Your package is ${planName}` : ''}.
+          <UpgradeContact inline className="mt-1" text="To upgrade:" />
         </p>
       </div>
     )

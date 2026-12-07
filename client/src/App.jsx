@@ -24,6 +24,10 @@ const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const TemplateDemo = lazy(() => import('./pages/TemplateDemo'))
 const InvitationQr = lazy(() => import('./pages/InvitationQr'))
 const Home = lazy(() => import('./pages/Home'))
+const Help = lazy(() => import('./pages/Help'))
+const WeddingServices = lazy(() => import('./pages/WeddingServices'))
+const PrivacyPolicy = lazy(() => import('./pages/Legal').then((m) => ({ default: m.PrivacyPolicy })))
+const TermsOfUse = lazy(() => import('./pages/Legal').then((m) => ({ default: m.TermsOfUse })))
 const ComingSoon = lazy(() => import('./pages/ComingSoon'))
 const Admin = lazy(() => import('./pages/Admin'))
 // The spreadsheet libraries are large and most visitors never need them
@@ -53,6 +57,10 @@ export default function App() {
         {/* Public pages */}
         <Route path="/" element={<Home />} />
         <Route path="/templates" element={<Templates />} />
+        <Route path="/help" element={<Help />} />
+        <Route path="/wedding-services" element={<WeddingServices />} />
+        <Route path="/privacy" element={<PrivacyPolicy />} />
+        <Route path="/terms" element={<TermsOfUse />} />
         <Route
           path="/custom-design"
           element={

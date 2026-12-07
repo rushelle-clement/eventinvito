@@ -210,6 +210,17 @@ export default function SignUp() {
             {submitting ? 'Creating your account…' : 'Create Account & Begin'}
             {!submitting && <ArrowRight size={18} aria-hidden="true" />}
           </button>
+          <p className="text-center text-body-sm text-on-surface-variant">
+            By creating an account you agree to our{' '}
+            <Link to="/terms" className="font-semibold text-gold-text underline underline-offset-4">
+              Terms of Use
+            </Link>{' '}
+            and{' '}
+            <Link to="/privacy" className="font-semibold text-gold-text underline underline-offset-4">
+              Privacy Policy
+            </Link>
+            .
+          </p>
         </form>
 
         <p className="mt-8 text-center text-body-md text-on-surface-variant">

@@ -225,6 +225,9 @@ const invitationSchema = new mongoose.Schema(
         // Its event took place while it was published: it can't go live again, even with a new date
         // (so a paid invitation can't be reused for another event)
         finished: { type: Boolean, default: false },
+        // When the guests' phone numbers and emails were deleted (CONTACT_DAYS after the last event:
+        // utils/contactRetention.js). Names and replies stay.
+        contactsClearedAt: { type: Date },
         requestedDesign: {
             type: new mongoose.Schema({ key: String, name: String, rsvpDeadline: String }, { _id: false }),
             default: undefined,
@@ -365,6 +368,8 @@ invitationSchema.methods.toOwnerJSON = function (owner) {
         requestedPlan: this.requestedPlan || null, // an upgrade waiting for payment
         requestedDesign: this.requestedPlan && this.requestedDesign?.key ? { key: this.requestedDesign.key, name: this.requestedDesign.name, rsvpDeadline: this.requestedDesign.rsvpDeadline || "" } : null,
         onlineUntil: this.onlineUntil(), // guests can open it until the end of this day
+        contactsClearOn: this.contactsClearOn(), // guests' phone numbers and emails are deleted on this day
+        contactsCleared: Boolean(this.contactsClearedAt),
         ended: this.hasEnded(),
         qr: this.qrJSON(owner),
         printed: Boolean(this.printed),
@@ -403,6 +408,13 @@ invitationSchema.methods.onlineUntil = function () {
     const last = this.lastEventDate();
     return last ? addDays(last, 1) : "";
 };
+// Guests' phone numbers and emails are kept for this many days after the last event, then deleted
+const CONTACT_DAYS = 60;
+invitationSchema.methods.contactsClearOn = function () {
+    const last = this.lastEventDate();
+    return last ? addDays(last, CONTACT_DAYS) : "";
+};
+invitationSchema.statics.CONTACT_DAYS = CONTACT_DAYS;
 invitationSchema.methods.hasEnded = function () {
     if (this.finished) return true;
     const until = this.onlineUntil();

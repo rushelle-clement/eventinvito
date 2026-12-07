@@ -164,6 +164,20 @@ export default function InvitationExperience({ invitation, guestName, rsvp, star
     return () => document.removeEventListener('pointerdown', start)
   }, [freeMusic, musicReady, playMusic])
 
+  // Behind the invitation, the page is the design's own colour (not the site's ivory): on phones
+  // the browser's bars slide away as you scroll, and the strip they leave shows the page behind
+  useEffect(() => {
+    if (poster) return undefined
+    const root = document.documentElement
+    const before = [root.style.backgroundColor, document.body.style.backgroundColor]
+    root.style.backgroundColor = theme.page
+    document.body.style.backgroundColor = theme.page
+    return () => {
+      root.style.backgroundColor = before[0]
+      document.body.style.backgroundColor = before[1]
+    }
+  }, [poster, theme.page])
+
   // Any free design without its own entry is a static card (birthday cards have their own); without
   // this a new free design fell back to the classic preview card, which shows no reply buttons
   const Experience = EXPERIENCES[invitation.templateKey] || (theme.free ? (theme.birthday ? BirthdayCard : StaticCard) : ClassicCard)

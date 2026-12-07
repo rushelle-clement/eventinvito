@@ -41,7 +41,8 @@ import { NIKAH_WORDING, sinhalaWording } from '../templates/wording'
 import { onlineUntil, untilText } from '../lib/onlineUntil'
 import { useAuth } from '../context/AuthContext'
 import ContactLine from '../components/ContactLine'
-import { useSiteConfig } from '../lib/siteConfig'
+import PaymentSteps from '../components/PaymentSteps'
+import { packageOf } from '../lib/packages'
 import MusicChooser from '../components/editor/MusicChooser'
 import PhotosSection from '../components/editor/PhotosSection'
 import CeremoniesEditor from '../components/editor/CeremoniesEditor'
@@ -181,7 +182,6 @@ export default function InvitationEditor() {
 
   const [saved, setSaved] = useState(null) // last version from the server
   const { user, updateUser } = useAuth()
-  const { contact } = useSiteConfig()
   const [form, setForm] = useState(null) // what's on screen
   const [templates, setTemplates] = useState([])
   const [errors, setErrors] = useState({})
@@ -515,8 +515,10 @@ export default function InvitationEditor() {
                     {printed ? 'Pay for printed cards · Rs. 1,000' : 'Choose a package'}
                   </button>
                 )}
-                {(waiting || !buy) && (contact?.email || contact?.phone) && <p className="mt-1.5">Contact us:</p>}
-                {(waiting || !buy) && <ContactLine className="mt-1" />}
+                {waiting && packageOf(saved.requestedPlan) && (
+                  <PaymentSteps className="mt-2.5" pkg={packageOf(saved.requestedPlan)} invitationName={invitationTitle(saved)} printed={printed} />
+                )}
+                {!waiting && !buy && <ContactLine className="mt-1" />}
               </>
             )}
           </div>
@@ -544,6 +546,11 @@ export default function InvitationEditor() {
             ) : (
               <>
                 <strong>Your invitation is live.</strong> Guests can open it until {untilText(saved.onlineUntil || until)}, the day after your last event. Next, add your guests to get their personal links.
+                {saved.contactsClearOn && (
+                  <span className="mt-2 block text-body-sm">
+                    For your guests’ privacy, their phone numbers and email addresses are deleted automatically on {untilText(saved.contactsClearOn)}, 60 days after your event. Their names and replies stay.
+                  </span>
+                )}
               </>
             )}
           </p>

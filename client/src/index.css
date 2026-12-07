@@ -261,3 +261,15 @@ body {
 
 /* "View map" under a ceremony's place: a little smaller and closer than the main venue's link */
 .ei-cer-map { margin-top: 4px !important; font-size: 12px; }
+
+/* While an invitation's opening screen is up, the page behind it doesn't scroll. On phones a swipe
+   on the opening otherwise scrolls the page, the browser's bars slide away, and the screen grows
+   taller than the opening, leaving an empty strip at the bottom. */
+html:has(.ei-root:not(.is-poster) [aria-modal='true']),
+html:has(.ei-root:not(.is-poster) [aria-modal='true']) body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.ei-root [aria-modal='true'] {
+  overscroll-behavior: contain;
+}

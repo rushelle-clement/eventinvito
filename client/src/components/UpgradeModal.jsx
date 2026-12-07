@@ -8,6 +8,8 @@ import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import FormAlert from './FormAlert'
 import Modal from './Modal'
+import UpgradeContact from './UpgradeContact'
+import PaymentSteps from './PaymentSteps'
 import Loader from './Loader'
 import TemplateThumbnail from '../templates/TemplateThumbnail'
 import { formatDate, invitationTitle } from '../templates/strings'
@@ -176,6 +178,8 @@ export default function UpgradeModal({ inv, onClose, onDone }) {
             </span>
           </p>
         )}
+        <PaymentSteps pkg={packageOf(choice)} invitationName={invitationTitle(inv)} printed={inv.printed} button={false} />
+        <UpgradeContact text={inv.printed ? 'Questions about paying?' : 'Questions about upgrading?'} />
       </div>
     </Modal>
   )

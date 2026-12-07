@@ -8,6 +8,8 @@ const {
     updateUserAccount,
     activateAccount,
     activateUpgrade,
+    accountInvitations,
+    givePackage,
     passwordSuggestion,
     listCustomDesigns,
     updateCustomDesign,
@@ -28,5 +30,7 @@ router.patch("/custom-designs/:key", updateCustomDesign);
 router.get("/invitations", listInvitations); // published invitations and what changed after
 router.patch("/invitations/:id", updateInvitationLocks); // allow one name change
 router.post("/invitations/:id/upgrade", activateUpgrade); // the couple paid to upgrade this invitation
+router.get("/users/:id/invitations", accountInvitations); // all of one account's invitations, for giving a package
+router.post("/invitations/:id/package", givePackage); // the couple paid before asking: give this invitation a package
 
 module.exports = router;

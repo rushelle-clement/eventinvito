@@ -5,6 +5,7 @@ import { Pause, Play, Trash2, Upload } from 'lucide-react'
 import { api } from '../../lib/api'
 import { uploadToCloudinary } from '../../lib/cloudinaryUpload'
 import { MUSIC_TRACKS, SUGGESTED_TRACK } from '../../templates/music'
+import UpgradeContact from '../UpgradeContact'
 
 function duration(seconds) {
   if (!seconds) return ''
@@ -192,6 +193,7 @@ export default function MusicChooser({ invitationId, templateKey, value, customM
             </a>
             .
           </p>
+          <UpgradeContact className="mt-1" />
         </div>
       )}
 

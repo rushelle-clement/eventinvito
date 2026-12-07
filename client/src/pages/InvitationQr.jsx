@@ -11,6 +11,7 @@ import FormAlert from '../components/FormAlert'
 import Loader from '../components/Loader'
 import QrPanel from '../components/QrPanel'
 import PublishStatus from '../components/PublishStatus'
+import UpgradeContact from '../components/UpgradeContact'
 
 export default function InvitationQr() {
   const { id } = useParams()
@@ -114,6 +115,7 @@ export default function InvitationQr() {
           <a href="/#pricing" className="font-semibold text-gold-text underline underline-offset-4">
             See the packages
           </a>
+          <UpgradeContact className="mt-3" />
         </div>
       )}
 

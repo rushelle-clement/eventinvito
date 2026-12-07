@@ -7,6 +7,7 @@ import { ArrowRight, Check, Clock, Minus, QrCode } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useSiteConfig } from '../lib/siteConfig'
 import { INVITATION_NOTE } from '../lib/packages'
+import { toWhatsAppNumber } from '../lib/share'
 
 const PACKAGES = [
   {
@@ -82,7 +83,7 @@ const PACKAGES = [
       'Custom animations and design elements',
       'Two rounds of design revisions',
       'Dedicated design assistance',
-      'Delivery within 7–10 working days',
+      'Delivery within 3–5 working days',
     ],
   },
 ]
@@ -111,7 +112,7 @@ const PRINTED = {
 // "Get Premium": a WhatsApp or email message to EventInvito with the package name
 function contactHref(contact, pkg, user) {
   const text = `Hi EventInvito, I'd like the ${pkg.name} package (${pkg.price}).${user?.email ? ` My account email: ${user.email}` : ''}`
-  const phone = (contact?.phone || '').replace(/[^\d]/g, '')
+  const phone = toWhatsAppNumber(contact?.phone)
   if (phone) return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
   if (contact?.email) return `mailto:${contact.email}?subject=${encodeURIComponent(`${pkg.name} package`)}&body=${encodeURIComponent(text)}`
   return ''
@@ -130,19 +131,12 @@ function PackageButton({ pkg }) {
     )
   }
   const label = pkg.key === 'signature' ? 'Talk to us' : `Get ${pkg.name}`
-  // Not signed in: create an account with this package chosen (it's activated once paid)
-  if (!user && signupOpen) {
-    return (
-      <Link to={`/signup?package=${pkg.key}`} className={cls}>
-        {label} <ArrowRight size={16} aria-hidden="true" />
-      </Link>
-    )
-  }
+  // Paid packages: a WhatsApp chat with EventInvito about this package (paid, then switched on)
   const href = contactHref(contact, pkg, user)
   if (!href) {
-    // No contact details set yet: sign up first, then upgrade
+    // No contact details at all: sign up with this package chosen, or go to the dashboard
     return (
-      <Link to={user ? '/dashboard' : '/signup'} className={cls}>
+      <Link to={user ? '/dashboard' : signupOpen ? `/signup?package=${pkg.key}` : '/signin'} className={cls}>
         {label} <ArrowRight size={16} aria-hidden="true" />
       </Link>
     )

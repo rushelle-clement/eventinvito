@@ -51,6 +51,25 @@ test.describe('Admin page', () => {
     expect((await ok(`/invitations/${id}`, { token: c.token })).invitation.limits.plan).toBe('signature')
   })
 
+  test('ADM-13 Give a package: a couple who paid before asking gets the package switched on', async ({ page }) => {
+    const c = await couple()
+    const id = await draft(c, { template: PREMIUM_DESIGN, fields: { partnerOne: 'Paid', partnerTwo: 'Early' } })
+    expect((await fetch(`http://localhost:5055/api/invitations/${id}/publish`, { method: 'POST', headers: { Authorization: `Bearer ${c.token}` } })).status).toBeGreaterThanOrEqual(400)
+    await openAdmin(page)
+    await page.getByRole('tab', { name: 'Give a package' }).click()
+    await page.getByPlaceholder('Name or email').fill(c.email)
+    await page.getByRole('button', { name: new RegExp(c.email) }).click()
+    const card = page.locator('li').filter({ hasText: 'Paid & Early' })
+    await card.getByLabel('Package').selectOption('plus')
+    await card.getByRole('button', { name: 'Give this package' }).click()
+    await expect(card).toContainText('Switch on Premium Plus')
+    await card.getByRole('button', { name: /Yes, paid/ }).click()
+    await expect(page.getByRole('status')).toContainText('Premium Plus is switched on for Paid & Early')
+    await expect(card.getByLabel('Package')).toHaveValue('signature')
+    expect((await ok(`/invitations/${id}`, { token: c.token })).invitation.limits.plan).toBe('plus')
+    await publish(c, id)
+  })
+
   test('ADM-04 the free card can be given back by hand (0 or 1)', async ({ page }) => {
     const c = await couple()
     await publish(c, await draft(c))
