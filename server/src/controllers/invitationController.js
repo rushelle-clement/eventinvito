@@ -36,7 +36,7 @@ const EDITABLE = {
     // Wedding, engagement or homecoming: decides the standard wording
     eventType: { oneOf: [...Template.COUPLE_OCCASIONS, "birthday", "corporate", "christmas"] },
     shareMessage: { max: 500 },
-    blessing: { max: 140 },
+    blessing: { max: 200 },
     musicTrack: { max: 60, pattern: /^[a-z0-9-]+$/, label: "a track id" },
 };
 
@@ -169,7 +169,7 @@ function readChanges(body = {}, current = {}) {
     else if (changes.eventType === "corporate") errors.eventType = "Choose a corporate design to make a corporate invitation.";
     else if (changes.eventType === "christmas") errors.eventType = "Choose a Christmas design to make a Christmas invitation.";
 
-    // Ceremonies: a list of { name, date, time, venue, note }
+    // Ceremonies: a list of { name, date, time, venue, mapUrl, note }
     if ("ceremonies" in body) {
         const list = body.ceremonies;
         if (!Array.isArray(list)) errors.ceremonies = "Must be a list.";
@@ -178,7 +178,7 @@ function readChanges(body = {}, current = {}) {
             const cleaned = [];
             list.forEach((c, i) => {
                 const txt = (v) => (typeof v === "string" ? v.trim() : v == null ? "" : null);
-                const item = { name: txt(c?.name), date: txt(c?.date), time: txt(c?.time), venue: txt(c?.venue), note: txt(c?.note) };
+                const item = { name: txt(c?.name), date: txt(c?.date), time: txt(c?.time), venue: txt(c?.venue), mapUrl: txt(c?.mapUrl), note: txt(c?.note) };
                 const label = `Ceremony ${i + 1}`;
                 if (Object.values(item).some((v) => v === null)) errors.ceremonies = `${label}: must be text.`;
                 else if (!item.name) errors.ceremonies = `${label}: give it a name, or remove it.`;
@@ -186,6 +186,8 @@ function readChanges(body = {}, current = {}) {
                 else if (item.date && (!/^\d{4}-\d{2}-\d{2}$/.test(item.date) || !isValidDate(item.date))) errors.ceremonies = `${label}: not a real date.`;
                 else if (item.time && !/^\d{2}:\d{2}$/.test(item.time)) errors.ceremonies = `${label}: must be a time.`;
                 else if (item.venue.length > 120) errors.ceremonies = `${label}: venue must be 120 characters or fewer.`;
+                else if (item.mapUrl.length > 500) errors.ceremonies = `${label}: map link must be 500 characters or fewer.`;
+                else if (item.mapUrl && !/^https?:\/\/\S+$/i.test(item.mapUrl)) errors.ceremonies = `${label}: the map link must start with http:// or https://`;
                 else if (item.note.length > 200) errors.ceremonies = `${label}: note must be 200 characters or fewer.`;
                 else cleaned.push(item);
             });

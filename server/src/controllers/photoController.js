@@ -85,6 +85,8 @@ async function removePhoto(req, res) {
     const photo = mongoose.isValidObjectId(req.params.photoId) ? invitation.photos.id(req.params.photoId) : null;
     if (!photo) throw new AppError(404, "Photo not found.");
     const { publicId } = photo;
+    // the link preview goes back to the first photo if its photo is removed
+    if (invitation.sharePhoto?.photoId?.equals(photo._id)) invitation.sharePhoto = null;
     photo.deleteOne();
     await invitation.save();
     // Free the space on Cloudinary too (if this fails, the invitation is still correct)
@@ -108,4 +110,25 @@ async function reorderPhotos(req, res) {
     res.json({ success: true, photos: photosJSON(invitation) });
 }
 
-module.exports = { photoSignature, addPhoto, removePhoto, reorderPhotos };
+// PUT /api/invitations/:id/photos/share  { id, x, y } — the photo sent with the link and where to crop it
+// (x, y: 0–100). { id: null } goes back to the first photo, cropped automatically.
+async function setSharePhoto(req, res) {
+    const invitation = await findOwned(req);
+    const { id, x, y } = req.body || {};
+    if (id === null || id === undefined || id === "") {
+        invitation.sharePhoto = null;
+    } else {
+        const photo = mongoose.isValidObjectId(id) ? invitation.photos.id(id) : null;
+        if (!photo) throw new AppError(404, "Photo not found.");
+        const pos = (v) => {
+            const n = Number(v ?? 50);
+            if (!Number.isFinite(n)) throw new AppError(400, "The picture's position isn't valid.");
+            return Math.round(Math.min(100, Math.max(0, n)) * 10) / 10;
+        };
+        invitation.sharePhoto = { photoId: photo._id, x: pos(x), y: pos(y) };
+    }
+    await invitation.save();
+    res.json({ success: true, sharePhoto: invitation.toOwnerJSON().sharePhoto });
+}
+
+module.exports = { photoSignature, addPhoto, removePhoto, reorderPhotos, setSharePhoto };

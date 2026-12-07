@@ -36,6 +36,9 @@ const SwarnaNelum = design(() => import('./SwarnaNelum'))
 const WhiteVeil = design(() => import('./WhiteVeil'))
 const EnchantedStorybook = design(() => import('./EnchantedStorybook'))
 const TropicalVows = design(() => import('./TropicalVows'))
+const BlossomWreath = design(() => import('./BlossomWreath'))
+const EmeraldArch = design(() => import('./EmeraldArch'))
+const Barakah = design(() => import('./Barakah'))
 const BirthdayParty = design(() => import('./BirthdayParty'))
 const loadCorporateEvent = () => import('./CorporateEvent')
 const BlackTieGala = design(loadCorporateEvent, (m) => ({ default: m.BlackTieGala }))
@@ -65,12 +68,16 @@ export const EXPERIENCES = {
   'white-veil': WhiteVeil,
   'enchanted-storybook': EnchantedStorybook,
   'tropical-vows': TropicalVows,
+  'blossom-wreath': BlossomWreath,
+  'emerald-arch': EmeraldArch,
+  barakah: Barakah,
   // Free designs: one static card each (no animation, music, photos or RSVP)
   'ivory-classic': StaticCard,
   'modern-monochrome': StaticCard,
   'pastel-blossom': StaticCard,
   'sinhala-swarna': StaticCard,
   'simple-lotus': StaticCard,
+  noor: StaticCard,
   // Birthdays (Premium, animated)
   'balloon-bash': BirthdayParty,
   'ocean-adventure': BirthdayParty,
@@ -80,6 +87,7 @@ export const EXPERIENCES = {
   'midnight-glam': BirthdayParty,
   'disco-fever': BirthdayParty,
   'tropical-paradise': BirthdayParty,
+  'flower-wall': BirthdayParty,
   // Free birthday cards
   'confetti-pop': BirthdayCard,
   'little-star': BirthdayCard,

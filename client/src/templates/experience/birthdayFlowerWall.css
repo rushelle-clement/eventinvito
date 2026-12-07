@@ -1,0 +1,131 @@
+/* Flower Wall (fw-): a pastel birthday for any age. A wall of watercolour blooms — blush peonies,
+   peach ranunculus, cream roses, powder-blue hydrangea, lilac anemones and yellow cosmos — fills in
+   flower by flower around a round cream sign with the name and age. After the tap the flowers
+   tumble away (outward and down), the sign opens out, and pastel confetti falls.
+   The flowers are shared with Blossom Wreath (/pastel-bloom). */
+
+.bp-flower-wall {
+  --bp-page: #fbf6ef;
+  --bp-card: #fffdf9;
+  --bp-ink: #4a4256;
+  --bp-muted: #6f6678;
+  --bp-accent: #9e5670;
+  --bp-accent-2: #8a7bb0;
+  --bp-on-accent: #ffffff;
+  --bp-hero-ink: #4a4256;
+  --bp-hero-veil: radial-gradient(ellipse 72% 58% at 50% 50%, rgba(255, 252, 247, 0.94), rgba(255, 252, 247, 0.66) 62%, rgba(255, 252, 247, 0.1));
+  --bp-name-font: 'Cormorant Garamond', 'Noto Serif Sinhala', 'Noto Serif Tamil', serif;
+  --bp-head: 'Cormorant Garamond', 'Noto Serif Sinhala', 'Noto Serif Tamil', serif;
+  --bp-body: 'Plus Jakarta Sans', 'Noto Sans Sinhala', 'Noto Sans Tamil', sans-serif;
+  --bp-flash: #fff9f4;
+}
+.bp-floaters.pastel span:nth-child(4n) { background: radial-gradient(circle, rgba(255, 255, 255, 0.95), rgba(242, 196, 207, 0.55) 40%, transparent 70%); }
+.bp-floaters.pastel span:nth-child(4n + 1) { background: radial-gradient(circle, rgba(255, 255, 255, 0.95), rgba(206, 186, 230, 0.55) 40%, transparent 70%); }
+.bp-floaters.pastel span:nth-child(4n + 2) { background: radial-gradient(circle, rgba(255, 255, 255, 0.95), rgba(182, 208, 236, 0.55) 40%, transparent 70%); }
+.bp-floaters.pastel span:nth-child(4n + 3) { background: radial-gradient(circle, rgba(255, 255, 255, 0.95), rgba(246, 226, 160, 0.6) 40%, transparent 70%); }
+
+/* ---------------------------------------------------------------- the wall */
+/* height-aware, so the button stays on screen on short phones and in landscape */
+.fw-wall {
+  position: relative;
+  display: block;
+  width: max(250px, min(calc(94 * var(--ei-vw, 1vw)), 470px, calc((calc(100 * var(--ei-vh, 1svh)) - var(--ei-top, 0px) - 120px) * 10 / 11)));
+  aspect-ratio: 10 / 11;
+  margin: 0 auto;
+  container-type: inline-size;
+}
+.fw-flower {
+  position: absolute;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.fw-flower img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  rotate: var(--turn);
+  filter: drop-shadow(0 8px 10px rgba(110, 90, 120, 0.2));
+  animation: fw-pop 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.3) var(--dl) both, fw-nod 5.5s ease-in-out calc(var(--dl) + 1s) infinite alternate;
+}
+.fw-flower.is-leaf img { width: 80%; filter: none; opacity: 0.95; }
+@keyframes fw-pop { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: none; } }
+@keyframes fw-nod { from { transform: rotate(-2deg); } to { transform: rotate(2.5deg); } }
+
+/* the round sign in the middle: cream, with a fine gold line */
+.fw-sign {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  text-align: center;
+  background: radial-gradient(circle at 50% 40%, #fffefb, #fdf7f1 70%);
+  box-shadow: 0 18px 40px -18px rgba(110, 90, 120, 0.45), inset 0 0 0 1px rgba(196, 160, 120, 0.5), inset 0 0 0 7px rgba(255, 255, 255, 0.9), inset 0 0 0 8px rgba(196, 160, 120, 0.35);
+  animation: fw-sign 1s cubic-bezier(0.2, 0.8, 0.3, 1.1) 0.1s both;
+}
+@keyframes fw-sign { from { opacity: 0; scale: 0.8; } to { opacity: 1; scale: 1; } }
+.fw-sign .bp-tag { max-width: 80%; animation-delay: 0.5s; }
+.bp-flower-wall .fw-sign .bp-eyebrow { font-size: max(9px, 2.3cqi); letter-spacing: 0.24em; color: var(--bp-accent); }
+.bp-flower-wall .fw-sign .bp-eyebrow.is-local { font-size: max(12px, 3cqi); letter-spacing: normal; }
+.bp-flower-wall .bp-tag-name { margin-top: 1.2cqi; font-family: var(--bp-name-font); font-style: italic; font-weight: 500; font-size: 10.5cqi; line-height: 1.02; color: var(--bp-ink); }
+.bp-flower-wall:not(:lang(en)) .bp-tag-name, .bp-flower-wall .bp-stage:not(:lang(en)) .bp-tag-name { font-style: normal; font-weight: 600; font-size: 7.5cqi; }
+.bp-flower-wall .bp-tag-age.bc-age { flex-direction: column; align-items: center; gap: 0; margin-top: 0.6cqi; }
+.bp-flower-wall .bp-tag-age .bc-age-num { font-family: 'Playfair Display', serif; font-style: italic; font-weight: 500; font-size: 11cqi; line-height: 1; color: var(--bp-accent); }
+.bp-flower-wall .bp-tag-age .bc-age-sfx { color: var(--bp-accent); }
+.bp-flower-wall .bp-tag-age .bc-age-cap { font-family: 'Great Vibes', var(--bp-head); font-size: 5.6cqi; color: var(--bp-muted); }
+.bp-flower-wall .bp-stage:not(:lang(en)) .bc-age-cap { font-family: var(--bp-head); font-size: max(14px, 3.6cqi); }
+.bp-flower-wall .bp-tag-age.bc-age-only { font-size: max(15px, 4cqi); }
+
+.bp-opening.bp-flower-wall .bp-stage { padding-top: 22px; }
+.bp-opening.bp-flower-wall .bp-scene { margin-top: 0; }
+.bp-flower-wall .bp-open-btn {
+  margin-top: clamp(12px, calc(2.6 * var(--ei-vh, 1svh)), 22px);
+  background: linear-gradient(180deg, #bd7c92, #9e5670);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 0 1px rgba(196, 160, 120, 0.55), 0 0 0 5px rgba(255, 255, 255, 0.55), 0 14px 28px -14px rgba(120, 60, 85, 0.75);
+}
+
+/* after the tap: the flowers tumble away, the sign opens out, the screen goes soft and bright */
+.bp-flower-wall.is-opening .fw-flower img { animation: fw-tumble 1.3s cubic-bezier(0.55, 0, 0.75, 0.4) var(--fall) forwards; }
+@keyframes fw-tumble {
+  0% { opacity: 1; transform: none; }
+  20% { transform: translateY(-3vmin) rotate(-8deg); }
+  100% { opacity: 0; transform: translate(var(--fx), 70vh) rotate(160deg); }
+}
+.bp-flower-wall.is-opening .fw-sign { animation: fw-sign-out 1.2s ease 0.55s forwards; }
+@keyframes fw-sign-out { from { opacity: 1; scale: 1; } to { opacity: 0; scale: 1.25; } }
+.bp-flower-wall.is-opening .bp-flash { animation: bp-flash-in 0.7s ease 1.35s forwards; }
+
+/* ---------------------------------------------------------------- the invitation */
+.bp-invite.bp-flower-wall .bp-hero { padding-top: clamp(150px, calc(26 * var(--ei-vh, 1svh)), 230px); padding-bottom: clamp(120px, calc(20 * var(--ei-vh, 1svh)), 180px); }
+.bp-hero .fw-corner { width: min(calc(50 * var(--ei-vw, 1vw)), 360px); filter: drop-shadow(0 10px 14px rgba(110, 90, 120, 0.18)); }
+.bp-hero .fw-corner.tl { left: -6%; bottom: -2%; animation: fw-nod 7s ease-in-out infinite alternate; transform-origin: 0 100%; }
+.bp-hero .fw-corner.br { right: -6%; bottom: -2%; transform: scaleX(-1); }
+.bp-hero .fw-crown { left: 50%; top: 0; width: min(calc(110 * var(--ei-vw, 1vw)), 720px); translate: -50% -22%; filter: drop-shadow(0 10px 14px rgba(110, 90, 120, 0.18)); }
+.bp-flower-wall .bp-greeting { background: #f8e8ec; color: var(--bp-accent); }
+.bp-flower-wall .bp-eyebrow { color: var(--bp-accent); }
+.bp-flower-wall .bp-name { font-style: italic; font-weight: 500; font-size: clamp(60px, calc(17 * var(--ei-vw, 1vw)), 104px); color: var(--bp-ink); }
+.bp-invite.bp-flower-wall:not(:lang(en)) .bp-name { font-style: normal; font-weight: 600; font-size: clamp(40px, calc(10 * var(--ei-vw, 1vw)), 60px); }
+.bp-flower-wall .bp-age .bc-age-num { font-family: 'Playfair Display', serif; font-style: italic; font-weight: 500; color: var(--bp-accent); }
+.bp-flower-wall .bp-age .bc-age-sfx { color: var(--bp-accent); }
+.bp-flower-wall .bp-age .bc-age-cap { font-family: 'Great Vibes', var(--bp-head); font-weight: 400; font-size: clamp(30px, calc(8 * var(--ei-vw, 1vw)), 42px); color: var(--bp-muted); }
+.bp-invite.bp-flower-wall:not(:lang(en)) .bp-age .bc-age-cap { font-family: var(--bp-head); font-size: 22px; }
+.bp-flower-wall .bp-message { font-family: var(--bp-head); font-size: 20px; }
+.bp-flower-wall .bp-date, .bp-flower-wall .bp-panel-title { font-family: var(--bp-head); font-size: 24px; }
+.bp-flower-wall .bp-panel { border-radius: 22px; background: rgba(255, 253, 249, 0.95); box-shadow: inset 0 0 0 1px #eadfe0, 0 24px 44px -36px rgba(110, 90, 120, 0.6); }
+.bp-flower-wall .bp-icon { color: var(--bp-accent); }
+.bp-flower-wall .bp-sign { font-style: italic; font-weight: 500; font-size: 46px; color: var(--bp-ink); }
+
+/* thumbnails, reduced motion */
+.is-poster .bp-flower-wall .bp-stage { transform: scale(0.86); }
+.is-poster .fw-flower img, .is-poster .fw-sign { animation: none !important; opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .fw-flower img, .fw-sign { animation: none !important; }
+}

@@ -11,7 +11,7 @@ import Reveal from './Reveal'
 import MusicButton from './MusicButton'
 import { ceremonyList, names, numericDate, runTimeline, timeRange, galleryClass } from './shared'
 import { formatDate } from '../strings'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 import './ranPahana.css'
 
@@ -104,7 +104,7 @@ export default function RanPahana({ invitation, guestName, rsvp, music, t, lang,
               <Corners />
               <img className="rp-frame-lotus" src={img('lotus')} alt="" aria-hidden="true" decoding="async" />
               <div className="rp-frame-body">
-                {invitation.blessing && <p className="rp-frame-blessing">{invitation.blessing}</p>}
+                {invitation.blessing && <p className="rp-frame-blessing"><Blessing text={invitation.blessing} /></p>}
                 <p className={`rp-eyebrow ${local}`}>{t.theWeddingOf}</p>
                 <p className="rp-frame-names">
                   <span>{one}</span>
@@ -135,7 +135,7 @@ export default function RanPahana({ invitation, guestName, rsvp, music, t, lang,
             <div className="rp-hero-inner">
               <Reveal variant="fade">
                 <img className="rp-hero-lotus" src={img('lotus')} alt="" aria-hidden="true" decoding="async" />
-                {invitation.blessing && <p className="rp-blessing">{invitation.blessing}</p>}
+                {invitation.blessing && <p className="rp-blessing"><Blessing text={invitation.blessing} /></p>}
                 {!guestNamedInLine(invitation) && <p className={`rp-greeting ${local}`}>{guestName ? t.dear(guestName) : t.dearGuest}</p>}
               </Reveal>
               <Reveal delay={150}>
@@ -161,11 +161,6 @@ export default function RanPahana({ invitation, guestName, rsvp, music, t, lang,
                 <Border className="is-divider" />
                 <p className="rp-message">{invitation.message || t.defaultInvite}</p>
                 <InviteLine invitation={invitation} guestName={guestName} />
-              </Reveal>
-              <Reveal delay={1200}>
-                <p className="rp-date">{date || '—'}</p>
-                {time && <p className="rp-time">{time}</p>}
-                {invitation.venueName && <p className={`rp-venue ${local}`}>{invitation.venueName}</p>}
               </Reveal>
             </div>
           </section>
@@ -233,6 +228,11 @@ export default function RanPahana({ invitation, guestName, rsvp, music, t, lang,
                       <p className="rp-cer-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>
                       <p className="rp-cer-name">{c.name}</p>
                       {c.venue && <p className="rp-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="rp-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="rp-sub italic">{c.note}</p>}
                     </li>
                   ))}

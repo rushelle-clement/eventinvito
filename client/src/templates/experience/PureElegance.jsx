@@ -17,7 +17,7 @@ import Reveal from './Reveal'
 import MusicButton from './MusicButton'
 import { ceremonyList, galleryClass, names, prefersReducedMotion, timeRange } from './shared'
 import { formatDate } from '../strings'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 import './pureElegance.css'
 
@@ -150,7 +150,7 @@ export default function PureElegance({ invitation, guestName, rsvp, music, t, la
               <div className="pl-main-body">
                 {invitation.blessing && (
                   <Reveal variant="fade">
-                    <p className="pl-blessing">{invitation.blessing}</p>
+                    <p className="pl-blessing"><Blessing text={invitation.blessing} /></p>
                   </Reveal>
                 )}
                 {!guestNamedInLine(invitation) && (
@@ -190,11 +190,6 @@ export default function PureElegance({ invitation, guestName, rsvp, music, t, la
                   <InviteLine invitation={invitation} guestName={guestName} />
                 </Reveal>
 
-                <Reveal delay={1200}>
-                  <p className="pl-date">{date || '—'}</p>
-                  {time && <p className={`pl-when ${local}`}>{time}</p>}
-                  {invitation.venueName && <p className={`pl-venue ${local}`}>{invitation.venueName}</p>}
-                </Reveal>
               </div>
             </article>
           </section>
@@ -252,6 +247,11 @@ export default function PureElegance({ invitation, guestName, rsvp, music, t, la
                         </p>
                       )}
                       {c.venue && <p className="pl-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="pl-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="pl-sub italic">{c.note}</p>}
                     </li>
                   ))}

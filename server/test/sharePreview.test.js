@@ -49,6 +49,31 @@ describe("Link previews", () => {
         delete process.env.CLOUDINARY_CLOUD_NAME;
     });
 
+    it("uses the photo the couple chose for the link, cropped where they placed it", async () => {
+        process.env.CLOUDINARY_CLOUD_NAME = "testcloud";
+        const couple = await registerUser("Chosen photo couple");
+        const id = await createPublishedInvitation(couple.token);
+        await models.Invitation.updateOne(
+            { _id: id },
+            { $set: { photos: [{ publicId: "eventinvito/first", version: 3 }, { publicId: "eventinvito/tall", version: 9, width: 1000, height: 1500 }] } }
+        );
+        const chosen = (await models.Invitation.findById(id)).photos[1]._id.toString();
+        const put = await api().put(`/api/invitations/${id}/photos/share`).set(auth(couple.token)).send({ id: chosen, x: 50, y: 20 });
+        assert.equal(put.status, 200);
+        assert.deepEqual(put.body.sharePhoto, { id: chosen, x: 50, y: 20 });
+
+        const guest = await addGuest(couple.token, id);
+        const img = meta((await share(guest.token)).text, "og:image");
+        // 1000 × 1500 scaled to 1200 wide is 1800 tall; 20% of the extra 1170 px is 234
+        assert.equal(img, "https://res.cloudinary.com/testcloud/image/upload/c_scale,w_1200,h_1800/c_crop,w_1200,h_630,x_0,y_234/f_jpg,q_auto:good/v9/eventinvito/tall");
+
+        // removing that photo goes back to the first one
+        await api().delete(`/api/invitations/${id}/photos/${chosen}`).set(auth(couple.token));
+        const after = meta((await share(guest.token)).text, "og:image");
+        assert.match(after, /c_fill,g_auto,w_1200,h_630,f_jpg,q_auto:good\/v3\/eventinvito\/first$/);
+        delete process.env.CLOUDINARY_CLOUD_NAME;
+    });
+
     it("previews birthdays and Sinhala invitations in their own words", async () => {
         const parents = await registerUser("Parents");
         const bid = await createInvitation(parents.token, { celebrant: "Kavin", age: "6", eventDate: colomboDay(30), eventTime: "15:00", venueName: "Our home", address: "Colombo", rsvpDeadline: colomboDay(20) }, "balloon-bash");

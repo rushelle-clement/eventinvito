@@ -18,7 +18,7 @@ import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } fr
 import { formatDate } from '../strings'
 import { DriftingPieces, Flyer, Resting } from './floralParts'
 import './purpleGarden.css'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const DONE_AT = 1300
@@ -72,21 +72,6 @@ function LightTrail() {
         </span>
       ))}
     </div>
-  )
-}
-
-// "Saturday · 12 December 2026", with a little gold sparkle either side
-function DateLine({ iso, lang }) {
-  if (!iso) return <p className="pg-date">—</p>
-  return (
-    <>
-      <p className="pg-weekday">{formatDate(iso, lang, { weekday: 'long' })}</p>
-      <p className="pg-date">
-        <Sparkle size={12} className="pg-spark" aria-hidden="true" />
-        <span>{formatDate(iso, lang, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
-        <Sparkle size={12} className="pg-spark" aria-hidden="true" />
-      </p>
-    </>
   )
 }
 
@@ -197,7 +182,7 @@ export default function PurpleGarden({ invitation, guestName, rsvp, music, t, la
                 </Reveal>
                 {invitation.blessing && (
                   <Reveal variant="fade" delay={80}>
-                    <p className="pg-blessing">{invitation.blessing}</p>
+                    <p className="pg-blessing"><Blessing text={invitation.blessing} /></p>
                   </Reveal>
                 )}
                 <Reveal delay={150}>
@@ -220,14 +205,6 @@ export default function PurpleGarden({ invitation, guestName, rsvp, music, t, la
                 <Reveal delay={900}>
                   <p className="pg-message">{invitation.message || t.defaultInvite}</p>
                   <InviteLine invitation={invitation} guestName={guestName} />
-                </Reveal>
-                <Reveal delay={1100}>
-                  <span className="sr-only">{date}</span>
-                  <div aria-hidden="true">
-                    <DateLine iso={invitation.eventDate} lang={lang} />
-                  </div>
-                  {time && <p className={`pg-when ${local}`}>{time}</p>}
-                  {invitation.venueName && <p className={`pg-venue ${local}`}>{invitation.venueName}</p>}
                 </Reveal>
               </div>
               <img className="pg-card-sprig left" src={img('sprig-1')} alt="" aria-hidden="true" decoding="async" />
@@ -288,6 +265,11 @@ export default function PurpleGarden({ invitation, guestName, rsvp, music, t, la
                         </p>
                       )}
                       {c.venue && <p className="pg-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="pg-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="pg-sub italic">{c.note}</p>}
                     </li>
                   ))}

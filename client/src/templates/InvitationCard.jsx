@@ -19,6 +19,7 @@ import BirthdayCard from './experience/BirthdayCard'
 import CorporateCard from './experience/CorporateCard'
 import ChristmasCard from './experience/ChristmasCard'
 import { CorpLogo } from './experience/corporateShared'
+import { Blessing } from './experience/Wording'
 
 function Ornament({ color, variant }) {
   if (variant === 'minimal') {
@@ -139,7 +140,7 @@ export default function InvitationCard({ invitation, templateKey, guestName, rsv
         {/* Opening blessing: small type at the very top, as on the invitation itself */}
         {invitation.blessing && !['birthday', 'corporate', 'christmas'].includes(invitation.eventType) && (
           <p className="mx-auto mb-5 max-w-md text-[15px] leading-6 italic" style={{ color: theme.muted, fontFamily: theme.headingFont }}>
-            {invitation.blessing}
+            <Blessing text={invitation.blessing} />
           </p>
         )}
 
@@ -270,6 +271,11 @@ export default function InvitationCard({ invitation, templateKey, guestName, rsv
                     <p className="text-[13px]" style={{ color: theme.muted }}>
                       {c.venue}
                     </p>
+                  )}
+                  {c.mapUrl && (
+                    <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-[13px] font-semibold underline underline-offset-4" style={{ color: theme.accentText }}>
+                      {t.viewMap}
+                    </a>
                   )}
                 </li>
               ))}

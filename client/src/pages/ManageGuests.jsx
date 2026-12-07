@@ -269,6 +269,7 @@ function GuestFormModal({ invitationId, guest, language = 'en', guests = [], eve
         id={`g-${k}`}
         value={form[k]}
         onChange={set(k)}
+        dir={!props.type || props.type === 'text' ? 'auto' : undefined}
         aria-invalid={errors[k] ? 'true' : undefined}
         aria-describedby={errors[k] ? `g-${k}-err` : undefined}
         className={`w-full rounded-lg border bg-white px-4 py-3 text-body-md outline-none focus:border-gold focus:shadow-[0_0_0_3px_rgba(197,160,89,0.15)] ${errors[k] ? 'border-error' : 'border-bone'}`}

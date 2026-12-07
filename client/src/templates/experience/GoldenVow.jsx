@@ -13,7 +13,7 @@ import Reveal from './Reveal'
 import MusicButton from './MusicButton'
 import { ceremonyList, galleryClass, names, runTimeline, timeRange } from './shared'
 import { formatDate } from '../strings'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 import './goldenVow.css'
 
@@ -39,32 +39,6 @@ function Arch({ photo, one, two, className = '', children }) {
       </span>
       {children}
     </span>
-  )
-}
-
-// "SATURDAY | 12 | DECEMBER 2026" (English); other languages show their own written date
-function DateBlock({ iso, lang, time }) {
-  if (!iso) return null
-  if (lang !== 'en') {
-    return (
-      <div className="gv-date is-local">
-        <p className="gv-date-full">{formatDate(iso, lang)}</p>
-        {time && <p className="gv-date-time">{time}</p>}
-      </div>
-    )
-  }
-  const weekday = formatDate(iso, 'en', { weekday: 'long' })
-  const day = formatDate(iso, 'en', { day: 'numeric' })
-  const monthYear = formatDate(iso, 'en', { month: 'long', year: 'numeric' })
-  return (
-    <div className="gv-date">
-      <div className="gv-date-row">
-        <span className="gv-date-side">{weekday}</span>
-        <span className="gv-date-day">{day}</span>
-        <span className="gv-date-side">{monthYear}</span>
-      </div>
-      {time && <p className="gv-date-time">{time}</p>}
-    </div>
   )
 }
 
@@ -142,7 +116,7 @@ export default function GoldenVow({ invitation, guestName, rsvp, music, t, lang,
 
               <div className="gv-hero-text">
                 <Reveal variant="fade">
-                  {invitation.blessing && <p className="gv-blessing">{invitation.blessing}</p>}
+                  {invitation.blessing && <p className="gv-blessing"><Blessing text={invitation.blessing} /></p>}
                   {!guestNamedInLine(invitation) && <p className={`gv-greeting ${local}`}>{guestName ? t.dear(guestName) : t.dearGuest}</p>}
                   {/* the hosts' own line replaces "together with their families" */}{!hasParentsLines(invitation) && !invitation.hostLine && <p className={`gv-eyebrow ${local}`}>{t.together}</p>}
                   {invitation.hostLine && <p className="gv-hostline">{invitation.hostLine}</p>}
@@ -166,10 +140,6 @@ export default function GoldenVow({ invitation, guestName, rsvp, music, t, lang,
                   <span className="gv-rule" aria-hidden="true" />
                   <p className="gv-message">{invitation.message || t.defaultInvite}</p>
                   <InviteLine invitation={invitation} guestName={guestName} />
-                </Reveal>
-                <Reveal delay={850}>
-                  <DateBlock iso={invitation.eventDate} lang={lang} time={time} />
-                  {invitation.venueName && <p className={`gv-venue ${local}`}>{invitation.venueName}</p>}
                 </Reveal>
               </div>
             </div>
@@ -240,6 +210,11 @@ export default function GoldenVow({ invitation, guestName, rsvp, music, t, lang,
                     <p className="gv-cer-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>
                     <p className="gv-cer-name">{c.name}</p>
                     {c.venue && <p className="gv-sub">{c.venue}</p>}
+                    {c.mapUrl && (
+                      <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="gv-link ei-cer-map">
+                        {t.viewMap}
+                      </a>
+                    )}
                     {c.note && <p className="gv-sub italic">{c.note}</p>}
                   </Reveal>
                 ))}

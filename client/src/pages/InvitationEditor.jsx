@@ -36,8 +36,8 @@ import TemplateThumbnail from '../templates/TemplateThumbnail'
 import TierBadge from '../components/TierBadge'
 import { getTheme } from '../templates/themes'
 import { defaultTrackFor, getTrack } from '../templates/music'
-import { LANGUAGES, OCCASIONS, invitationTitle, ordinalEn, sampleGuestName } from '../templates/strings'
-import { sinhalaWording } from '../templates/wording'
+import { LANGUAGES, OCCASIONS, formatDate, invitationTitle, ordinalEn, sampleGuestName } from '../templates/strings'
+import { NIKAH_WORDING, sinhalaWording } from '../templates/wording'
 import { onlineUntil, untilText } from '../lib/onlineUntil'
 import { useAuth } from '../context/AuthContext'
 import ContactLine from '../components/ContactLine'
@@ -151,6 +151,8 @@ function Field({ label, name, value, onChange, error, hint, as = 'input', requir
         onChange={(e) => onChange(name, e.target.value)}
         aria-invalid={error ? 'true' : undefined}
         aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
+        // Typed text takes its own direction, so Arabic reads right to left as it's typed
+        dir={!props.type || props.type === 'text' ? 'auto' : undefined}
         className={`w-full rounded-lg border bg-surface-container-low px-4 py-3 text-body-md text-on-surface outline-none transition-[border-color,box-shadow] focus:border-gold focus:bg-white focus:shadow-[0_0_0_3px_rgba(197,160,89,0.15)] ${
           error ? 'border-error' : 'border-transparent'
         } ${as === 'textarea' ? 'min-h-24 resize-y' : ''}`}
@@ -889,17 +891,20 @@ export default function InvitationEditor() {
           {!printed && (<>
           <Section id="wording" icon={NotebookPen} number={4} title="Wording" subtitle="The words on your invitation" open={open === 'wording'} onToggle={toggle}>
             {form.language === 'si' && !birthday && !corporate && !christmas && <SinhalaWordingFill form={form} update={update} />}
+            {form.language === 'en' && form.eventType === 'wedding' && <NikahWordingFill form={form} update={update} />}
             {/* The opening blessing is for weddings, engagements and homecomings only */}
             {!birthday && !corporate && !christmas && (
               <Field
                 label="Opening blessing"
                 name="blessing"
+                as="textarea"
+                rows={2}
                 value={form.blessing}
                 onChange={update}
                 error={errors.blessing}
-                maxLength={140}
-                placeholder="e.g. ॥ श्री गणेशाय नमः ॥ or a line of scripture"
-                hint="Optional. Printed in small type at the very top, in any language or script."
+                maxLength={200}
+                placeholder="e.g. ॥ श्री गणेशाय नमः ॥, the Bismillah or a line of scripture"
+                hint="Optional. Printed in small type at the very top, in any language or script (Arabic too). Each line shows on its own line."
               />
             )}
             <Field
@@ -1008,7 +1013,17 @@ export default function InvitationEditor() {
             ) : noPhotos ? (
               <p className="text-body-md text-on-surface-variant">{corporate ? 'Corporate' : 'Christmas'} designs don’t use photos — your {corporate ? 'logo and event title lead' : 'party title and greeting lead'} the invitation instead.</p>
             ) : (
-              <PhotosSection invitationId={id} photos={saved.photos || []} limits={saved.limits} onChange={(photos) => setSaved((prev) => ({ ...prev, photos }))} />
+              <PhotosSection
+                invitationId={id}
+                photos={saved.photos || []}
+                limits={saved.limits}
+                // removing the chosen link photo puts the server back on "automatic"
+                onChange={(photos) => setSaved((prev) => ({ ...prev, photos, sharePhoto: prev.sharePhoto && photos.some((p) => p.id === prev.sharePhoto.id) ? prev.sharePhoto : null }))}
+                sharePhoto={saved.sharePhoto}
+                onShareChange={(sharePhoto) => setSaved((prev) => ({ ...prev, sharePhoto }))}
+                linkTitle={`${invitationTitle(form, form.language)} · Invitation`}
+                linkText={[form.eventDate && formatDate(form.eventDate, form.language), form.venueName].filter(Boolean).join(' · ')}
+              />
             )}
           </Section>
 
@@ -1274,6 +1289,37 @@ function SinhalaWordingFill({ form, update }) {
         </span>
       </div>
       <p className="mt-2 text-body-sm text-on-surface-variant">To show each guest’s name in Sinhala, add it as “Name on invitation” on the Guests page.</p>
+    </div>
+  )
+}
+
+// Fills the empty wording boxes with Nikah wording (a Muslim wedding): the Bismillah in Arabic and
+// English, "Daughter of … / Son of …", the Nikah line and a dua
+function NikahWordingFill({ form, update }) {
+  const [filled, setFilled] = useState(false)
+  const empty = Object.keys(NIKAH_WORDING).filter((k) => !form[k]?.trim())
+  const fill = () => {
+    empty.forEach((k) => update(k, NIKAH_WORDING[k]))
+    setFilled(true)
+  }
+  return (
+    <div className="rounded-lg border border-gold/40 bg-blush-tint px-4 py-3">
+      <p className="text-body-sm font-semibold text-espresso">Nikah (Muslim wedding) wording</p>
+      <p className="mt-1 text-body-sm text-espresso">
+        <span lang="ar" dir="rtl" className="text-[17px]">
+          بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+        </span>{' '}
+        · In the name of Allah… · Daughter of … · Son of … · on the blessed occasion of their Nikah · May Allah bless this union…
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <button type="button" className="btn-secondary !px-4 !py-2 text-body-sm" onClick={fill} disabled={!empty.length}>
+          Use Nikah wording
+        </button>
+        <span className="text-body-sm text-on-surface-variant" role="status">
+          {filled ? 'Filled in. Edit any line below.' : empty.length ? 'Fills the empty boxes below. You can edit every line.' : 'All wording boxes already have text.'}
+        </span>
+      </div>
+      <p className="mt-2 text-body-sm text-on-surface-variant">You can type in Arabic in any box. For a Nikah and a Walima on different days, add both under Celebrations below.</p>
     </div>
   )
 }

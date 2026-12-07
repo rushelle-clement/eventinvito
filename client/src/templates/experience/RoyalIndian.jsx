@@ -14,7 +14,7 @@ import Petals from './Petals'
 import { ArchTop, Finial, Mandala, OrnamentDivider, Paisley } from './ornaments'
 import { ceremonyList, names, runTimeline, timeRange, galleryClass } from './shared'
 import { formatDate } from '../strings'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const REVEAL_AT = 2900
@@ -75,7 +75,7 @@ export default function RoyalIndian({ invitation, guestName, rsvp, music, t, lan
           {phase !== 'closed' && <Petals fixed count={18} palette="marigold" duration={[7, 12]} />}
 
           <div className="ri-open-text" lang={lang}>
-            {invitation.blessing && <p className="ri-blessing">{invitation.blessing}</p>}
+            {invitation.blessing && <p className="ri-blessing"><Blessing text={invitation.blessing} /></p>}
             <p className={eyebrow}>{t.youAreInvited}</p>
             <p className="ri-for">{guestName ? t.forGuest(guestName) : `${one} & ${two}`}</p>
           </div>
@@ -116,7 +116,7 @@ export default function RoyalIndian({ invitation, guestName, rsvp, music, t, lan
                 <Corners />
                 {invitation.blessing && (
                   <Reveal variant="fade">
-                    <p className="ri-blessing">{invitation.blessing}</p>
+                    <p className="ri-blessing"><Blessing text={invitation.blessing} /></p>
                   </Reveal>
                 )}
                 <Reveal variant="scale" delay={150}>
@@ -147,11 +147,6 @@ export default function RoyalIndian({ invitation, guestName, rsvp, music, t, lan
                   <InviteLine invitation={invitation} guestName={guestName} />
                   <OrnamentDivider className="ri-divider" />
                 </Reveal>
-                <Reveal delay={1800}>
-                  <p className={`ri-date ${latin ? '' : 'is-local'}`}>{date || '—'}</p>
-                  {time && <p className="ri-time">{time}</p>}
-                  {invitation.venueName && <p className="ri-venue-line">{invitation.venueName}</p>}
-                </Reveal>
               </div>
             </div>
           </section>
@@ -178,6 +173,11 @@ export default function RoyalIndian({ invitation, guestName, rsvp, music, t, lan
                       </p>
                     )}
                     {c.venue && <p className="ri-ceremony-where">{c.venue}</p>}
+                    {c.mapUrl && (
+                      <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="ri-map-btn ei-cer-map">
+                        {t.viewMap}
+                      </a>
+                    )}
                     {c.note && <p className="ri-ceremony-note">{c.note}</p>}
                   </Reveal>
                 ))}

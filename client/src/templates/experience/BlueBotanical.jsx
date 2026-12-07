@@ -18,7 +18,7 @@ import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } fr
 import { formatDate } from '../strings'
 import { DriftingPieces, Flyer, Resting } from './floralParts'
 import './blueBotanical.css'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const DONE_AT = 1300
@@ -215,7 +215,7 @@ export default function BlueBotanical({ invitation, guestName, rsvp, music, t, l
                 </Reveal>
                 {invitation.blessing && (
                   <Reveal variant="fade" delay={80}>
-                    <p className="bb-blessing">{invitation.blessing}</p>
+                    <p className="bb-blessing"><Blessing text={invitation.blessing} /></p>
                   </Reveal>
                 )}
                 <Reveal delay={150}>
@@ -239,15 +239,6 @@ export default function BlueBotanical({ invitation, guestName, rsvp, music, t, l
                   <Divider />
                   <p className="bb-message">{invitation.message || t.defaultInvite}</p>
                   <InviteLine invitation={invitation} guestName={guestName} />
-                </Reveal>
-                <Reveal delay={1100}>
-                  <p className="bb-date">
-                    <span className="bb-date-rule" aria-hidden="true" />
-                    <span>{date || '—'}</span>
-                    <span className="bb-date-rule" aria-hidden="true" />
-                  </p>
-                  {time && <p className={`bb-when ${local}`}>{time}</p>}
-                  {invitation.venueName && <p className={`bb-venue ${local}`}>{invitation.venueName}</p>}
                 </Reveal>
               </div>
             </div>
@@ -308,6 +299,11 @@ export default function BlueBotanical({ invitation, guestName, rsvp, music, t, l
                         </p>
                       )}
                       {c.venue && <p className="bb-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="bb-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="bb-sub italic">{c.note}</p>}
                     </li>
                   ))}

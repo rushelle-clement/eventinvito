@@ -149,7 +149,8 @@
 
 .pf-section { position: relative; z-index: 1; max-width: 700px; margin: 0 auto; padding: 0 22px 32px; }
 .pf-last { padding-bottom: 72px; }
-.pf-hero { padding-top: 56px; padding-bottom: 48px; min-height: calc(calc(100 * var(--ei-vh, 1svh)) - var(--ei-top, 0px)); display: grid; align-items: center; }
+/* the card hugs its words: the date, time and venue are in the When / Where cards below */
+.pf-hero { padding-top: 56px; padding-bottom: 48px; display: grid; align-items: center; }
 
 .pf-card {
   position: relative;

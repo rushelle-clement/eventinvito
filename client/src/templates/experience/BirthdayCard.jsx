@@ -93,6 +93,11 @@ export default function BirthdayCard({ invitation, guestName, rsvp, t, lang, emb
                     <p className="bc-cer-name">{c.name}</p>
                     {(c.dateText || c.timeText) && <p className="bc-sub">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>}
                     {c.venue && <p className="bc-sub">{c.venue}</p>}
+                    {c.mapUrl && (
+                      <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="bc-link ei-cer-map">
+                        {t.viewMap}
+                      </a>
+                    )}
                     {c.note && <p className="bc-sub italic">{c.note}</p>}
                   </li>
                 ))}

@@ -180,7 +180,8 @@
 
 .kh-section { position: relative; max-width: 700px; margin: 0 auto; padding: 0 22px 32px; }
 .kh-last { padding-bottom: 72px; }
-.kh-hero { padding-top: clamp(90px, calc(22 * var(--ei-vw, 1vw)), 150px); padding-bottom: 56px; min-height: calc(calc(100 * var(--ei-vh, 1svh)) - var(--ei-top, 0px)); display: grid; align-items: center; }
+/* the card hugs its words: the date, time and venue are in the When / Where cards below */
+.kh-hero { padding-top: clamp(90px, calc(22 * var(--ei-vw, 1vw)), 150px); padding-bottom: 56px; display: grid; align-items: center; }
 .kh-card-wrap { position: relative; width: min(100%, 560px); margin: 0 auto; }
 .kh-card { text-align: center; }
 .kh-corner { position: absolute; width: 34%; max-width: none; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(90, 40, 10, 0.2)); }

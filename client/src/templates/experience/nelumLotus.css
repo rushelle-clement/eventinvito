@@ -193,7 +193,8 @@
 
 .nl-section { position: relative; max-width: 700px; margin: 0 auto; padding: 0 22px 32px; }
 .nl-last { padding-bottom: 72px; }
-.nl-hero { padding-top: 64px; padding-bottom: 56px; min-height: calc(calc(100 * var(--ei-vh, 1svh)) - var(--ei-top, 0px)); display: grid; align-items: center; }
+/* the card hugs its words: the date, time and venue are in the When / Where cards below */
+.nl-hero { padding-top: 64px; padding-bottom: 56px; display: grid; align-items: center; }
 .nl-card-wrap { position: relative; width: min(100%, 560px); margin: 0 auto; }
 .nl-border { left: -14px; top: -16px; width: calc(100% + 28px); height: calc(100% + 32px); z-index: 2; }
 .nl-card {

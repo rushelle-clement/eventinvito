@@ -1,7 +1,7 @@
 // Visual settings for each template. The `key` must match the server's template key
 // (server/src/data/templates.js). To add a design: add a theme here and a template there.
 
-import { SINHALA_WORDING, sinhalaWording } from './wording'
+import { NIKAH_WORDING, SINHALA_WORDING, sinhalaWording } from './wording'
 
 // Fallback fonts make Sinhala and Tamil text render properly in every design.
 const SI_TA = '"Noto Serif Sinhala", "Noto Serif Tamil"'
@@ -378,6 +378,56 @@ export const THEMES = {
     namesStyle: 'italic',
     bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
   },
+  barakah: {
+    // Barakah (a Nikah design): ivory and gold, ivory roses with gold leaves, deep brown ink
+    layout: 'classic',
+    page: '#f8f2e6',
+    card: '#fffaf0',
+    text: '#3d3020',
+    muted: '#6b5d48',
+    accent: '#8a6a2c', // gold-brown, dark enough for white button text
+    accentText: '#866428',
+    onAccent: '#ffffff',
+    soft: '#f1e7d2',
+    border: '#e6d7b8',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'emerald-arch': {
+    // Emerald Arch (a Nikah design): deep emerald, ivory and gold; lanterns, arches, geometric stars
+    layout: 'classic',
+    page: '#f7f1e3',
+    card: '#fffaf0',
+    text: '#17352d',
+    muted: '#56665e',
+    accent: '#1d5c4d', // emerald, dark enough for white button text
+    accentText: '#8a6a2c',
+    onAccent: '#ffffff',
+    soft: '#efe6cf',
+    border: '#e4d6b2',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'blossom-wreath': {
+    // Blossom Wreath: pastel peonies, ranunculus, hydrangea and anemones on cream; plum ink, dusty rose
+    layout: 'classic',
+    page: '#fbf6ef',
+    card: '#fffdf9',
+    text: '#4a4256',
+    muted: '#6f6678',
+    accent: '#9e5670', // dusty rose, dark enough for white button text
+    accentText: '#94506a',
+    soft: '#f8e8ec',
+    border: '#eadfe0',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'italic',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
   'enchanted-storybook': {
     // Enchanted Storybook
     layout: 'classic',
@@ -408,6 +458,24 @@ export const THEMES = {
     soft: '#241417',
     border: '#3c2629',
     headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  noor: {
+    // Noor (free static card, a Nikah card): ivory, deep emerald and gold geometric stars
+    free: true,
+    layout: 'classic',
+    page: '#ecefe9',
+    card: '#fffdf6',
+    text: '#12392f',
+    muted: '#4f6158',
+    accent: '#1d5c4d',
+    accentText: '#1d5c4d',
+    onAccent: '#ffffff',
+    soft: '#e6efe9',
+    border: '#d6c79e',
+    headingFont: `"Cormorant Garamond", ${SI_TA}, serif`,
     namesFont: `"Cormorant Garamond", ${SI_TA}, serif`,
     namesStyle: 'normal',
     bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
@@ -745,6 +813,24 @@ Object.assign(THEMES, {
     namesStyle: 'normal',
     bodyFont: BODY_FONT,
   },
+  'flower-wall': {
+    // Flower Wall: a pastel birthday for any age; a wall of watercolour blooms around the name
+    birthday: true,
+    layout: 'classic',
+    page: '#fbf6ef',
+    card: '#fffdf9',
+    text: '#4a4256',
+    muted: '#6f6678',
+    accent: '#9e5670',
+    accentText: '#94506a',
+    onAccent: '#ffffff',
+    soft: '#f8e8ec',
+    border: '#eadfe0',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", ${SI_TA}, serif`,
+    namesStyle: 'italic',
+    bodyFont: BODY_FONT,
+  },
   'rose-wish': {
     // Rosé Wish: her birthday, blush and rose gold; "Make a wish" blows the candles out
     birthday: true,
@@ -859,6 +945,16 @@ const BIRTHDAY_SAMPLES = {
     dressCode: 'Tropical & bright',
     eventTime: '16:00',
     endTime: '21:00',
+  },
+  'flower-wall': {
+    celebrant: 'Dilani',
+    age: 50,
+    message: 'Flowers, cake and the people she loves — come and celebrate fifty beautiful years with us.',
+    venueName: 'The Garden Pavilion, Cinnamon Grand',
+    address: '77 Galle Road, Colombo 03',
+    dressCode: 'Soft pastels',
+    eventTime: '16:30',
+    endTime: '20:30',
   },
   'rose-bubbles': {
     celebrant: 'Nadeesha',
@@ -1046,7 +1142,10 @@ export function sampleInvitation(templateKey, occasion = 'wedding') {
   const eventType = SAMPLE_MESSAGE[occasion] ? occasion : 'wedding'
   const photos = THEMES[templateKey]?.free ? [] : SAMPLE_PHOTOS
   const extras = SAMPLE_EXTRAS[templateKey]
-  const message = extras?.language === 'si' ? sinhalaWording(eventType).message : SAMPLE_MESSAGE[eventType]
+  const message =
+    extras?.language === 'si'
+      ? sinhalaWording(eventType).message
+      : (eventType === 'wedding' && extras?.message) || SAMPLE_MESSAGE[eventType]
   return { ...SAMPLE_INVITATION, photos, ...extras, templateKey, eventType, message }
 }
 
@@ -1066,6 +1165,53 @@ export const SAMPLE_EXTRAS = {
     venueName: 'මවුන්ට් ලැවීනියා හෝටලය',
     address: 'හෝටල් පාර, ගල්කිස්ස',
     dressCode: 'සාම්ප්‍රදායික ඇඳුම්',
+  },
+  barakah: {
+    partnerOne: 'Mariam',
+    partnerTwo: 'Yusuf',
+    hostLine: '',
+    blessing: NIKAH_WORDING.blessing,
+    partnerOneParents: 'Daughter of Mr. & Mrs. Nizam Cassim',
+    partnerTwoParents: 'Son of Mr. & Mrs. Ashraf Jaleel',
+    message: NIKAH_WORDING.message,
+    inviteLine: NIKAH_WORDING.inviteLine,
+    venueName: 'The Kingsbury, Colombo',
+    address: '48 Janadhipathi Mawatha, Colombo 01',
+    dressCode: 'Modest formal',
+    ceremonies: [
+      { name: 'Nikah ceremony', date: '', time: '15:30', venue: 'Colombo Grand Mosque', note: '' },
+      { name: 'Walima', date: '', time: '19:00', venue: 'The Kingsbury, Colombo', note: '' },
+    ],
+  },
+  'emerald-arch': {
+    partnerOne: 'Zahra',
+    partnerTwo: 'Imran',
+    hostLine: '',
+    blessing: NIKAH_WORDING.blessing,
+    partnerOneParents: 'Daughter of Mr. & Mrs. Faiz Marikar',
+    partnerTwoParents: 'Son of Mr. & Mrs. Rauf Hassan',
+    message: NIKAH_WORDING.message,
+    inviteLine: NIKAH_WORDING.inviteLine,
+    venueName: 'Grand Ballroom, Shangri-La Colombo',
+    address: '1 Galle Face, Colombo 02',
+    dressCode: 'Modest formal',
+    ceremonies: [
+      { name: 'Nikah ceremony', date: '', time: '16:00', venue: 'Dawatagaha Jumma Mosque', note: '' },
+      { name: 'Walima', date: '', time: '19:00', venue: 'Grand Ballroom, Shangri-La Colombo', note: '' },
+    ],
+  },
+  noor: {
+    partnerOne: 'Aisha',
+    partnerTwo: 'Ahamed',
+    hostLine: '',
+    blessing: NIKAH_WORDING.blessing,
+    partnerOneParents: 'Daughter of Mr. & Mrs. Mohamed Rizwan',
+    partnerTwoParents: 'Son of Mr. & Mrs. Abdul Haleem',
+    message: NIKAH_WORDING.message,
+    inviteLine: NIKAH_WORDING.inviteLine,
+    venueName: 'Grand Ballroom, Cinnamon Grand',
+    address: '77 Galle Road, Colombo 03',
+    dressCode: 'Modest formal',
   },
   'rathu-liyawela': {
     language: 'si',

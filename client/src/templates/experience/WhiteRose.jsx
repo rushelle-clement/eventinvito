@@ -15,7 +15,7 @@ import MusicButton from './MusicButton'
 import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } from './shared'
 import { formatDate } from '../strings'
 import './whiteRose.css'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const DONE_AT = 1400
@@ -99,11 +99,6 @@ function Lights() {
       ))}
     </div>
   )
-}
-
-// "2026-12-12" → "12 | 12 | 2026"
-function numericDate(iso) {
-  return iso.slice(0, 10).split('-').reverse().join(' | ')
 }
 
 // ---------- the design ----------
@@ -202,7 +197,7 @@ export default function WhiteRose({ invitation, guestName, rsvp, music, t, lang,
               </Reveal>
               {invitation.blessing && (
                 <Reveal variant="fade" delay={80}>
-                  <p className="wr-blessing">{invitation.blessing}</p>
+                  <p className="wr-blessing"><Blessing text={invitation.blessing} /></p>
                 </Reveal>
               )}
               <h1 ref={headingRef} tabIndex={-1} className="wr-names outline-none">
@@ -223,19 +218,6 @@ export default function WhiteRose({ invitation, guestName, rsvp, music, t, lang,
                 {invitation.hostLine && <p className="wr-hostline">{invitation.hostLine}</p>}
                 <p className="wr-message">{invitation.message || t.defaultInvite}</p>
                 <InviteLine invitation={invitation} guestName={guestName} />
-              </Reveal>
-              <Reveal delay={1100}>
-                {invitation.eventDate && (
-                  <p className="wr-date">
-                    <span className="sr-only">{date}</span>
-                    <span aria-hidden="true">{numericDate(invitation.eventDate)}</span>
-                  </p>
-                )}
-                <p className={`wr-when ${latin ? '' : 'is-local'}`}>
-                  <span aria-hidden="true">{formatDate(invitation.eventDate, lang, { weekday: 'long' })}</span>
-                  {time && <span>{time}</span>}
-                </p>
-                {invitation.venueName && <p className={`wr-venue ${latin ? '' : 'is-local'}`}>{invitation.venueName}</p>}
               </Reveal>
               <span className="wr-corner-space" aria-hidden="true" />
               <Corner />
@@ -294,6 +276,11 @@ export default function WhiteRose({ invitation, guestName, rsvp, music, t, lang,
                         </p>
                       )}
                       {c.venue && <p className="wr-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="wr-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="wr-sub italic">{c.note}</p>}
                     </li>
                   ))}

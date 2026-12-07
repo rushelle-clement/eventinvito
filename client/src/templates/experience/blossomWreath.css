@@ -1,0 +1,298 @@
+/* Blossom Wreath (bw-). The opening plays on its own as a CSS timeline (seconds):
+   0.0 the cream paper fades in · 0.4 the wreath paints itself round the circle (1.9 s) ·
+   1.6 guest · 2.2 names · 2.8 date · 3.1 venue · 3.4 "Open Invitation".
+   On the tap (is-leaving, 1.3 s): the wreath opens out and fades, petals scatter.
+   Three colours only: blush, cream and sage, with rosewood ink and a fine gold line. */
+
+.bw-opening,
+.bw-invite {
+  --bw-plum: #5a4650; /* rosewood ink for the names */
+  --bw-rose: #b0677f;
+  --bw-blush: #f2c4cf;
+  --bw-gold: #c4a078;
+}
+
+/* The wreath is painted round the circle by sweeping this angle (where @property isn't known, it
+   simply appears whole) */
+@property --bw-sweep {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 360deg;
+}
+
+/* ================================================================ opening */
+.bw-opening {
+  position: fixed;
+  inset: var(--ei-top, 0px) 0 0 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
+  flex-direction: column;
+  padding: 28px 16px 26px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  text-align: center;
+  background: #fbf6ee;
+}
+.bw-opening.is-leaving { animation: bw-leave 1.3s ease forwards; pointer-events: none; }
+@keyframes bw-leave {
+  0%, 55% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+.bw-bg { position: absolute; inset: 0; pointer-events: none; opacity: 0; animation: bw-fade 1.2s ease forwards; }
+.bw-bg img { width: 100%; height: 100%; object-fit: cover; }
+@keyframes bw-fade { to { opacity: 1; } }
+.bw-open-drift { z-index: 4; }
+
+.bw-step { opacity: 0; animation: bw-step 1s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.bw-step.s1 { animation-delay: 1.6s; }
+.bw-step.s2 { animation-delay: 2.2s; animation-duration: 1.4s; }
+.bw-step.s3 { animation-delay: 2.8s; }
+.bw-step.s4 { animation-delay: 3.1s; }
+.bw-step.s5 { animation-delay: 3.4s; }
+@keyframes bw-step { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+.bw-open-guest { position: relative; z-index: 3; flex-shrink: 0; max-width: 90%; }
+
+/* the wreath: height-aware, so the button stays on screen on short phones and in landscape */
+.bw-wreath-wrap {
+  position: relative;
+  z-index: 3;
+  flex-shrink: 0;
+  width: max(230px, min(calc(88 * var(--ei-vw, 1vw)), 500px, calc(100 * var(--ei-vh, 1svh) - var(--ei-top, 0px) - 200px)));
+  aspect-ratio: 1;
+  margin: clamp(6px, calc(1.6 * var(--ei-vh, 1svh)), 14px) 0;
+  container-type: inline-size;
+}
+/* a soft cream light inside the wreath, so the names always read */
+.bw-wreath-glow {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, rgba(255, 253, 248, 0.95) 0%, rgba(255, 251, 244, 0.85) 60%, rgba(255, 250, 242, 0) 100%);
+  opacity: 0;
+  animation: bw-fade 1.4s ease 0.9s forwards;
+}
+.bw-wreath {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 16px rgba(110, 90, 120, 0.18));
+  -webkit-mask-image: conic-gradient(from -8deg, #000 calc(var(--bw-sweep) - 24deg), transparent var(--bw-sweep));
+  mask-image: conic-gradient(from -8deg, #000 calc(var(--bw-sweep) - 24deg), transparent var(--bw-sweep));
+  animation: bw-paint 1.9s cubic-bezier(0.45, 0.1, 0.35, 1) 0.4s both, bw-breathe 7s ease-in-out 2.6s infinite alternate;
+}
+@keyframes bw-paint { from { --bw-sweep: 0deg; } to { --bw-sweep: 384deg; } }
+@keyframes bw-breathe { from { transform: rotate(0deg) scale(1); } to { transform: rotate(1.6deg) scale(1.012); } }
+
+.bw-centre {
+  position: absolute;
+  /* the wreath is fullest at the bottom left, so its open middle sits a little up and right */
+  inset: 19% 19% 25% 25%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.bw-open-names {
+  font-family: var(--ei-names-font);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 11.5cqi;
+  line-height: 1.04;
+  color: var(--bw-plum);
+  overflow-wrap: anywhere;
+}
+.bw-open-names span { display: block; }
+.bw-amp { font-family: 'Great Vibes', var(--ei-names-font); font-style: normal; font-weight: 400; color: var(--bw-rose); }
+.bw-open-names .bw-amp { font-size: 0.72em; line-height: 1.2; }
+.bw-open-names:lang(si), .bw-open-names:lang(ta) { font-style: normal; font-size: 7.4cqi; line-height: 1.3; }
+.bw-open-date::before { content: ''; display: block; width: 14cqi; height: 1px; margin: 0 auto 3cqi; background: rgba(196, 160, 120, 0.75); }
+.bw-open-date { white-space: nowrap; margin-top: 3cqi; font-family: var(--ei-heading-font); font-size: max(10px, 2.8cqi); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ei-text); }
+.bw-open-date.is-local { letter-spacing: normal; text-transform: none; font-size: max(13px, 3.6cqi); }
+
+.bw-open-foot { position: relative; z-index: 3; flex-shrink: 0; }
+.bw-open-venue { font-family: var(--ei-heading-font); font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ei-muted); }
+.bw-open-venue.is-local { letter-spacing: normal; text-transform: none; font-size: 15px; }
+.bw-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ei-accent-text); }
+.bw-eyebrow.is-local { letter-spacing: normal; text-transform: none; font-size: 14px; }
+.bw-open-btn {
+  margin-top: clamp(10px, calc(2 * var(--ei-vh, 1svh)), 16px);
+  padding: clamp(10px, calc(1.8 * var(--ei-vh, 1svh)), 13px) clamp(22px, calc(6 * var(--ei-vw, 1vw)), 32px);
+  white-space: nowrap;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #bd7c92, #9e5670);
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  box-shadow: 0 0 0 1px rgba(196, 160, 120, 0.55), 0 0 0 5px rgba(255, 255, 255, 0.55), 0 14px 28px -14px rgba(120, 60, 85, 0.75);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.bw-open-btn:hover { transform: translateY(-1px); }
+.bw-open-btn:focus-visible { outline: 2px solid #9e5670; outline-offset: 6px; }
+.bw-open-btn:lang(si), .bw-open-btn:lang(ta) { letter-spacing: normal; text-transform: none; font-size: 15px; }
+
+/* ---- the tap: the wreath opens out and fades, petals scatter ---- */
+.is-leaving .bw-wreath { animation: bw-wreath-out 1.1s cubic-bezier(0.5, 0, 0.3, 1) forwards; }
+@keyframes bw-wreath-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.5) rotate(8deg); } }
+.is-leaving .bw-centre,
+.is-leaving .bw-wreath-glow,
+.is-leaving .bw-open-guest,
+.is-leaving .bw-open-foot { animation: bw-text-out 0.6s ease forwards; }
+@keyframes bw-text-out { from { opacity: 1; } to { opacity: 0; transform: scale(1.04); } }
+.bw-scatter { position: absolute; left: 50%; top: 50%; z-index: 5; pointer-events: none; }
+.bw-scatter span { position: absolute; left: 0; top: 0; width: 34px; margin: -17px 0 0 -17px; opacity: 0; }
+.bw-scatter img { width: 100%; display: block; }
+.is-leaving .bw-scatter span { animation: bw-scatter 1.15s cubic-bezier(0.15, 0.7, 0.3, 1) var(--dl) forwards; }
+@keyframes bw-scatter {
+  0% { opacity: 0; transform: rotate(var(--a)) translateX(0) rotate(0deg) scale(0.6); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--r)) rotate(220deg) scale(1.1); }
+}
+
+/* the card's inner line and crown (the invitation) */
+.bw-card::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(196, 160, 120, 0.38);
+  border-radius: 20px;
+  pointer-events: none;
+}
+.bw-crown {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 130%;
+  max-width: none;
+  margin: -17% -15% -7%;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 12px rgba(110, 90, 120, 0.18));
+}
+
+/* ================================================================ invitation */
+.bw-invite {
+  position: relative;
+  overflow-x: clip;
+  background-color: var(--ei-page);
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(246, 205, 214, 0.38), transparent 55%),
+    radial-gradient(ellipse at 0% 100%, rgba(190, 176, 224, 0.16), transparent 50%);
+}
+.bw-invite.is-entering { animation: bw-enter 1.1s ease both; }
+@keyframes bw-enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.bw-invite-drift { height: calc(calc(100 * var(--ei-vh, 1svh)) - var(--ei-top, 0px)); z-index: 0; }
+
+.bw-section { position: relative; z-index: 1; max-width: 700px; margin: 0 auto; padding: 0 22px 32px; }
+.bw-last { padding-bottom: 72px; }
+/* the card hugs its words: the date, time and venue are in the When / Where cards below */
+.bw-hero { padding-top: 80px; padding-bottom: 64px; display: grid; align-items: center; max-width: 760px; }
+
+/* bouquets in the hero's corners, behind the card */
+.bw-corner { position: absolute; z-index: 0; width: min(calc(56 * var(--ei-vw, 1vw)), 380px); max-width: none; pointer-events: none; filter: drop-shadow(0 10px 16px rgba(110, 90, 120, 0.2)); }
+.bw-corner.tl { left: calc(-6 * var(--ei-vw, 1vw)); top: 0; }
+.bw-corner.br { right: calc(-6 * var(--ei-vw, 1vw)); bottom: 0; transform: rotate(180deg); }
+@media (min-width: 800px) {
+  .bw-corner.tl { left: -150px; }
+  .bw-corner.br { right: -150px; }
+}
+/* wide screens: the bouquets sit beside the card, framing it rather than covering its edges */
+@media (min-width: 1100px) {
+  .bw-corner { width: 420px; }
+  .bw-corner.tl { left: -300px; top: 20px; }
+  .bw-corner.br { right: -300px; bottom: 20px; }
+}
+
+.bw-card {
+  position: relative;
+  z-index: 1;
+  display: flow-root;
+  padding: 0 9%;
+  text-align: center;
+  background: var(--ei-card);
+  border-radius: 30px;
+  box-shadow: 0 0 80px -30px rgba(250, 222, 230, 0.9), 0 44px 80px -56px rgba(110, 90, 120, 0.6), inset 0 0 0 1px rgba(196, 160, 120, 0.38);
+}
+.bw-card::before { inset: 10px; border-radius: 22px; }
+.bw-card .bw-crown { width: 128%; margin: -15% -14% -5%; }
+.bw-card-body { position: relative; padding: 0 0 52px; }
+
+.bw-greeting { display: inline-block; padding: 6px 16px; border-radius: 9999px; background: var(--ei-soft); color: var(--ei-accent-text); font-size: 14px; font-weight: 600; }
+.bw-blessing, .bw-hostline { margin: 10px auto 0; max-width: 28rem; font-family: var(--ei-heading-font); font-style: italic; font-size: 16px; color: var(--ei-muted); }
+.bw-names { margin-top: 14px; font-family: var(--ei-names-font); font-style: italic; font-weight: 500; line-height: 1.02; color: var(--bw-plum); overflow-wrap: anywhere; }
+.bw-names > span { display: block; }
+.bw-name { font-size: clamp(46px, calc(12.5 * var(--ei-vw, 1vw)), 76px); animation: bw-name 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.bw-names .bw-amp { font-size: clamp(32px, calc(8 * var(--ei-vw, 1vw)), 46px); animation: bw-name 1.2s ease both; }
+.bw-names:lang(si) .bw-name, .bw-names:lang(ta) .bw-name { font-style: normal; font-size: clamp(32px, calc(9 * var(--ei-vw, 1vw)), 50px); line-height: 1.3; }
+@keyframes bw-name { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.bw-message { margin: 18px auto 0; max-width: 26rem; font-family: var(--ei-heading-font); font-size: 18px; line-height: 1.6; color: var(--ei-muted); }
+.bw-weekday { margin-top: 22px; font-family: var(--ei-heading-font); font-size: 12px; font-weight: 600; letter-spacing: 0.26em; text-transform: uppercase; color: var(--ei-accent-text); }
+.bw-invite:not(:lang(en)) .bw-weekday { letter-spacing: normal; text-transform: none; font-size: 14px; }
+.bw-date { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 4px; font-family: var(--ei-heading-font); font-size: clamp(22px, calc(6 * var(--ei-vw, 1vw)), 30px); color: var(--bw-plum); }
+.bw-date-flower { width: 26px; flex-shrink: 0; transform: rotate(-12deg); }
+.bw-date-flower.is-flipped { transform: scaleX(-1) rotate(-12deg); }
+.bw-when, .bw-venue { margin-top: 8px; font-family: var(--ei-heading-font); font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ei-text); }
+.bw-venue { margin-top: 2px; color: var(--ei-muted); }
+.bw-when.is-local, .bw-venue.is-local { letter-spacing: normal; text-transform: none; font-size: 15px; }
+.bw-sub { margin-top: 4px; font-size: 15px; line-height: 1.6; color: var(--ei-muted); }
+
+.bw-details { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.bw-panel {
+  position: relative;
+  padding: 30px 24px 28px;
+  text-align: center;
+  background: rgba(255, 253, 249, 0.94);
+  border: 1px solid var(--ei-border);
+  border-radius: 22px;
+  box-shadow: 0 26px 46px -40px rgba(110, 90, 120, 0.65);
+}
+.bw-icon { display: block; margin: 0 auto 10px; color: var(--bw-rose); }
+.bw-panel-flower { display: block; width: 34px; margin: 0 auto 8px; }
+.bw-panel-title { margin-top: 8px; font-family: var(--ei-heading-font); font-size: 24px; color: var(--ei-text); }
+.bw-panel-title.big { font-size: clamp(28px, calc(6 * var(--ei-vw, 1vw)), 36px); }
+.bw-link { display: inline-block; margin-top: 12px; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ei-accent-text); border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+
+.bw-ceremonies { margin-top: 14px; }
+.bw-ceremonies > li { padding: 16px 0; border-top: 1px solid var(--ei-border); }
+.bw-ceremonies > li:first-child { border-top: 0; }
+.bw-cer-name { font-family: var(--ei-heading-font); font-size: 24px; color: var(--ei-text); }
+.bw-cer-when { margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--ei-accent-text); }
+
+/* the RSVP panel wears the big bouquet on top */
+.bw-rsvp { margin-top: clamp(90px, calc(22 * var(--ei-vw, 1vw)), 150px); padding-top: 0; }
+.bw-bouquet { display: block; width: min(86%, 400px); margin: calc(-1 * clamp(90px, calc(22 * var(--ei-vw, 1vw)), 150px)) auto 10px; filter: drop-shadow(0 12px 16px rgba(110, 90, 120, 0.22)); }
+
+/* photos: soft rounded frames; same size in every row; an odd last photo takes the row */
+.bw-photos { display: grid; gap: 12px; margin-top: 16px; grid-template-columns: repeat(2, 1fr); }
+.bw-photo { overflow: hidden; aspect-ratio: 3 / 4; border-radius: 22px; box-shadow: 0 0 0 1px rgba(196, 160, 120, 0.42), 0 18px 32px -24px rgba(110, 90, 120, 0.7); }
+.bw-photos.count-1 { grid-template-columns: 1fr; }
+.bw-photos.count-1 .bw-photo { max-width: 360px; width: 100%; margin: 0 auto; }
+.bw-photos.count-3 .bw-photo:last-child,
+.bw-photos.count-5 .bw-photo:last-child { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+@media (min-width: 640px) {
+  .bw-photos.count-3, .bw-photos.count-6 { grid-template-columns: repeat(3, 1fr); }
+  .bw-photos.count-3 .bw-photo:last-child { grid-column: auto; aspect-ratio: 3 / 4; }
+}
+.bw-photo img { width: 100%; height: 100%; object-fit: cover; }
+
+.bw-sign { font-family: var(--ei-names-font); font-style: italic; font-weight: 500; font-size: 34px; color: var(--bw-plum); }
+.bw-invite:not(:lang(en)) .bw-sign { font-style: normal; font-size: 26px; }
+.bw-sign-spray { display: block; width: min(70%, 280px); margin: 6px auto 0; filter: drop-shadow(0 8px 12px rgba(110, 90, 120, 0.2)); }
+
+/* ================================================================ thumbnails & reduced motion */
+.is-poster .bw-opening { position: absolute; inset: 0; }
+.is-poster .bw-scatter { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* a still opening: the finished wreath and names; no breathing or scatter */
+  .bw-opening *, .bw-opening *::before, .bw-opening *::after { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .bw-scatter { display: none; }
+  .bw-name, .bw-names .bw-amp, .bw-invite.is-entering { animation: none; }
+}

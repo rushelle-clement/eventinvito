@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 const MAX = 8
 // Quick-add suggestions. Church and Poruwa ceremonies come first for every wedding design;
 // the Royal Indian Wedding design also suggests Mehendi, Haldi and Sangeet.
-const COMMON = ['Church ceremony', 'Poruwa ceremony', 'Wedding ceremony', 'Reception', 'Homecoming', 'Engagement']
+const COMMON = ['Church ceremony', 'Poruwa ceremony', 'Nikah ceremony', 'Walima', 'Wedding ceremony', 'Reception', 'Homecoming', 'Engagement']
 const INDIAN = ['Mehendi', 'Haldi', 'Sangeet']
 // Corporate events: the parts of the evening or the day
 const CORPORATE = ['Registration', 'Welcome address', 'Keynote', 'Awards ceremony', 'Dinner', 'Networking', 'Cocktails']
@@ -14,7 +14,7 @@ const CORPORATE = ['Registration', 'Welcome address', 'Keynote', 'Awards ceremon
 const CHRISTMAS = ['Welcome drinks', 'Carols', 'Christmas dinner', 'Secret Santa', 'Games', 'Dancing']
 const suggestionsFor = (templateKey, corporate, christmas) =>
   christmas ? CHRISTMAS : corporate ? CORPORATE : templateKey === 'royal-red' ? [COMMON[0], COMMON[1], ...INDIAN, ...COMMON.slice(2)] : COMMON
-const EMPTY = { name: '', date: '', time: '', venue: '', note: '' }
+const EMPTY = { name: '', date: '', time: '', venue: '', mapUrl: '', note: '' }
 
 const inputClass = 'w-full rounded-lg border border-bone bg-white px-3 py-2 text-body-md outline-none focus:border-gold'
 
@@ -73,9 +73,13 @@ export default function CeremoniesEditor({ value = [], onChange, error, template
                   Time
                   <input type="time" value={c.time} onChange={(e) => set(i, 'time', e.target.value)} className={`mt-0.5 ${inputClass}`} />
                 </label>
-                <label className="block text-body-sm text-on-surface-variant sm:col-span-2">
-                  Venue (if different)
-                  <input value={c.venue} maxLength={120} onChange={(e) => set(i, 'venue', e.target.value)} className={`mt-0.5 ${inputClass}`} />
+                <label className="block text-body-sm text-on-surface-variant">
+                  Location (optional)
+                  <input value={c.venue} maxLength={120} onChange={(e) => set(i, 'venue', e.target.value)} placeholder="e.g. St. Mary’s Church, Negombo" className={`mt-0.5 ${inputClass}`} />
+                </label>
+                <label className="block text-body-sm text-on-surface-variant">
+                  Location link (optional)
+                  <input type="url" inputMode="url" value={c.mapUrl || ''} maxLength={500} onChange={(e) => set(i, 'mapUrl', e.target.value.trim())} placeholder="Paste a Google Maps link" className={`mt-0.5 ${inputClass}`} />
                 </label>
                 <label className="block text-body-sm text-on-surface-variant sm:col-span-2">
                   Note (optional)

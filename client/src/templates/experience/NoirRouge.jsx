@@ -12,7 +12,7 @@ import Reveal from './Reveal'
 import MusicButton from './MusicButton'
 import { ceremonyList, names, numericDate, runTimeline, timeRange, galleryClass } from './shared'
 import { formatDate } from '../strings'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 import './noirRouge.css'
 
@@ -116,7 +116,7 @@ export default function NoirRouge({ invitation, guestName, rsvp, music, t, lang,
                 </Reveal>
               )}
               <Reveal delay={150}>
-                {invitation.blessing && <p className="nr-blessing">{invitation.blessing}</p>}
+                {invitation.blessing && <p className="nr-blessing"><Blessing text={invitation.blessing} /></p>}
                 {/* the hosts' own line replaces "together with their families" */}{!hasParentsLines(invitation) && !invitation.hostLine && <p className={`nr-eyebrow ${local} mt-6`}>{t.together}</p>}
                 {invitation.hostLine && <p className="nr-hostline">{invitation.hostLine}</p>}
               </Reveal>
@@ -139,10 +139,6 @@ export default function NoirRouge({ invitation, guestName, rsvp, music, t, lang,
                 <Rule />
                 <p className="nr-message">{invitation.message || t.defaultInvite}</p>
                 <InviteLine invitation={invitation} guestName={guestName} />
-              </Reveal>
-              <Reveal delay={1200}>
-                <p className="nr-date">{date || '—'}</p>
-                {invitation.venueName && <p className={`nr-venue ${local}`}>{invitation.venueName}</p>}
               </Reveal>
             </div>
           </section>
@@ -207,6 +203,11 @@ export default function NoirRouge({ invitation, guestName, rsvp, music, t, lang,
                       <p className="nr-cer-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>
                       <p className="nr-cer-name">{c.name}</p>
                       {c.venue && <p className="nr-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="nr-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="nr-sub italic">{c.note}</p>}
                     </li>
                   ))}

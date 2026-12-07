@@ -17,7 +17,7 @@ import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } fr
 import { formatDate } from '../strings'
 import { DriftingPieces } from './floralParts'
 import './tropicalVows.css'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const DONE_AT = 1300
@@ -37,21 +37,6 @@ const SCATTER = [
   [140, 48, 4, 0.03],
   [180, 52, 3, 0.09],
 ]
-
-// "Saturday · 12 December 2026", with a small anthurium either side of the date
-function DateLine({ iso, lang }) {
-  if (!iso) return <p className="tv-date">—</p>
-  return (
-    <>
-      <p className="tv-weekday">{formatDate(iso, lang, { weekday: 'long' })}</p>
-      <p className="tv-date">
-        <img className="tv-date-flower" src={img('anthurium')} alt="" decoding="async" />
-        <span>{formatDate(iso, lang, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
-        <img className="tv-date-flower is-flipped" src={img('anthurium')} alt="" decoding="async" />
-      </p>
-    </>
-  )
-}
 
 // ---------- the design ----------
 
@@ -163,7 +148,7 @@ export default function TropicalVows({ invitation, guestName, rsvp, music, t, la
                 </Reveal>
                 {invitation.blessing && (
                   <Reveal variant="fade" delay={80}>
-                    <p className="tv-blessing">{invitation.blessing}</p>
+                    <p className="tv-blessing"><Blessing text={invitation.blessing} /></p>
                   </Reveal>
                 )}
                 <Reveal delay={150}>
@@ -187,14 +172,6 @@ export default function TropicalVows({ invitation, guestName, rsvp, music, t, la
                 <Reveal delay={900}>
                   <p className="tv-message">{invitation.message || t.defaultInvite}</p>
                   <InviteLine invitation={invitation} guestName={guestName} />
-                </Reveal>
-                <Reveal delay={1100}>
-                  <span className="sr-only">{date}</span>
-                  <div aria-hidden="true">
-                    <DateLine iso={invitation.eventDate} lang={lang} />
-                  </div>
-                  {time && <p className={`tv-when ${local}`}>{time}</p>}
-                  {invitation.venueName && <p className={`tv-venue ${local}`}>{invitation.venueName}</p>}
                 </Reveal>
               </div>
             </div>
@@ -253,6 +230,11 @@ export default function TropicalVows({ invitation, guestName, rsvp, music, t, la
                         </p>
                       )}
                       {c.venue && <p className="tv-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="tv-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="tv-sub italic">{c.note}</p>}
                     </li>
                   ))}

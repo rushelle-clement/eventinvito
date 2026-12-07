@@ -16,7 +16,7 @@ import MusicButton from './MusicButton'
 import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } from './shared'
 import { formatDate } from '../strings'
 import './whiteVeil.css'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const DONE_AT = 1300
@@ -165,7 +165,7 @@ export default function WhiteVeil({ invitation, guestName, rsvp, music, t, lang,
                 </Reveal>
                 {invitation.blessing && (
                   <Reveal variant="fade" delay={80}>
-                    <p className="wv-blessing">{invitation.blessing}</p>
+                    <p className="wv-blessing"><Blessing text={invitation.blessing} /></p>
                   </Reveal>
                 )}
                 <Reveal delay={150}>
@@ -189,11 +189,6 @@ export default function WhiteVeil({ invitation, guestName, rsvp, music, t, lang,
                   <GoldRule />
                   <p className="wv-message">{invitation.message || t.defaultInvite}</p>
                   <InviteLine invitation={invitation} guestName={guestName} />
-                </Reveal>
-                <Reveal delay={1100}>
-                  <p className="wv-date">{date || '—'}</p>
-                  {time && <p className={`wv-when ${local}`}>{time}</p>}
-                  {invitation.venueName && <p className={`wv-venue ${local}`}>{invitation.venueName}</p>}
                 </Reveal>
               </div>
             </div>
@@ -252,6 +247,11 @@ export default function WhiteVeil({ invitation, guestName, rsvp, music, t, lang,
                         </p>
                       )}
                       {c.venue && <p className="wv-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="wv-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="wv-sub italic">{c.note}</p>}
                     </li>
                   ))}

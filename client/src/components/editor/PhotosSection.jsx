@@ -5,9 +5,10 @@ import { ArrowLeft, ArrowRight, ImagePlus, Star, Trash2 } from 'lucide-react'
 import { api } from '../../lib/api'
 import { uploadToCloudinary } from '../../lib/cloudinaryUpload'
 import { shrinkPhoto } from '../../lib/shrinkPhoto'
+import SharePicture from './SharePicture'
 
 // The package sets the limit: 3 photos on Premium, 6 on Premium Plus and Signature
-export default function PhotosSection({ invitationId, photos, limits, onChange }) {
+export default function PhotosSection({ invitationId, photos, limits, onChange, sharePhoto, onShareChange, linkTitle, linkText }) {
   const MAX = limits?.photos ?? 3
   const more = MAX < 6 // Premium Plus allows more
   const inputRef = useRef(null)
@@ -160,6 +161,9 @@ export default function PhotosSection({ invitationId, photos, limits, onChange }
         <p className="mt-3 text-body-sm text-error" role="alert">
           {error}
         </p>
+      )}
+      {photos.length > 0 && onShareChange && (
+        <SharePicture invitationId={invitationId} photos={photos} sharePhoto={sharePhoto} onChange={onShareChange} title={linkTitle} text={linkText} />
       )}
     </div>
   )

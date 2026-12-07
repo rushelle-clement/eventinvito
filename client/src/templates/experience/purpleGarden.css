@@ -242,7 +242,8 @@
 
 .pg-section { position: relative; z-index: 1; max-width: 700px; margin: 0 auto; padding: 0 22px 32px; }
 .pg-last { padding-bottom: 72px; }
-.pg-hero { padding-top: 64px; padding-bottom: 56px; min-height: calc(calc(100 * var(--ei-vh, 1svh)) - var(--ei-top, 0px)); display: grid; align-items: center; }
+/* the card hugs its words: the date, time and venue are in the When / Where cards below */
+.pg-hero { padding-top: 64px; padding-bottom: 56px; display: grid; align-items: center; }
 
 .pg-card {
   position: relative;

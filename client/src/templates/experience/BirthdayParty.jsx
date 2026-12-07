@@ -10,6 +10,8 @@
 // (the last two are drawn in code: BirthdayDrawn.jsx)
 //  • tropical-paradise  a teal card framed by palm and monstera leaves swaying in a breeze, with
 //                       hibiscus; on the tap the leaves part and the flowers fly off
+//  • flower-wall      a wall of pastel flowers around a round name sign; on the tap the flowers
+//                     tumble away and petals fall (artwork shared with Blossom Wreath: /pastel-bloom)
 // Artwork: /public/<key>/ (AI illustrations, cut out). Confetti, bubbles and light are drawn here.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -25,11 +27,16 @@ import { Burst, DiscoBall, DrawnBackdrop, GlamArch } from './BirthdayDrawn'
 import './birthdayParty.css'
 import './birthdayDrawn.css'
 import './birthdayTropical.css'
+import './birthdayFlowerWall.css'
 
 // designs drawn in code, with no pictures (BirthdayDrawn.jsx)
 const DRAWN = ['midnight-glam', 'disco-fever']
 
-const img = (key, name) => `${import.meta.env.BASE_URL}${key}/${name}.webp`
+// The artwork's folder (most designs have their own; Flower Wall shares Blossom Wreath's flowers)
+const ART_DIR = { 'flower-wall': 'pastel-bloom' }
+const img = (key, name) => `${import.meta.env.BASE_URL}${ART_DIR[key] || key}/${name}.webp`
+// The background pictures' names, where a design's differ
+const BG = { 'flower-wall': ['bg-wide', 'bg-tall'] }
 
 // When the invitation appears after the tap (ms), and when the opening is gone
 const TIMING = {
@@ -41,8 +48,9 @@ const TIMING = {
   'midnight-glam': [2100, 2800],
   'disco-fever': [2200, 2900],
   'tropical-paradise': [2000, 2700],
+  'flower-wall': [1900, 2600],
 }
-const BUTTON = { 'balloon-bash': 'openBalloons', 'ocean-adventure': 'openTreasure', 'fairy-garden': 'openGate', 'midnight-gala': 'openGift', 'rose-wish': 'openWish', 'midnight-glam': 'openStars', 'disco-fever': 'openDisco', 'tropical-paradise': 'openTropical' }
+const BUTTON = { 'balloon-bash': 'openBalloons', 'ocean-adventure': 'openTreasure', 'fairy-garden': 'openGate', 'midnight-gala': 'openGift', 'rose-wish': 'openWish', 'midnight-glam': 'openStars', 'disco-fever': 'openDisco', 'tropical-paradise': 'openTropical', 'flower-wall': 'openFlowers' }
 
 // A seeded random list, so the confetti and bubbles are the same every time
 function seeded(seed, count, make) {
@@ -63,9 +71,10 @@ const PARTY_COLOURS = {
   'midnight-glam': ['#f6e2b0', '#d8bc82', '#b8924e', '#fff6dc', '#e9cf95'],
   'disco-fever': ['#ff3fa4', '#b26bff', '#5aa8ff', '#ff9be0', '#ffffff', '#7a2cff'],
   'tropical-paradise': ['#ff7a59', '#ffc93c', '#2bb5a4', '#ffffff', '#ff9e80'],
+  'flower-wall': ['#f2c4cf', '#f7c8aa', '#cebae6', '#b6d0ec', '#f6e2a0', '#ffffff'],
 }
 // designs whose name tag sits inside the scene (the arch, the card)
-const TAG_INSIDE = ['midnight-glam', 'tropical-paradise']
+const TAG_INSIDE = ['midnight-glam', 'tropical-paradise', 'flower-wall']
 
 // The three candles' tips on the cake picture (% of its width and height)
 const CANDLES = [38.5, 47, 55.9]
@@ -125,10 +134,11 @@ function Floaters({ kind, count = 16 }) {
 
 function Backdrop({ variant, className = '' }) {
   if (DRAWN.includes(variant)) return <DrawnBackdrop variant={variant} className={className} />
+  const [wide, tall] = BG[variant] || ['bg', 'bg-tall']
   return (
     <picture className={`bp-backdrop ${className}`} aria-hidden="true">
-      <source media="(min-aspect-ratio: 1/1)" srcSet={img(variant, 'bg')} />
-      <img src={img(variant, 'bg-tall')} alt="" decoding="async" />
+      <source media="(min-aspect-ratio: 1/1)" srcSet={img(variant, wide)} />
+      <img src={img(variant, tall)} alt="" decoding="async" />
     </picture>
   )
 }
@@ -142,8 +152,48 @@ const BUTTERFLIES = [
   { n: 6, x: 56, y: 74, r: -8, s: 0.75, fly: [30, 60] },
 ]
 
+// Flower Wall: the blooms around the name sign — [flower, left %, top %, size (% of the wall's
+// width), turn °]. Big blooms first (they sit behind), small ones and leaves tucked in after.
+const WALL_FLOWERS = ['peony', 'hydrangea', 'rose', 'ranunculus', 'anemone', 'daisy']
+const WALL = seeded(2024, 34, (r, i) => {
+  // round the sign on two rings, a little uneven, plus a few in the corners
+  const ring = i < 18 ? 0 : 1
+  const n = ring === 0 ? 18 : 16
+  const k = ring === 0 ? i : i - 18
+  const a = (k / n) * Math.PI * 2 + ring * 0.2 + (r() - 0.5) * 0.25
+  const rx = ring === 0 ? 37 : 47
+  const ry = ring === 0 ? 30 : 41
+  return {
+    flower: i % 7 === 6 ? 'leaf' : WALL_FLOWERS[(i * 5 + ring) % WALL_FLOWERS.length],
+    x: 50 + Math.cos(a) * rx + (r() - 0.5) * 4,
+    y: 50 + Math.sin(a) * ry + (r() - 0.5) * 4,
+    size: (ring === 0 ? 25 : 29) + r() * 9,
+    turn: Math.round(r() * 70 - 35),
+    // when it pops in, and how it tumbles away on the tap (outward and down)
+    delay: (0.2 + ((k / n) % 1) * 0.9 + ring * 0.25).toFixed(2),
+    fx: Math.round(Math.cos(a) * 40),
+    fall: (0.05 + r() * 0.35).toFixed(2),
+  }
+})
+
 // The object to tap, for each design
 function Scene({ variant, opened, tag, still }) {
+  if (variant === 'flower-wall') {
+    return (
+      <span className="fw-wall">
+        {WALL.map((f, i) => (
+          <span
+            key={i}
+            className={`fw-flower ${f.flower === 'leaf' ? 'is-leaf' : ''}`}
+            style={{ left: `${f.x}%`, top: `${f.y}%`, width: `${f.size}%`, '--turn': `${f.turn}deg`, '--dl': `${f.delay}s`, '--fx': `${f.fx}vmin`, '--fall': `${f.fall}s` }}
+          >
+            <img src={img(variant, f.flower === 'leaf' ? 'leaf' : `bloom-${f.flower}`)} alt="" decoding="async" />
+          </span>
+        ))}
+        <span className="fw-sign">{tag}</span>
+      </span>
+    )
+  }
   if (variant === 'midnight-glam') return <GlamArch>{tag}</GlamArch>
   if (variant === 'tropical-paradise') {
     return (
@@ -259,6 +309,16 @@ function HeroArt({ variant, still }) {
     )
   }
   if (variant === 'disco-fever') return <DiscoBall className="bp-hero-art bd-hero-ball" still={still} />
+  if (variant === 'flower-wall') {
+    return (
+      <>
+        <img className="bp-hero-art fw-corner tl" src={img(variant, 'corner')} alt="" aria-hidden="true" decoding="async" />
+        <img className="bp-hero-art fw-corner br" src={img(variant, 'corner')} alt="" aria-hidden="true" decoding="async" />
+        <img className="bp-hero-art fw-crown" src={img(variant, 'crown')} alt="" aria-hidden="true" decoding="async" />
+        <Floaters kind="pastel" count={14} />
+      </>
+    )
+  }
   if (variant === 'tropical-paradise') {
     return (
       <>
@@ -329,6 +389,7 @@ export default function BirthdayParty({ invitation, guestName, rsvp, music, t, l
           )}
           {(variant === 'midnight-gala' || variant === 'midnight-glam') && <Floaters kind="glitter" count={22} />}
           {variant === 'tropical-paradise' && <Floaters kind="sunny" count={16} />}
+          {variant === 'flower-wall' && <Floaters kind="pastel" count={14} />}
           {variant === 'rose-wish' && <Floaters kind="rosy" count={18} />}
 
           <div className="bp-stage" lang={lang}>
@@ -370,9 +431,6 @@ export default function BirthdayParty({ invitation, guestName, rsvp, music, t, l
               <Reveal delay={500}>
                 <p className="bp-message">{invitation.message || t.defaultInvite}</p>
                 <InviteLine invitation={invitation} guestName={guestName} />
-                <p className="bp-date">{date || '—'}</p>
-                {time && <p className="bp-time">{time}</p>}
-                {invitation.venueName && <p className={`bp-venue ${local}`}>{invitation.venueName}</p>}
               </Reveal>
             </div>
           </section>
@@ -437,6 +495,11 @@ export default function BirthdayParty({ invitation, guestName, rsvp, music, t, l
                       <p className="bp-cer-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>
                       <p className="bp-cer-name">{c.name}</p>
                       {c.venue && <p className="bp-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="bp-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="bp-sub italic">{c.note}</p>}
                     </li>
                   ))}

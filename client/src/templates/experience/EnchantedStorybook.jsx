@@ -16,7 +16,7 @@ import Reveal from './Reveal'
 import MusicButton from './MusicButton'
 import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } from './shared'
 import { formatDate } from '../strings'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 import './enchantedStorybook.css'
 
@@ -299,7 +299,7 @@ export default function EnchantedStorybook({ invitation, guestName, rsvp, music,
               <Corner at="tr" />
               {invitation.blessing && (
                 <Reveal variant="fade">
-                  <p className="es-blessing">{invitation.blessing}</p>
+                  <p className="es-blessing"><Blessing text={invitation.blessing} /></p>
                 </Reveal>
               )}
               <Reveal variant="scale">
@@ -330,11 +330,6 @@ export default function EnchantedStorybook({ invitation, guestName, rsvp, music,
                 <Flourish />
                 <p className="es-message">{invitation.message || t.defaultInvite}</p>
                 <InviteLine invitation={invitation} guestName={guestName} />
-              </Reveal>
-              <Reveal delay={1100}>
-                <p className="es-date">{date || '—'}</p>
-                {time && <p className={`es-when ${local}`}>{time}</p>}
-                {invitation.venueName && <p className={`es-venue ${local}`}>{invitation.venueName}</p>}
               </Reveal>
             </article>
           </section>
@@ -392,6 +387,11 @@ export default function EnchantedStorybook({ invitation, guestName, rsvp, music,
                         </p>
                       )}
                       {c.venue && <p className="es-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="es-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="es-sub italic">{c.note}</p>}
                     </li>
                   ))}

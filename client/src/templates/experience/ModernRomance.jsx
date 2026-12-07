@@ -12,7 +12,7 @@ import Reveal from './Reveal'
 import MusicButton from './MusicButton'
 import { ceremonyList, galleryClass, initials, names, numericDate, runTimeline, timeRange } from './shared'
 import { formatDate } from '../strings'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const REVEAL_AT = 1300
@@ -111,7 +111,7 @@ export default function ModernRomance({ invitation, guestName, rsvp, music, t, l
               </Reveal>
               {invitation.blessing && (
                 <Reveal variant="fade" delay={100}>
-                  <p className="mr-blessing">{invitation.blessing}</p>
+                  <p className="mr-blessing"><Blessing text={invitation.blessing} /></p>
                 </Reveal>
               )}
               <h1 ref={headingRef} tabIndex={-1} className="mr-names outline-none">
@@ -127,11 +127,6 @@ export default function ModernRomance({ invitation, guestName, rsvp, music, t, l
                   {two}
                 </span>
               </h1>
-              <Reveal delay={1000}>
-                <div className="mr-rule" aria-hidden="true" />
-                <p className="mr-hero-date">{latin ? numericDate(invitation.eventDate) : date}</p>
-                {invitation.venueName && <p className="mr-hero-venue">{invitation.venueName}</p>}
-              </Reveal>
             </div>
             {cover ? (
               <Reveal variant="scale" delay={200} className="mr-hero-photo">
@@ -212,6 +207,11 @@ export default function ModernRomance({ invitation, guestName, rsvp, music, t, l
                     <div>
                       <h3 className="mr-tl-name">{c.name}</h3>
                       <p className="mr-detail-text">{[c.dateText, c.timeText, c.venue].filter(Boolean).join(' · ')}</p>
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="mr-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="mr-detail-text italic">{c.note}</p>}
                     </div>
                   </Reveal>

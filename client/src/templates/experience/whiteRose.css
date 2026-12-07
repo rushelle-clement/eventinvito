@@ -139,7 +139,7 @@
   pointer-events: none;
   filter: drop-shadow(0 10px 14px rgba(120, 100, 70, 0.16));
 }
-.wr-corner-space { display: block; padding-top: 30%; }
+.wr-corner-space { display: block; padding-top: 44%; } /* room for the corner roses under the words */
 .wr-corner {
   position: absolute;
   left: -6%;
@@ -198,7 +198,8 @@
 
 .wr-section { max-width: 700px; margin: 0 auto; padding: 0 22px 32px; }
 .wr-last { padding-bottom: 72px; }
-.wr-hero { padding-top: 64px; padding-bottom: 48px; min-height: calc(calc(100 * var(--ei-vh, 1svh)) - var(--ei-top, 0px)); display: grid; align-items: center; }
+/* the card hugs its words: the date, time and venue are in the When / Where cards below */
+.wr-hero { padding-top: 64px; padding-bottom: 48px; display: grid; align-items: center; }
 
 .wr-card {
   position: relative;

@@ -28,7 +28,7 @@ Object.assign(process.env, {
     LOCK_AFTER_EVENT: "",
     CONTACT_EMAIL: "hello@eventinvito.test",
     CONTACT_PHONE: "0771234567",
-    CLOUDINARY_CLOUD_NAME: "",
+    CLOUDINARY_CLOUD_NAME: "e2ecloud", // photo links only (uploads stay off: no key or secret); tests answer them from fixtures/
     CLOUDINARY_API_KEY: "",
     CLOUDINARY_API_SECRET: "",
     BREVO_API_KEY: "",

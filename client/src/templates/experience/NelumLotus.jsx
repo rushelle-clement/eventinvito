@@ -19,7 +19,7 @@ import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } fr
 import { formatDate } from '../strings'
 import { LiyawelBorder, LiyawelDivider, LotusMark } from './kandyanArt'
 import './nelumLotus.css'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const DONE_AT = 1300
@@ -157,7 +157,7 @@ export default function NelumLotus({ invitation, guestName, rsvp, music, t, lang
                   </Reveal>
                   {invitation.blessing && (
                     <Reveal variant="fade" delay={80}>
-                      <p className="nl-blessing">{invitation.blessing}</p>
+                      <p className="nl-blessing"><Blessing text={invitation.blessing} /></p>
                     </Reveal>
                   )}
                   <Reveal delay={150}>
@@ -181,15 +181,6 @@ export default function NelumLotus({ invitation, guestName, rsvp, music, t, lang
                     <LiyawelDivider />
                     <p className="nl-message">{invitation.message || t.defaultInvite}</p>
                     <InviteLine invitation={invitation} guestName={guestName} />
-                  </Reveal>
-                  <Reveal delay={1100}>
-                    <p className="nl-date">
-                      <LotusMark />
-                      <span>{date || '—'}</span>
-                      <LotusMark />
-                    </p>
-                    {time && <p className={`nl-when ${local}`}>{time}</p>}
-                    {invitation.venueName && <p className={`nl-venue ${local}`}>{invitation.venueName}</p>}
                   </Reveal>
                 </div>
               </div>
@@ -250,6 +241,11 @@ export default function NelumLotus({ invitation, guestName, rsvp, music, t, lang
                         </p>
                       )}
                       {c.venue && <p className="nl-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="nl-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="nl-sub italic">{c.note}</p>}
                     </li>
                   ))}

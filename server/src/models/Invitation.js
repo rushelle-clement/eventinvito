@@ -12,6 +12,12 @@ function photoJSON(p) {
     };
 }
 
+// The owner's choice of link-preview photo: { id, x, y }, or null for "the first photo, cropped automatically"
+function sharePhotoJSON(invitation) {
+    const cover = invitation.shareCover();
+    return cover?.focus ? { id: cover.photo._id.toString(), ...cover.focus } : null;
+}
+
 const INVITATION_STATUSES = ["draft", "published", "unpublished", "archived"];
 const MAX_PHOTOS = 12; // the most any package allows (utils/packages.js sets each package's limit)
 const MAX_CEREMONIES = 8;
@@ -23,6 +29,7 @@ const ceremonySchema = new mongoose.Schema(
         date: { type: String, match: /^$|^\d{4}-\d{2}-\d{2}$/, default: "" },
         time: { type: String, match: /^$|^\d{2}:\d{2}$/, default: "" },
         venue: { type: String, trim: true, maxlength: 120, default: "" },
+        mapUrl: { type: String, trim: true, maxlength: 500, default: "" }, // optional link to the place on a map
         note: { type: String, trim: true, maxlength: 200, default: "" },
     },
     { _id: false }
@@ -119,7 +126,7 @@ const invitationSchema = new mongoose.Schema(
 
         // Optional line printed at the very top, e.g. a blessing or invocation in any script.
         // Left to the couple so no tradition is assumed.
-        blessing: { type: String, trim: true, maxlength: 140, default: "" },
+        blessing: { type: String, trim: true, maxlength: 200, default: "" },
 
         // Optional programme of ceremonies (e.g. Mehendi, Sangeet, Wedding, Reception).
         // Names and details are entirely the couple's own.
@@ -141,6 +148,20 @@ const invitationSchema = new mongoose.Schema(
         // Optional text sent with each guest's link on WhatsApp / copy (FR-033).
         // {name} is replaced with the guest's name.
         shareMessage: { type: String, trim: true, maxlength: 500, default: "" },
+
+        // The photo sent with the link (WhatsApp, Facebook…) and which part of it shows in the wide
+        // preview: x/y are 0–100 (0 = left/top edge, 100 = right/bottom). null: the first photo, cropped automatically.
+        sharePhoto: {
+            type: new mongoose.Schema(
+                {
+                    photoId: { type: mongoose.Schema.Types.ObjectId, required: true },
+                    x: { type: Number, min: 0, max: 100, default: 50 },
+                    y: { type: Number, min: 0, max: 100, default: 50 },
+                },
+                { _id: false }
+            ),
+            default: null,
+        },
 
         photos: {
             type: [photoSchema],
@@ -316,7 +337,7 @@ invitationSchema.methods.toOwnerJSON = function (owner) {
         partnerTwoParents: this.partnerTwoParents,
         inviteLine: this.inviteLine,
         blessing: this.blessing,
-        ceremonies: (this.ceremonies || []).map((c) => ({ name: c.name, date: c.date, time: c.time, venue: c.venue, note: c.note })),
+        ceremonies: (this.ceremonies || []).map((c) => ({ name: c.name, date: c.date, time: c.time, venue: c.venue, mapUrl: c.mapUrl || "", note: c.note })),
         agenda: agendaJSON(this.agenda),
         agendaVisible: Boolean(this.agendaVisible),
         message: this.message,
@@ -335,6 +356,7 @@ invitationSchema.methods.toOwnerJSON = function (owner) {
             ? { title: this.customMusic.title, duration: this.customMusic.duration, url: audioUrl(this.customMusic) }
             : null,
         photos: (this.photos || []).map(photoJSON),
+        sharePhoto: sharePhotoJSON(this),
         missingForPublish: this.missingForPublish(),
         paid: this.isPaid(), // publishing it again uses no credit
         plan: this.plan || null, // the package bought for it (null: Simple Card)
@@ -447,7 +469,7 @@ invitationSchema.methods.toGuestJSON = function ({ showAgenda = false } = {}) {
         partnerTwoParents: this.partnerTwoParents,
         inviteLine: this.inviteLine,
         blessing: this.blessing,
-        ceremonies: (this.ceremonies || []).map((c) => ({ name: c.name, date: c.date, time: c.time, venue: c.venue, note: c.note })),
+        ceremonies: (this.ceremonies || []).map((c) => ({ name: c.name, date: c.date, time: c.time, venue: c.venue, mapUrl: c.mapUrl || "", note: c.note })),
         message: this.message,
         eventDate: this.eventDate,
         eventTime: this.eventTime,
@@ -464,6 +486,16 @@ invitationSchema.methods.toGuestJSON = function ({ showAgenda = false } = {}) {
         photos: this.showsPhotos() ? (this.photos || []).map(photoJSON) : [],
         agenda: showAgenda ? agendaJSON(this.agenda) : [],
     };
+};
+
+// The photo for the link preview: the one the owner chose (with where to crop it), or else the first
+// photo (cropped automatically). null when the invitation shows no photos.
+invitationSchema.methods.shareCover = function () {
+    const photos = this.photos || [];
+    if (!photos.length) return null;
+    const chosen = this.sharePhoto?.photoId ? photos.find((p) => p._id.equals(this.sharePhoto.photoId)) : null;
+    if (chosen) return { photo: chosen, focus: { x: this.sharePhoto.x ?? 50, y: this.sharePhoto.y ?? 50 } };
+    return { photo: photos[0], focus: null };
 };
 
 module.exports = mongoose.model("Invitation", invitationSchema);

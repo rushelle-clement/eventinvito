@@ -11,7 +11,7 @@ import Reveal from './Reveal'
 import MusicButton from './MusicButton'
 import { ceremonyList, names, numericDate, runTimeline, timeRange, galleryClass } from './shared'
 import { formatDate } from '../strings'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const REVEAL_AT = 1150
@@ -135,7 +135,7 @@ export default function CrimsonLove({ invitation, guestName, rsvp, music, t, lan
               </Reveal>
               <Reveal delay={200}>
                 {/* the hosts' own line replaces "together with their families" */}{!hasParentsLines(invitation) && !invitation.hostLine && <p className={`${eyebrow} mt-8`}>{t.together}</p>}
-                {invitation.blessing && <p className="cl-blessing">{invitation.blessing}</p>}
+                {invitation.blessing && <p className="cl-blessing"><Blessing text={invitation.blessing} /></p>}
                 {invitation.hostLine && <p className="cl-hostline">{invitation.hostLine}</p>}
               </Reveal>
               <h1 ref={headingRef} tabIndex={-1} className="cl-names outline-none">
@@ -159,10 +159,6 @@ export default function CrimsonLove({ invitation, guestName, rsvp, music, t, lan
                 </div>
                 <p className="cl-message">{invitation.message || t.defaultInvite}</p>
                 <InviteLine invitation={invitation} guestName={guestName} />
-              </Reveal>
-              <Reveal delay={1600}>
-                <p className="cl-date">{date || '—'}</p>
-                {invitation.venueName && <p className="cl-venue-line">{invitation.venueName}</p>}
               </Reveal>
             </div>
           </section>
@@ -229,6 +225,11 @@ export default function CrimsonLove({ invitation, guestName, rsvp, music, t, lan
                     <p className="cl-tl-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>
                     <h3 className="cl-tl-name">{c.name}</h3>
                     {c.venue && <p className="cl-card-text">{c.venue}</p>}
+                    {c.mapUrl && (
+                      <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="cl-link ei-cer-map">
+                        {t.viewMap}
+                      </a>
+                    )}
                     {c.note && <p className="cl-card-text italic">{c.note}</p>}
                   </Reveal>
                 ))}

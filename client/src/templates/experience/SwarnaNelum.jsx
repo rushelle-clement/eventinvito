@@ -18,7 +18,7 @@ import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } fr
 import { formatDate } from '../strings'
 import { CarvedBand, Corner, Lotus, LotusDivider, Moonstone } from './swarnaArt'
 import './swarnaNelum.css'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const DONE_AT = 1300
@@ -121,7 +121,7 @@ export default function SwarnaNelum({ invitation, guestName, rsvp, music, t, lan
                 </Reveal>
                 {invitation.blessing && (
                   <Reveal variant="fade" delay={80}>
-                    <p className="sn-blessing">{invitation.blessing}</p>
+                    <p className="sn-blessing"><Blessing text={invitation.blessing} /></p>
                   </Reveal>
                 )}
                 <Reveal delay={150}>
@@ -145,11 +145,6 @@ export default function SwarnaNelum({ invitation, guestName, rsvp, music, t, lan
                   <LotusDivider />
                   <p className="sn-message">{invitation.message || t.defaultInvite}</p>
                   <InviteLine invitation={invitation} guestName={guestName} />
-                </Reveal>
-                <Reveal delay={1100}>
-                  <p className="sn-date">{date || '—'}</p>
-                  {time && <p className={`sn-when ${local}`}>{time}</p>}
-                  {invitation.venueName && <p className={`sn-venue ${local}`}>{invitation.venueName}</p>}
                 </Reveal>
               </div>
               <CarvedBand className="sn-card-band bottom" />
@@ -209,6 +204,11 @@ export default function SwarnaNelum({ invitation, guestName, rsvp, music, t, lan
                         </p>
                       )}
                       {c.venue && <p className="sn-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="sn-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="sn-sub italic">{c.note}</p>}
                     </li>
                   ))}

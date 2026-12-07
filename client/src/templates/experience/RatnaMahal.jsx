@@ -16,7 +16,7 @@ import Reveal from './Reveal'
 import MusicButton from './MusicButton'
 import { ceremonyList, galleryClass, names, runTimeline, timeRange } from './shared'
 import { formatDate } from '../strings'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 import './ratnaMahal.css'
 
@@ -87,41 +87,6 @@ function ShubhVivah({ className = '' }) {
       शुभ विवाह
       <span className="rm-flourish is-right" aria-hidden="true" />
     </p>
-  )
-}
-
-// The date in three parts: day | month & year | time (English); other languages show their own written date
-function DateTriptych({ iso, lang, time }) {
-  if (!iso) return null
-  if (lang !== 'en') {
-    return (
-      <div className="rm-date is-local">
-        <p className="rm-date-full">{formatDate(iso, lang)}</p>
-        {time && <p className="rm-date-time">{time}</p>}
-      </div>
-    )
-  }
-  return (
-    <div className="rm-date">
-      <div className="rm-date-col">
-        <span className="rm-date-label">{formatDate(iso, 'en', { weekday: 'long' })}</span>
-        <span className="rm-date-big">{formatDate(iso, 'en', { day: 'numeric' })}</span>
-      </div>
-      <span className="rm-date-sep" aria-hidden="true" />
-      <div className="rm-date-col">
-        <span className="rm-date-month">{formatDate(iso, 'en', { month: 'long' })}</span>
-        <span className="rm-date-label">{formatDate(iso, 'en', { year: 'numeric' })}</span>
-      </div>
-      {time && (
-        <>
-          <span className="rm-date-sep" aria-hidden="true" />
-          <div className="rm-date-col">
-            <span className="rm-date-label">Time</span>
-            <span className="rm-date-time-big">{time.split(/\s*[–-]\s*/)[0]}</span>
-          </div>
-        </>
-      )}
-    </div>
   )
 }
 
@@ -254,7 +219,7 @@ export default function RatnaMahal({ invitation, guestName, rsvp, music, t, lang
 
               <div className="rm-card-text">
                 <Reveal variant="fade" className="rm-top-lines">
-                  {invitation.blessing && <p className="rm-blessing">{invitation.blessing}</p>}
+                  {invitation.blessing && <p className="rm-blessing"><Blessing text={invitation.blessing} /></p>}
                   {!guestNamedInLine(invitation) && <p className={`rm-greeting ${local}`}>{guestName ? t.dear(guestName) : t.dearGuest}</p>}
                   {/* the hosts' own line replaces "together with their families" */}{!hasParentsLines(invitation) && !invitation.hostLine && <p className={`rm-together ${local}`}>{t.together}</p>}
                   {invitation.hostLine && <p className="rm-hostline">{invitation.hostLine}</p>}
@@ -283,11 +248,6 @@ export default function RatnaMahal({ invitation, guestName, rsvp, music, t, lang
                 <Reveal delay={700}>
                   <p className="rm-message">{invitation.message || t.defaultInvite}</p>
                   <InviteLine invitation={invitation} guestName={guestName} />
-                  <Divider gem="pearl-2" />
-                  <DateTriptych iso={invitation.eventDate} lang={lang} time={time} />
-                  <Divider gem="gem-pink-1" />
-                  {invitation.venueName && <p className={`rm-venue ${local}`}>{invitation.venueName}</p>}
-                  {invitation.address && <p className="rm-address">{invitation.address}</p>}
                 </Reveal>
               </div>
             </div>
@@ -359,6 +319,11 @@ export default function RatnaMahal({ invitation, guestName, rsvp, music, t, lang
                       <p className="rm-cer-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>
                       <p className="rm-cer-name">{c.name}</p>
                       {c.venue && <p className="rm-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="rm-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="rm-sub italic">{c.note}</p>}
                     </Reveal>
                   ))}

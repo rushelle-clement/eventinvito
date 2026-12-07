@@ -14,7 +14,7 @@ import Reveal from './Reveal'
 import MusicButton from './MusicButton'
 import { ceremonyList, galleryClass, names, runTimeline, timeRange } from './shared'
 import { formatDate } from '../strings'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 import './graceChapel.css'
 
@@ -48,19 +48,6 @@ function Dove({ n, className = '' }) {
         <img className="is-down" src={img(`dove-down-${n}`)} alt="" decoding="async" style={d.down} />
       </span>
     </span>
-  )
-}
-
-// "SATURDAY | 12 | DECEMBER 2026" (English); other languages show their own written date
-function DateLine({ iso, lang }) {
-  if (!iso) return null
-  if (lang !== 'en') return <p className="gc-date is-local">{formatDate(iso, lang)}</p>
-  return (
-    <p className="gc-date">
-      <span>{formatDate(iso, 'en', { weekday: 'long' })}</span>
-      <span className="gc-date-day">{formatDate(iso, 'en', { day: 'numeric' })}</span>
-      <span>{formatDate(iso, 'en', { month: 'long', year: 'numeric' })}</span>
-    </p>
   )
 }
 
@@ -181,7 +168,7 @@ export default function GraceChapel({ invitation, guestName, rsvp, music, t, lan
             </div>
 
             <Reveal variant="fade" className="gc-top">
-              {invitation.blessing && <p className="gc-blessing">{invitation.blessing}</p>}
+              {invitation.blessing && <p className="gc-blessing"><Blessing text={invitation.blessing} /></p>}
               {!guestNamedInLine(invitation) && <p className={`gc-greeting ${local}`}>{guestName ? t.dear(guestName) : t.dearGuest}</p>}
             </Reveal>
 
@@ -212,11 +199,6 @@ export default function GraceChapel({ invitation, guestName, rsvp, music, t, lan
                 <span className="gc-rule" aria-hidden="true" />
                 <p className="gc-message">{invitation.message || t.defaultInvite}</p>
                 <InviteLine invitation={invitation} guestName={guestName} />
-              </Reveal>
-              <Reveal delay={300}>
-                <DateLine iso={invitation.eventDate} lang={lang} />
-                {time && <p className="gc-time">{time}</p>}
-                {invitation.venueName && <p className={`gc-venue ${local}`}>{invitation.venueName}</p>}
               </Reveal>
               {cover && gallery.length === 0 && (
                 <Reveal variant="scale" className="gc-cover">
@@ -284,6 +266,11 @@ export default function GraceChapel({ invitation, guestName, rsvp, music, t, lan
                       <p className="gc-cer-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>
                       <p className="gc-cer-name">{c.name}</p>
                       {c.venue && <p className="gc-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="gc-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="gc-sub italic">{c.note}</p>}
                     </Reveal>
                   ))}

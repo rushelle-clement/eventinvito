@@ -124,6 +124,15 @@ describe("Invitation photos", () => {
         const bad = await api().put(`/api/invitations/${id}/photos/order`).set(auth(owner.token)).send({ ids: reversed.slice(1) });
         assert.equal(bad.status, 400);
 
+        // the photo for the link: only this invitation's own photos, and only its owner
+        const share = (body, token = owner.token) => api().put(`/api/invitations/${id}/photos/share`).set(auth(token)).send(body);
+        assert.deepEqual((await share({ id: reversed[2], x: 30, y: 75 })).body.sharePhoto, { id: reversed[2], x: 30, y: 75 });
+        assert.deepEqual((await share({ id: reversed[2], x: 400, y: -5 })).body.sharePhoto, { id: reversed[2], x: 100, y: 0 }, "kept inside the photo");
+        assert.equal((await share({ id: "64b000000000000000000000" })).status, 404);
+        assert.equal((await share({ id: reversed[2], x: "left" })).status, 400);
+        assert.equal((await share({ id: reversed[2] }, other.token)).status, 404);
+        assert.equal((await share({ id: null })).body.sharePhoto, null);
+
         const del = await api().delete(`/api/invitations/${id}/photos/${reversed[0]}`).set(auth(owner.token));
         assert.equal(del.body.photos.length, 5);
         assert.ok(fakeCloud.deleted.includes(`${folder}/p5`));

@@ -13,7 +13,7 @@ import Reveal from './Reveal'
 import MusicButton from './MusicButton'
 import { ceremonyList, galleryClass, names, runTimeline, timeRange } from './shared'
 import { formatDate } from '../strings'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 import './whiteLily.css'
 
@@ -39,19 +39,6 @@ const PETALS = [
   { n: 4, x: 42, y: 18, r: -110, d: 0.1 },
   { n: 5, x: 6, y: -46, r: 200, d: 0.2 },
 ]
-
-// "12 · DECEMBER · 2026" (English); other languages show their own written date
-function DateLine({ iso, lang }) {
-  if (!iso) return null
-  if (lang !== 'en') return <p className="wl-date is-local">{formatDate(iso, lang)}</p>
-  return (
-    <p className="wl-date">
-      <span>{formatDate(iso, 'en', { weekday: 'long' })}</span>
-      <span className="wl-date-day">{formatDate(iso, 'en', { day: 'numeric' })}</span>
-      <span>{formatDate(iso, 'en', { month: 'long', year: 'numeric' })}</span>
-    </p>
-  )
-}
 
 function Heading({ id, children, local }) {
   return (
@@ -150,7 +137,7 @@ export default function WhiteLily({ invitation, guestName, rsvp, music, t, lang,
             <img className="wl-corner is-right" src={img('corner')} alt="" aria-hidden="true" decoding="async" />
             <div className="wl-hero-inner">
               <Reveal variant="fade">
-                {invitation.blessing && <p className="wl-blessing">{invitation.blessing}</p>}
+                {invitation.blessing && <p className="wl-blessing"><Blessing text={invitation.blessing} /></p>}
                 {!guestNamedInLine(invitation) && <p className={`wl-greeting ${local}`}>{guestName ? t.dear(guestName) : t.dearGuest}</p>}
                 {/* the hosts' own line replaces "together with their families" */}{!hasParentsLines(invitation) && !invitation.hostLine && <p className={`wl-eyebrow ${local}`}>{t.together}</p>}
                 {invitation.hostLine && <p className="wl-hostline">{invitation.hostLine}</p>}
@@ -174,11 +161,6 @@ export default function WhiteLily({ invitation, guestName, rsvp, music, t, lang,
                 <span className="wl-rule" aria-hidden="true" />
                 <p className="wl-message">{invitation.message || t.defaultInvite}</p>
                 <InviteLine invitation={invitation} guestName={guestName} />
-              </Reveal>
-              <Reveal delay={850}>
-                <DateLine iso={invitation.eventDate} lang={lang} />
-                {time && <p className="wl-time">{time}</p>}
-                {invitation.venueName && <p className={`wl-venue ${local}`}>{invitation.venueName}</p>}
               </Reveal>
 
               {cover && gallery.length === 0 && (
@@ -245,6 +227,11 @@ export default function WhiteLily({ invitation, guestName, rsvp, music, t, lang,
                       <p className="wl-cer-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>
                       <p className="wl-cer-name">{c.name}</p>
                       {c.venue && <p className="wl-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="wl-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="wl-sub italic">{c.note}</p>}
                     </Reveal>
                   ))}

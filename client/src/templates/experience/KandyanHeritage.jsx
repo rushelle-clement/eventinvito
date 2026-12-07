@@ -19,7 +19,7 @@ import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } fr
 import { formatDate } from '../strings'
 import { LiyawelDivider, LotusMark, PalaPethi, ThoranaFrame } from './kandyanArt'
 import './kandyanHeritage.css'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const DONE_AT = 1300
@@ -166,7 +166,7 @@ export default function KandyanHeritage({ invitation, guestName, rsvp, music, t,
                   </Reveal>
                   {invitation.blessing && (
                     <Reveal variant="fade" delay={80}>
-                      <p className="kh-blessing">{invitation.blessing}</p>
+                      <p className="kh-blessing"><Blessing text={invitation.blessing} /></p>
                     </Reveal>
                   )}
                   <Reveal delay={150}>
@@ -190,15 +190,6 @@ export default function KandyanHeritage({ invitation, guestName, rsvp, music, t,
                     <LiyawelDivider />
                     <p className="kh-message">{invitation.message || t.defaultInvite}</p>
                     <InviteLine invitation={invitation} guestName={guestName} />
-                  </Reveal>
-                  <Reveal delay={1100}>
-                    <div className="kh-date">
-                      <PalaPethi />
-                      <p>{date || '—'}</p>
-                      <PalaPethi />
-                    </div>
-                    {time && <p className={`kh-when ${local}`}>{time}</p>}
-                    {invitation.venueName && <p className={`kh-venue ${local}`}>{invitation.venueName}</p>}
                   </Reveal>
                 </div>
               </div>
@@ -261,6 +252,11 @@ export default function KandyanHeritage({ invitation, guestName, rsvp, music, t,
                         </p>
                       )}
                       {c.venue && <p className="kh-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="kh-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="kh-sub italic">{c.note}</p>}
                     </li>
                   ))}

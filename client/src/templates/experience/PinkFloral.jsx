@@ -17,7 +17,7 @@ import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } fr
 import { formatDate } from '../strings'
 import { DriftingPieces, Flyer, Resting } from './floralParts'
 import './pinkFloral.css'
-import { Parents, InviteLine } from './Wording'
+import { Blessing, Parents, InviteLine } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const DONE_AT = 1300
@@ -38,18 +38,6 @@ const FLIGHT = [
 
 function Corner({ className = '' }) {
   return <img className={`pf-corner ${className}`} src={img('corner')} alt="" aria-hidden="true" decoding="async" />
-}
-
-// "Saturday | 12 | December 2026", with each part in the guest's language
-function DateBlock({ iso, lang }) {
-  if (!iso) return <p className="pf-date-plain">—</p>
-  return (
-    <p className="pf-date">
-      <span className="pf-date-side">{formatDate(iso, lang, { weekday: 'long' })}</span>
-      <span className="pf-date-day">{formatDate(iso, lang, { day: 'numeric' })}</span>
-      <span className="pf-date-side">{formatDate(iso, lang, { month: 'long', year: 'numeric' })}</span>
-    </p>
-  )
 }
 
 // ---------- the design ----------
@@ -150,7 +138,7 @@ export default function PinkFloral({ invitation, guestName, rsvp, music, t, lang
                 </Reveal>
                 {invitation.blessing && (
                   <Reveal variant="fade" delay={80}>
-                    <p className="pf-blessing">{invitation.blessing}</p>
+                    <p className="pf-blessing"><Blessing text={invitation.blessing} /></p>
                   </Reveal>
                 )}
                 <Reveal delay={150}>
@@ -174,14 +162,6 @@ export default function PinkFloral({ invitation, guestName, rsvp, music, t, lang
                   <img className="pf-divider" src={img('garland')} alt="" aria-hidden="true" decoding="async" />
                   <p className="pf-message">{invitation.message || t.defaultInvite}</p>
                   <InviteLine invitation={invitation} guestName={guestName} />
-                </Reveal>
-                <Reveal delay={1100}>
-                  <span className="sr-only">{date}</span>
-                  <div aria-hidden="true">
-                    <DateBlock iso={invitation.eventDate} lang={lang} />
-                  </div>
-                  {time && <p className={`pf-when ${local}`}>{time}</p>}
-                  {invitation.venueName && <p className={`pf-venue ${local}`}>{invitation.venueName}</p>}
                 </Reveal>
               </div>
             </div>
@@ -244,6 +224,11 @@ export default function PinkFloral({ invitation, guestName, rsvp, music, t, lang
                         </p>
                       )}
                       {c.venue && <p className="pf-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="pf-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="pf-sub italic">{c.note}</p>}
                     </li>
                   ))}

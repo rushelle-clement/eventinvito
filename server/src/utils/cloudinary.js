@@ -113,11 +113,26 @@ function imageUrl(photo, width = 1600) {
 }
 
 // A photo cropped to the 1200 × 630 link-preview size (WhatsApp, Facebook…), as a JPEG under ~200 KB.
-// g_auto keeps the faces in the crop.
-function shareImageUrl(photo) {
+// With focus { x, y } (0–100) the photo is scaled to cover the frame and cropped at that point, the
+// same way the editor's preview shows it (CSS object-fit: cover; object-position: x% y%).
+// Without it (or without the photo's size), g_auto keeps the faces in the crop.
+const SHARE_W = 1200;
+const SHARE_H = 630;
+function shareImageUrl(photo, focus = null) {
     const cloud = process.env.CLOUDINARY_CLOUD_NAME;
     if (!cloud || !photo?.publicId) return null;
-    return `https://res.cloudinary.com/${cloud}/image/upload/c_fill,g_auto,w_1200,h_630,f_jpg,q_auto:good/v${photo.version}/${photo.publicId}`;
+    const base = `https://res.cloudinary.com/${cloud}/image/upload`;
+    const tail = `f_jpg,q_auto:good/v${photo.version}/${photo.publicId}`;
+    if (focus && photo.width > 0 && photo.height > 0) {
+        const scale = Math.max(SHARE_W / photo.width, SHARE_H / photo.height);
+        const w = Math.max(SHARE_W, Math.round(photo.width * scale));
+        const h = Math.max(SHARE_H, Math.round(photo.height * scale));
+        const clamp = (v) => Math.min(100, Math.max(0, Number(v) || 0)) / 100;
+        const x = Math.round((w - SHARE_W) * clamp(focus.x));
+        const y = Math.round((h - SHARE_H) * clamp(focus.y));
+        return `${base}/c_scale,w_${w},h_${h}/c_crop,w_${SHARE_W},h_${SHARE_H},x_${x},y_${y}/${tail}`;
+    }
+    return `${base}/c_fill,g_auto,w_${SHARE_W},h_${SHARE_H},${tail}`; // unchanged, so links already shared keep their cached preview
 }
 
 // Music is delivered as MP3 at 128 kbps, whatever format was uploaded, so every phone can play it

@@ -194,7 +194,8 @@
 
 .tv-section { position: relative; z-index: 1; max-width: 700px; margin: 0 auto; padding: 0 22px 32px; }
 .tv-last { padding-bottom: 72px; }
-.tv-hero { padding-top: 80px; padding-bottom: 64px; min-height: calc(calc(100 * var(--ei-vh, 1svh)) - var(--ei-top, 0px)); display: grid; align-items: center; max-width: 760px; }
+/* the card hugs its words: the date, time and venue are in the When / Where cards below */
+.tv-hero { padding-top: 80px; padding-bottom: 64px; display: grid; align-items: center; max-width: 760px; }
 
 /* bouquets in the hero's corners, behind the card */
 .tv-corner { position: absolute; z-index: 0; width: min(calc(56 * var(--ei-vw, 1vw)), 380px); max-width: none; pointer-events: none; filter: drop-shadow(0 10px 16px rgba(20, 50, 25, 0.2)); }

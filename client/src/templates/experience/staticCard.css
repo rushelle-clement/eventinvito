@@ -188,5 +188,46 @@
 .sc-rathu-liyawela .sc-greeting { font-family: var(--sc-body); font-style: normal; font-size: 14px; display: inline-block; padding: 6px 16px; border: 1px solid rgba(214, 166, 74, 0.7); color: var(--sc-ink); }
 .sc-rathu-liyawela .sc-sign { font-weight: 600; font-size: 26px; color: var(--sc-accent); }
 
+/* ---------------------------------------------------------------- Noor (a Nikah card) */
+/* Ivory, deep emerald and gold, with Islamic geometric stars drawn in code (StaticCard.jsx):
+   a medallion with a crescent at the top, star corners, and a band of stars top and bottom. */
+.sc-noor {
+  --sc-page: #ecefe9;
+  --sc-card: #fffdf6;
+  --sc-ink: #12392f;
+  --sc-muted: #4f6158;
+  --sc-line: #b8964a;
+  --sc-accent: #1d5c4d;
+  --sc-names: 'Cormorant Garamond', 'Noto Serif Sinhala', 'Noto Serif Tamil', serif;
+}
+.sc-noor .sc-card {
+  padding-top: clamp(170px, calc(44 * var(--ei-vw, 1vw)), 210px);
+  padding-bottom: clamp(70px, calc(18 * var(--ei-vw, 1vw)), 96px);
+  background: radial-gradient(ellipse 80% 40% at 50% 0%, rgba(29, 92, 77, 0.07), transparent 70%), var(--sc-card);
+}
+.sc-noor .sc-frame { inset: 16px; }
+.noor-line { fill: none; stroke: var(--sc-line); stroke-width: 1.3; }
+.noor-line.thin { stroke-width: 0.7; opacity: 0.75; }
+.noor-fill { fill: var(--sc-line); }
+.noor-fill.soft { fill: var(--sc-accent); opacity: 0.85; }
+.noor-medallion { position: absolute; top: clamp(40px, calc(10 * var(--ei-vw, 1vw)), 52px); left: 50%; width: clamp(96px, 26%, 124px); transform: translateX(-50%); pointer-events: none; }
+.noor-corner { position: absolute; z-index: 0; width: clamp(70px, 18%, 104px); pointer-events: none; }
+.noor-corner.tl { left: 22px; top: 22px; }
+.noor-corner.tr { right: 22px; top: 22px; transform: scaleX(-1); }
+.noor-corner.bl { left: 22px; bottom: 22px; transform: scaleY(-1); }
+.noor-corner.br { right: 22px; bottom: 22px; transform: scale(-1, -1); }
+.noor-band { position: absolute; left: 50%; width: 38%; height: 16px; transform: translateX(-50%); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16' viewBox='0 0 28 16'%3E%3Cpath d='M0 1.5H28M0 14.5H28' stroke='%23b8964a' stroke-width='0.8'/%3E%3Cpolygon points='14.0,3.4 15.3,4.8 17.3,4.7 17.2,6.7 18.6,8.0 17.2,9.3 17.3,11.3 15.3,11.2 14.0,12.6 12.7,11.2 10.7,11.3 10.8,9.3 9.4,8.0 10.8,6.7 10.7,4.7 12.7,4.8' fill='%23b8964a'/%3E%3Ccircle cx='0' cy='8' r='1.2' fill='%23b8964a'/%3E%3Ccircle cx='28' cy='8' r='1.2' fill='%23b8964a'/%3E%3C/svg%3E") repeat-x center / auto 16px; pointer-events: none; }
+.noor-band.top { top: 26px; }
+.noor-band.bottom { bottom: 26px; }
+.sc-noor .sc-blessing { font-style: normal; color: var(--sc-accent); }
+.sc-noor .sc-blessing .ei-line:lang(ar) { font-size: 1.6em; color: var(--sc-ink); }
+.sc-noor .sc-names { font-weight: 600; color: var(--sc-ink); }
+.sc-noor .sc-name { font-size: clamp(44px, calc(12.5 * var(--ei-vw, 1vw)), 68px); }
+.sc-noor .sc-amp { color: var(--sc-line); }
+.sc-noor .sc-greeting { font-family: var(--sc-body); font-style: normal; font-size: 14px; display: inline-block; padding: 6px 16px; border: 1px solid color-mix(in srgb, var(--sc-line) 70%, transparent); border-radius: 999px; color: var(--sc-accent); }
+.sc-noor .sc-rule span { width: 9px; height: 9px; background: var(--sc-line); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); border: 0; transform: none; }
+.sc-noor .sc-icon { color: var(--sc-accent); }
+.sc-noor .sc-sign { font-weight: 600; font-size: 32px; color: var(--sc-ink); }
+
 /* Reply (RSVP): guests answer on the card itself */
 .sc-rsvp { margin: 30px auto 4px; max-width: 420px; }

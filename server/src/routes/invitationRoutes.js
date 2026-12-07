@@ -13,7 +13,7 @@ const {
 } = require("../controllers/invitationController");
 const { importGuests } = require("../controllers/guestImportController");
 const { setQr } = require("../controllers/qrController");
-const { photoSignature, addPhoto, removePhoto, reorderPhotos } = require("../controllers/photoController");
+const { photoSignature, addPhoto, removePhoto, reorderPhotos, setSharePhoto } = require("../controllers/photoController");
 const { musicSignature, setMusic, removeMusic } = require("../controllers/musicController");
 const { logoSignature, setLogo, removeLogo } = require("../controllers/logoController");
 const { listGuests, addGuest, updateGuest, removeGuest, removeGuests, setGuestReply, resetGuestLink, markGuestShared, setGuestsGroup } = require("../controllers/guestController");
@@ -37,6 +37,7 @@ router.delete("/:id/upgrade", cancelUpgrade);
 router.post("/:id/photos/signature", photoSignature);
 router.post("/:id/photos", addPhoto);
 router.put("/:id/photos/order", reorderPhotos);
+router.put("/:id/photos/share", setSharePhoto);
 router.delete("/:id/photos/:photoId", removePhoto);
 
 // The couple's own music file (also Cloudinary)

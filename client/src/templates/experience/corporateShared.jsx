@@ -110,6 +110,11 @@ export function Programme({ invitation, t, lang, className = '' }) {
             <span className="cx-prog-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</span>
             <span className="cx-prog-name">{c.name}</span>
             {c.venue && <span className="cx-sub">{c.venue}</span>}
+            {c.mapUrl && (
+              <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="cx-link ei-cer-map">
+                {t.viewMap}
+              </a>
+            )}
             {c.note && <span className="cx-sub italic">{c.note}</span>}
           </li>
         ))}

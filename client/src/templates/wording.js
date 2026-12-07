@@ -32,6 +32,16 @@ export const SINHALA_WORDING = {
   inviteLine: '{name} ඔබට කෙරෙන සුහද ඇරයුමයි මේ.',
 }
 
+// Nikah (Muslim wedding) wording, in English with the Bismillah in Arabic. Words in [brackets] are
+// for the couple to replace. The closing line is a dua for the couple.
+export const NIKAH_WORDING = {
+  blessing: 'بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nIn the name of Allah, the Most Gracious, the Most Merciful',
+  partnerOneParents: 'Daughter of Mr. & Mrs. [parents’ names]',
+  partnerTwoParents: 'Son of Mr. & Mrs. [parents’ names]',
+  message: 'request the pleasure of your company on the blessed occasion of their Nikah, Insha’Allah',
+  inviteLine: 'May Allah bless this union and fill their home with love, mercy and barakah.',
+}
+
 // The middle line changes with the occasion
 const SINHALA_MESSAGE = {
   engagement: 'සමඟ විවාහ ගිවිස ගැනීමේ ප්‍රීතිය නිමිත්තෙන්',
@@ -45,3 +55,7 @@ export function sinhalaWording(eventType) {
 export function hasParentsLines(invitation) {
   return Boolean(invitation?.partnerOneParents?.trim() || invitation?.partnerTwoParents?.trim())
 }
+
+// Arabic letters (also Persian/Urdu): such a line is set right to left, in an Arabic typeface
+const ARABIC = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/
+export const isArabic = (s) => ARABIC.test(s || '')

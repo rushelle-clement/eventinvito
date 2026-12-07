@@ -241,3 +241,23 @@ body {
 .rsvp-pop { animation: rsvp-pop 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .rsvp-fade { animation: rsvp-fade 1.2s ease both; }
 @media (prefers-reduced-motion: reduce) { .rsvp-pop, .rsvp-fade { animation: none; } }
+
+/* ---------- Arabic text (e.g. the Bismillah, names typed in Arabic) ----------
+   Each line of a blessing is its own block, set in its own direction (Wording.jsx).
+   Arabic is cursive: never spaced out or uppercased, and set in Amiri, an Arabic typeface. */
+.ei-line { display: block; }
+.ei-line + .ei-line { margin-top: 0.35em; }
+:lang(ar) {
+  font-family: 'Amiri', 'Noto Naskh Arabic', 'Segoe UI', Tahoma, serif !important;
+  font-style: normal !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  word-spacing: normal;
+}
+.ei-line:lang(ar) { font-size: 1.35em; line-height: 1.7; }
+/* Anything the couple types (names, message, venue) takes its direction from its own words, so a
+   line typed in Arabic reads right to left */
+.ei-root :is(p, h1, h2, h3, li), .ei-preview-card :is(p, h1, h2, h3, li) { unicode-bidi: plaintext; }
+
+/* "View map" under a ceremony's place: a little smaller and closer than the main venue's link */
+.ei-cer-map { margin-top: 4px !important; font-size: 12px; }

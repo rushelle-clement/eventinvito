@@ -110,6 +110,16 @@ describe("Invitations", () => {
         assert.equal((await patch({ ceremonies: [{ name: "X", date: "2026-02-30" }] })).status, 400);
         assert.equal((await patch({ ceremonies: Array.from({ length: 9 }, (_, i) => ({ name: `C${i}` })) })).status, 400);
         assert.equal((await patch({ ceremonies: "Mehendi" })).status, 400);
+
+        // each ceremony can have its own map link (optional; a real web link)
+        const church = { name: "Church ceremony", venue: "St. Mary's Church, Negombo", mapUrl: "https://maps.app.goo.gl/abc123" };
+        const withMap = await patch({ ceremonies: [church, { name: "Reception" }] });
+        assert.equal(withMap.status, 200);
+        assert.equal(withMap.body.invitation.ceremonies[0].mapUrl, "https://maps.app.goo.gl/abc123");
+        assert.equal(withMap.body.invitation.ceremonies[1].mapUrl, "");
+        const bad = await patch({ ceremonies: [{ ...church, mapUrl: "javascript:alert(1)" }] });
+        assert.equal(bad.status, 400);
+        assert.match(bad.body.errors.ceremonies, /map link must start with http/);
         assert.equal((await patch({ ceremonies: [] })).body.invitation.ceremonies.length, 0);
     });
 
@@ -137,7 +147,9 @@ describe("Invitations", () => {
         assert.equal(tiers["ivory-classic"], "free");
         assert.equal(tiers["midnight-rose"], "free");
         assert.equal(tiers["noir-rouge"], "premium");
-        assert.equal(list.body.templates.filter((t) => t.tier === "free").length, 22, "7 couple cards, 5 birthday cards, 5 corporate cards and 5 Christmas cards");
+        assert.equal(tiers["noor"], "free");
+        assert.equal(tiers["emerald-arch"], "premium");
+        assert.equal(list.body.templates.filter((t) => t.tier === "free").length, 23, "8 couple cards (one a Nikah card), 5 birthday cards, 5 corporate cards and 5 Christmas cards");
 
         const { rsvpDeadline, ...rest } = COMPLETE();
         assert.ok(rsvpDeadline);

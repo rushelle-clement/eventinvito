@@ -416,6 +416,11 @@ export default function ChristmasParty({ invitation, guestName, rsvp, music, t, 
                       <p className="xp-cer-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>
                       <p className="xp-cer-name">{c.name}</p>
                       {c.venue && <p className="xp-sub">{c.venue}</p>}
+                      {c.mapUrl && (
+                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="xp-link ei-cer-map">
+                          {t.viewMap}
+                        </a>
+                      )}
                       {c.note && <p className="xp-sub italic">{c.note}</p>}
                     </li>
                   ))}
