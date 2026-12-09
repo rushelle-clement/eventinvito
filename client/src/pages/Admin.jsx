@@ -647,7 +647,8 @@ function CustomDesignRow({ design, onSaved }) {
 
   return (
     <li className="flex flex-col gap-3 border-t border-bone px-4 py-4 first:border-t-0 md:flex-row md:items-start md:justify-between">
-      <div className="min-w-0">
+      {/* the design's details take the free width (the form beside it keeps its own) */}
+      <div className="min-w-0 flex-1 md:min-w-[16rem]">
         <p className="flex flex-wrap items-center gap-2 font-semibold text-espresso">
           {design.name}
           <span className={`rounded-full px-2.5 py-0.5 text-label-sm font-normal uppercase ${st.cls}`}>{st.label}</span>
@@ -665,16 +666,18 @@ function CustomDesignRow({ design, onSaved }) {
         </p>
         {/* After the couple's event a custom design joins the collection, unless kept private */}
         {design.status !== 'collection' && (
-          <label className="mt-2 flex cursor-pointer items-center gap-2 text-body-sm text-espresso">
+          <label className="mt-2 flex cursor-pointer items-start gap-2 text-body-sm text-espresso">
             <input
               type="checkbox"
-              className="h-4 w-4 accent-espresso"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-espresso"
               checked={design.keepPrivate}
               onChange={(e) => save({ keepPrivate: e.target.checked })}
               disabled={busy}
             />
-            Keep private after the event
-            <span className="text-on-surface-variant">{design.keepPrivate ? '· never added to the collection' : '· joins the collection after their event'}</span>
+            <span>
+              Keep private after the event{' '}
+              <span className="text-on-surface-variant">{design.keepPrivate ? '· never added to the collection' : '· joins the collection after their event'}</span>
+            </span>
           </label>
         )}
         {error && (
