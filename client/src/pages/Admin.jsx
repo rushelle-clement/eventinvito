@@ -5,7 +5,7 @@
 // same couple, free-only accounts, invitations live for months). Only admins can open it (App.jsx, /api/admin).
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Copy, Eye, KeyRound, LayoutGrid, Minus, Plus, Power, Search, ShieldCheck, Sparkles, UserPlus, Wand2 } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Copy, Eye, KeyRound, LayoutGrid, Minus, Plus, Power, Search, ShieldCheck, Sparkles, Trash2, UserPlus, Wand2 } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import FormAlert from '../components/FormAlert'
@@ -135,10 +135,12 @@ function PlanTag({ plan, className = '' }) {
   return <span className={`rounded-full px-1.5 py-px text-[11px] uppercase ${cls} ${className}`}>{PLAN_NAMES[plan] || 'Premium'}</span>
 }
 
-function AccountRow({ account, me, onChange, lockAfterEvent, onShowInvitations }) {
+function AccountRow({ account, me, onChange, onRemove, lockAfterEvent, onShowInvitations }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [newPassword, setNewPassword] = useState(null) // null = closed
+  // Deleting the account for good: null = closed, otherwise the email typed to confirm
+  const [confirmDelete, setConfirmDelete] = useState(null)
   const [sent, setSent] = useState(null)
   const isMe = account.id === me?.id
   const isAdmin = account.role === 'admin'
@@ -216,7 +218,19 @@ function AccountRow({ account, me, onChange, lockAfterEvent, onShowInvitations }
     }
   }
 
-  const expanded = newPassword !== null || sent || error
+  async function deleteAccount() {
+    setBusy(true)
+    setError('')
+    try {
+      await api(`/admin/users/${account.id}/delete`, { method: 'POST', body: { confirmEmail: confirmDelete } })
+      onRemove(account.id)
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+
+  const expanded = newPassword !== null || confirmDelete !== null || sent || error
   const cell = 'px-4 py-3 align-top'
 
   return (
@@ -340,6 +354,20 @@ function AccountRow({ account, me, onChange, lockAfterEvent, onShowInvitations }
               >
                 <KeyRound size={14} aria-hidden="true" /> Password
               </button>
+              {!isAdmin && !isMe && (
+                <button
+                  type="button"
+                  className="btn-secondary px-3 py-1.5 text-body-sm !text-error"
+                  onClick={() => {
+                    setConfirmDelete(confirmDelete === null ? '' : null)
+                    setNewPassword(null)
+                  }}
+                  disabled={busy}
+                  aria-expanded={confirmDelete !== null}
+                >
+                  <Trash2 size={14} aria-hidden="true" /> Delete
+                </button>
+              )}
             </div>
             {/* Only when accounts are set to close after their event (LOCK_AFTER_EVENT=true) */}
             {!isAdmin && lockAfterEvent && (
@@ -380,6 +408,35 @@ function AccountRow({ account, me, onChange, lockAfterEvent, onShowInvitations }
                 <button type="button" className="btn-primary shrink-0" onClick={savePassword} disabled={busy || newPassword.length < 8}>
                   Save password
                 </button>
+              </div>
+            )}
+            {confirmDelete !== null && (
+              <div className="max-w-2xl rounded-lg border border-error/40 bg-white p-3">
+                <p className="text-body-sm text-espresso">
+                  <strong>Delete {account.name}’s account for good?</strong> This removes the account, all {account.invitations.length + (account.drafts || 0)} of its invitation(s), their guests
+                  and uploaded photos and music. Guest links stop working. It can’t be undone.
+                </p>
+                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    className={input}
+                    value={confirmDelete}
+                    onChange={(e) => setConfirmDelete(e.target.value)}
+                    placeholder={`Type ${account.email} to confirm`}
+                    aria-label={`Type ${account.email} to confirm deleting the account`}
+                    autoComplete="off"
+                  />
+                  <button
+                    type="button"
+                    className="btn-primary shrink-0 !bg-error !text-white"
+                    onClick={deleteAccount}
+                    disabled={busy || confirmDelete.trim().toLowerCase() !== account.email.toLowerCase()}
+                  >
+                    <Trash2 size={15} aria-hidden="true" /> {busy ? 'Deleting…' : 'Delete for good'}
+                  </button>
+                  <button type="button" className="btn-secondary shrink-0" onClick={() => setConfirmDelete(null)} disabled={busy}>
+                    Cancel
+                  </button>
+                </div>
               </div>
             )}
             {sent && <CopyDetails text={sent} />}
@@ -1256,6 +1313,8 @@ export default function Admin() {
     return () => clearTimeout(t)
   }, [query, page, limit, waiting, load])
 
+  // Deleted for good: off the list (the counts refresh on the next load)
+  const removeAccount = (id) => setData((d) => (d ? { ...d, users: d.users.filter((a) => a.id !== id), total: Math.max(0, (d.total || 1) - 1) } : d))
   const replace = (next) =>
     setData((d) => {
       if (!d) return d
@@ -1400,7 +1459,7 @@ export default function Admin() {
                 </thead>
                 <tbody>
                   {accounts.map((a) => (
-                    <AccountRow key={a.id} account={a} me={user} onChange={replace} lockAfterEvent={data.lockAfterEvent} onShowInvitations={(email) => showTab('invitations', email)} />
+                    <AccountRow key={a.id} account={a} me={user} onChange={replace} onRemove={removeAccount} lockAfterEvent={data.lockAfterEvent} onShowInvitations={(email) => showTab('invitations', email)} />
                   ))}
                 </tbody>
               </table>

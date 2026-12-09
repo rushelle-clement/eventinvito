@@ -7,6 +7,8 @@ const mongoose = require("mongoose");
 const User = require("../models/User");
 const Invitation = require("../models/Invitation");
 const Template = require("../models/Template");
+const Guest = require("../models/Guest");
+const cloudinary = require("../utils/cloudinary");
 const { releaseFinishedDesigns } = require("../utils/customDesigns");
 const AppError = require("../utils/AppError");
 const { accountStatus } = require("../utils/accountAccess");
@@ -404,6 +406,43 @@ async function accountInvitations(req, res) {
     });
 }
 
+// POST /api/admin/users/:id/delete  { confirmEmail } — deletes a couple's account for good: the
+// account, its invitations, guests and uploaded files (photos, logos, own songs). For a couple who
+// asks to be removed, or test accounts. Admin accounts (and your own) can't be deleted here, and the
+// admin types the account's email to confirm. Can't be undone.
+async function deleteUserAccount(req, res) {
+    if (!mongoose.isValidObjectId(req.params.id)) throw new AppError(404, "Account not found.");
+    const user = await User.findById(req.params.id);
+    if (!user) throw new AppError(404, "Account not found.");
+    if (user.role === "admin" || user._id.equals(req.user._id)) throw new AppError(400, "Admin accounts can't be deleted here.", undefined, "admin_account");
+    const typed = String(req.body?.confirmEmail || "").trim().toLowerCase();
+    if (typed !== user.email) throw new AppError(400, "Type the account's email exactly to confirm.", { confirmEmail: "Doesn't match this account's email." }, "confirm_email");
+
+    const invitations = await Invitation.find({ owner: user._id }).select("photos logo customMusic");
+    const files = invitations.flatMap((inv) => [
+        ...(inv.photos || []).map((p) => [p.publicId, "image"]),
+        ...(inv.logo?.publicId ? [[inv.logo.publicId, "image"]] : []),
+        ...(inv.customMusic?.publicId ? [[inv.customMusic.publicId, "video"]] : []), // Cloudinary keeps audio as "video"
+    ]).filter(([id]) => id);
+    let filesRemoved = 0;
+    for (const [publicId, type] of files) {
+        await cloudinary
+            .deleteResource(publicId, type)
+            .then(() => (filesRemoved += 1))
+            .catch((err) => console.warn(`Couldn't remove file ${publicId}: ${err.message}`));
+    }
+    const guests = await Guest.deleteMany({ owner: user._id });
+    const invs = await Invitation.deleteMany({ owner: user._id });
+    // A custom design given to them goes back to waiting for a couple
+    await Template.updateMany({ reservedFor: user.email, releasedAt: null }, { $unset: { reservedFor: 1 } });
+    await User.deleteOne({ _id: user._id });
+    res.json({
+        success: true,
+        removed: { email: user.email, invitations: invs.deletedCount, guests: guests.deletedCount, files: filesRemoved },
+        message: `Deleted ${user.email}: ${invs.deletedCount} invitation(s), ${guests.deletedCount} guest(s), ${filesRemoved} file(s).`,
+    });
+}
+
 // POST /api/admin/users/:id/invitations  { plan, eventType } — the couple paid for another card
 // and hasn't started it yet: make a new, empty draft in their account with that package already on.
 // The package still belongs to this one invitation (no loose credit on the account).
@@ -580,4 +619,5 @@ module.exports = {
     accountInvitations,
     givePackage,
     newInvitationWithPackage,
+    deleteUserAccount,
     activateAccount, listInvitations, updateInvitationLocks, PLAN_CREDITS, listCustomDesigns, updateCustomDesign, listAccounts, createUserAccount, updateUserAccount, passwordSuggestion };

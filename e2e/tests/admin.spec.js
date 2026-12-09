@@ -1,6 +1,6 @@
 // The admin page (test plan: ADM-…)
 const { test, expect } = require('@playwright/test')
-const { couple, admin, uid, draft, publish, ok, db, day, settled, PREMIUM_DESIGN, PASSWORD } = require('./helpers')
+const { couple, admin, uid, draft, publish, ok, api, db, day, settled, PREMIUM_DESIGN, PASSWORD } = require('./helpers')
 
 async function openAdmin(page) {
   const a = await admin()
@@ -110,6 +110,23 @@ test.describe('Admin page', () => {
     await card.getByRole('button', { name: /Yes, paid/ }).click()
     await expect(page.getByRole('status')).toContainText('Signature is switched on')
     expect((await ok(`/invitations/${inv.id}`, { token: c.token })).invitation.limits.plan).toBe('signature')
+  })
+
+  test('ADM-16 Delete an account for good after typing its email', async ({ page }) => {
+    const c = await couple()
+    const id = await draft(c, { fields: { partnerOne: 'Delete', partnerTwo: 'Me' } })
+    await openAdmin(page)
+    await page.getByRole('tab', { name: 'Accounts' }).click()
+    await page.getByPlaceholder('Search name or email').fill(c.email)
+    const row = accountRow(page, c.email)
+    await row.getByRole('button', { name: 'Delete' }).click()
+    const go = page.getByRole('button', { name: 'Delete for good' })
+    await expect(go).toBeDisabled()
+    await page.getByLabel(`Type ${c.email} to confirm deleting the account`).fill(c.email)
+    await go.click()
+    await expect(accountRow(page, c.email)).toHaveCount(0)
+    expect((await api('/auth/login', { method: 'POST', body: { email: c.email, password: PASSWORD } })).status).toBe(401)
+    expect((await api(`/invitations/${id}`, { token: c.token })).status).toBeGreaterThanOrEqual(400)
   })
 
   test('ADM-04 the free card can be given back by hand (0 or 1)', async ({ page }) => {

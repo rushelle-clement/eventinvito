@@ -127,3 +127,50 @@ describe("Giving a package (admin)", () => {
         assert.equal(bday.body.invitation.package, "plus");
     });
 });
+
+describe("Admin: delete an account for good", () => {
+    const { startDb, stopDb, api, auth, registerUser, createInvitation, addGuest, models } = require("./helpers");
+    let admin;
+    before(async () => {
+        await startDb();
+        admin = await registerUser("Delete admin");
+        await models.User.updateOne({ email: admin.email }, { $set: { role: "admin" } });
+    });
+    after(stopDb);
+    const del = (id, confirmEmail, token = admin.token) => api().post(`/api/admin/users/${id}/delete`).set(auth(token)).send({ confirmEmail });
+
+    it("removes the account, its invitations and guests, after typing its email; other accounts stay", async () => {
+        const c = await registerUser("Test couple to delete");
+        const other = await registerUser("Couple to keep");
+        const id = await createInvitation(c.token);
+        await addGuest(c.token, id, { name: "Guest One" });
+        const keepId = await createInvitation(other.token);
+        await addGuest(other.token, keepId, { name: "Kept Guest" });
+        await models.Template.create({ key: "made-del", name: "Del Pair", status: "published", tier: "premium", custom: true, reservedFor: c.email });
+
+        assert.equal((await del(c.user.id, "wrong@example.com")).status, 400, "the email must match");
+        assert.equal((await del(c.user.id, c.email, c.token)).status, 403, "admins only");
+        assert.ok(await models.User.findById(c.user.id), "nothing deleted yet");
+
+        const res = await del(c.user.id, ` ${c.email.toUpperCase()} `);
+        assert.equal(res.status, 200, JSON.stringify(res.body));
+        assert.equal(res.body.removed.invitations, 1);
+        assert.equal(res.body.removed.guests, 1);
+        assert.equal(await models.User.findById(c.user.id), null);
+        assert.equal(await models.Invitation.countDocuments({ owner: c.user.id }), 0);
+        assert.equal(await models.Guest.countDocuments({ owner: c.user.id }), 0);
+        assert.equal((await models.Template.findOne({ key: "made-del" })).reservedFor, undefined, "their custom design is free again");
+        // they can't sign in any more
+        assert.equal((await api().post("/api/auth/login").send({ email: c.email, password: c.password })).status, 401);
+        // the other couple is untouched
+        assert.equal(await models.Guest.countDocuments({ owner: other.user.id }), 1);
+    });
+
+    it("won't delete an admin account", async () => {
+        const a2 = await registerUser("Second admin");
+        await models.User.updateOne({ email: a2.email }, { $set: { role: "admin" } });
+        assert.equal((await del(a2.user.id, a2.email)).status, 400);
+        assert.equal((await del(admin.user.id, admin.email)).status, 400);
+        assert.ok(await models.User.findById(a2.user.id));
+    });
+});
