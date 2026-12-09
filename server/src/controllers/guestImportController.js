@@ -110,7 +110,8 @@ const CARD_NAME = { online: "an online card", physical: "a physical card" };
 function analyse(rows, existing, { cards = "both", defaultCard = "online" } = {}) {
     // Physical-card guests already on the list, by the name they'd type on the QR page
     const physicalByName = new Map();
-    for (const g of existing) if (g.cardType === "physical") physicalByName.set(qrNames.nameKey(g.name), g);
+    // keyed by the name on their card (Name on invitation, or the guest name when there isn't one)
+    for (const g of existing) if (g.cardType === "physical") physicalByName.set(qrNames.nameKey((g.displayName || "").trim() || g.name), g);
     const physicalSeen = new Map();
     // Groups already used on the list, then new ones from this file, so "office" and "Office" become one
     const groupNames = [...new Set(existing.map((g) => g.group).filter(Boolean))];
@@ -162,6 +163,8 @@ function analyse(rows, existing, { cards = "both", defaultCard = "online" } = {}
         if (fieldErrors.notes) errors.notes = fieldErrors.notes;
         if (fieldErrors.group) warnings.group = "Group is too long (40 characters at most) — the guest will be imported without it.";
         if (fieldErrors.displayName) errors.displayName = fieldErrors.displayName;
+        // A printed card's guest finds themselves on the QR page by the name written on their card
+        else if (physical && !values.displayName) errors.displayName = "Add the name written on their card. Guests type it on the QR page to find themselves.";
         if (fieldErrors.email) warnings.email = `Email: ${fieldErrors.email} The guest will be imported without it.`;
         if (fieldErrors.phone) warnings.phone = `Phone: ${fieldErrors.phone} The guest will be imported without it.`;
         if (cardWarning) warnings.cardType = cardWarning;
@@ -215,14 +218,15 @@ function analyse(rows, existing, { cards = "both", defaultCard = "online" } = {}
             if (clean.displayName && !seen.display.has(nameKey(clean.displayName))) seen.display.set(nameKey(clean.displayName), { row: rowNumber, name: clean.name });
         }
 
-        // Physical cards: the same name as another physical-card guest can't be added
-        if (physical && !errors.name) {
-            const key = qrNames.nameKey(clean.name);
+        // Physical cards: the same name on the card as another physical-card guest can't be added
+        // (guests find themselves on the QR page by it)
+        if (physical && !errors.name && !errors.displayName) {
+            const key = qrNames.nameKey(clean.displayName || clean.name);
             const clash = physicalByName.get(key);
             if (clash) {
-                duplicate = { type: "existing", on: "name", physical: true, guestId: clash._id.toString(), guestName: clash.name, guestPhone: "", guestEmail: clash.email };
+                duplicate = { type: "existing", on: "displayName", physical: true, guestId: clash._id.toString(), guestName: clash.name, guestPhone: "", guestEmail: clash.email };
             } else if (key && physicalSeen.has(key)) {
-                duplicate = { type: "file", on: "name", physical: true, row: physicalSeen.get(key) };
+                duplicate = { type: "file", on: "displayName", physical: true, row: physicalSeen.get(key) };
             }
             if (key && !physicalSeen.has(key)) physicalSeen.set(key, rowNumber);
         }

@@ -173,19 +173,22 @@ async function listGuests(req, res) {
     res.json({ success: true, invitation: invitation.toOwnerJSON(req.user), summary, guests: guests.map((g) => toOwnerJSON(g, limits)) });
 }
 
-// Printed-card guests find themselves by name on the QR page, so two of them can't share a name.
-// Returns the other guest with the same name, if there is one.
+// Printed-card guests find themselves on the QR page by the name written on their card (Name on
+// invitation; the guest name when there isn't one), so two of them can't share it.
+const cardName = (g) => (g.displayName || "").trim() || g.name;
+// Returns the other physical-card guest with the same card name, if there is one.
 async function physicalNameClash(invitationId, name, exceptId) {
     const key = nameKey(name);
     if (!key) return null;
-    const others = await Guest.find({ invitation: invitationId, cardType: "physical", ...(exceptId && { _id: { $ne: exceptId } }) }).select("name").lean();
-    return others.find((g) => nameKey(g.name) === key) || null;
+    const others = await Guest.find({ invitation: invitationId, cardType: "physical", ...(exceptId && { _id: { $ne: exceptId } }) }).select("name displayName").lean();
+    return others.find((g) => nameKey(cardName(g)) === key) || null;
 }
 
 const clashError = (name) =>
     new AppError(400, "Please fix the highlighted fields.", {
-        name: `“${name}” already has a physical card. Add something to tell them apart, e.g. “${name} (Kandy)”.`,
+        displayName: `“${name}” is already on another printed card. Add something to tell them apart, e.g. “${name} (Kandy)”.`,
     });
+const NEEDS_CARD_NAME = "Add the name written on their card. Guests type it on the QR page to find themselves.";
 
 // Printed-card guests: QR replies are a Premium Plus feature, and they get no phone number
 // (their invitation isn't sent by WhatsApp).
@@ -210,7 +213,10 @@ async function addGuestNow(req, res) {
     if (Object.keys(errors).length) throw new AppError(400, "Please fix the highlighted fields.", errors);
     if (values.group) requireFeature(limits, "groups", "Guest groups are part of Premium and above.");
     applyCardType(values, limits);
-    if (values.cardType === "physical" && (await physicalNameClash(invitation._id, values.name))) throw clashError(values.name);
+    if (values.cardType === "physical") {
+        if (!values.displayName) throw new AppError(400, "Please fix the highlighted fields.", { displayName: NEEDS_CARD_NAME });
+        if (await physicalNameClash(invitation._id, values.displayName)) throw clashError(values.displayName);
+    }
 
     const count = await Guest.countDocuments({ invitation: invitation._id });
     const { guests: limit, planName } = limitsFor(invitation, req.user);
@@ -243,8 +249,13 @@ async function updateGuest(req, res) {
     if (limits.onlineCards === false || (values.cardType && values.cardType !== guest.cardType)) applyCardType(values, limits);
     else if ((values.cardType || guest.cardType) === "physical") values.phone = "";
     const physical = (values.cardType || guest.cardType) === "physical";
-    const name = values.name || guest.name;
-    if (physical && (values.name || values.cardType) && (await physicalNameClash(invitation._id, name, guest._id))) throw clashError(name);
+    if (physical) {
+        const card = "displayName" in values ? values.displayName : guest.displayName || "";
+        // Required when it's being set, or when the guest becomes a printed-card guest
+        if (!card && ("displayName" in values || values.cardType === "physical")) throw new AppError(400, "Please fix the highlighted fields.", { displayName: NEEDS_CARD_NAME });
+        const name = card || values.name || guest.name;
+        if ((values.name || "displayName" in values || values.cardType) && (await physicalNameClash(invitation._id, name, guest._id))) throw clashError(name);
+    }
     Object.assign(guest, values);
     await guest.save();
     res.json({ success: true, guest: toOwnerJSON(guest, limits) });

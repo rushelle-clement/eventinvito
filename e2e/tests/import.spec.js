@@ -111,7 +111,7 @@ test.describe('Import guests', () => {
     await page.getByRole('alert').getByRole('button', { name: 'upgrade this invitation' }).click()
     const dlg = page.getByRole('dialog', { name: /^Upgrade/ })
     await expect(dlg.getByText('Premium Plus', { exact: true }).first()).toBeVisible() // the next package up
-    await dlg.getByRole('button', { name: 'Ask to upgrade' }).click()
+    await dlg.getByRole('button', { name: 'Continue to payment' }).click()
     await expect(dlg).toHaveCount(0)
     await expect(page.getByRole('alert').getByRole('button', { name: 'upgrade this invitation' })).toHaveCount(0)
     expect((await ok(`/invitations/${id}`, { token: c.token })).invitation.requestedPlan).toBe('plus')
@@ -129,7 +129,7 @@ test.describe('Import guests', () => {
     await expect(page.getByText(/part of Premium and above/)).toBeVisible()
     await page.getByRole('button', { name: 'Upgrade this invitation' }).click()
     await page.getByRole('dialog', { name: /^Upgrade/ }).getByText('Keep my current design').click()
-    await page.getByRole('dialog', { name: /^Upgrade/ }).getByRole('button', { name: 'Ask to upgrade' }).click()
+    await page.getByRole('dialog', { name: /^Upgrade/ }).getByRole('button', { name: 'Continue to payment' }).click()
     await expect(page.getByText(/Its upgrade works only after payment/)).toBeVisible()
   })
 })

@@ -37,7 +37,7 @@ test.describe('Packages per invitation', () => {
     const dlg = upgradeDialog(page)
     await dlg.getByText('Premium Plus', { exact: true }).click()
     await expect(dlg.getByText('Your free card stays unused.')).toBeVisible()
-    await dlg.getByRole('button', { name: 'Ask to upgrade' }).click()
+    await dlg.getByRole('button', { name: 'Continue to payment' }).click()
     await expect(dlg).toHaveCount(0)
     await expect(inv.getByText('Waiting for its Premium Plus payment.')).toBeVisible()
 
@@ -63,7 +63,7 @@ test.describe('Packages per invitation', () => {
     await card(page, 'Free & Card').getByRole('button', { name: 'Upgrade from Simple Card' }).click()
     const dlg = upgradeDialog(page)
     await dlg.getByText('Keep my current design').click()
-    await dlg.getByRole('button', { name: 'Ask to upgrade' }).click()
+    await dlg.getByRole('button', { name: 'Continue to payment' }).click()
     await expect(dlg).toHaveCount(0)
     await adminActivates(browser, c.email)
     await page.reload()
@@ -86,9 +86,9 @@ test.describe('Packages per invitation', () => {
     const dlg = upgradeDialog(page)
     await dlg.getByText('Choose a Premium design').click()
     await dlg.getByRole('radiogroup', { name: 'Premium design' }).getByRole('radio', { name: 'Noir Rouge' }).click()
-    await expect(dlg.getByRole('button', { name: 'Ask to upgrade' })).toBeDisabled() // a reply-by date is needed
+    await expect(dlg.getByRole('button', { name: 'Continue to payment' })).toBeDisabled() // a reply-by date is needed
     await dlg.locator('input[type=date]').fill(day(20))
-    await dlg.getByRole('button', { name: 'Ask to upgrade' }).click()
+    await dlg.getByRole('button', { name: 'Continue to payment' }).click()
     await expect(dlg).toHaveCount(0)
     await expect(card(page, 'Nethmi & Isuru').getByText(/Noir Rouge/)).toBeVisible()
     expect((await ok(`/invitations/${id}`, { token: c.token })).invitation.templateKey).toBe(FREE_DESIGN)
@@ -112,7 +112,7 @@ test.describe('Packages per invitation', () => {
     await settled(page)
     const inv = card(page, 'Maybe & Later')
     await inv.getByRole('button', { name: 'Choose a package' }).click()
-    await upgradeDialog(page).getByRole('button', { name: 'Ask to upgrade' }).click()
+    await upgradeDialog(page).getByRole('button', { name: 'Continue to payment' }).click()
     await inv.getByRole('button', { name: 'Cancel' }).click()
     await expect(inv.getByRole('button', { name: 'Choose a package' })).toBeVisible()
   })
@@ -173,7 +173,7 @@ test.describe('Printed Cards', () => {
     await settled(page)
     await expect(page.getByText('Printed Cards is Rs. 1,000 for one QR code.')).toBeVisible()
     await page.getByRole('button', { name: 'Pay for printed cards · Rs. 1,000' }).click()
-    await upgradeDialog(page).getByRole('button', { name: 'Ask to pay' }).click()
+    await upgradeDialog(page).getByRole('button', { name: 'Continue to payment' }).click()
     await adminActivates(browser, c.email)
     await page.reload()
     await settled(page)
@@ -183,16 +183,14 @@ test.describe('Printed Cards', () => {
     await expect(page.getByText('Free card: 1 left')).toBeVisible() // printed cards don't use the free card
   })
 
-  test('PRT-13 paper cards and online invitations together need Premium Plus', async () => {
+  test('PRT-13 printed cards and online invitations can sit side by side; printed cards can’t become Premium Plus', async () => {
     const c = await couple()
     const r = await ok('/invitations', { method: 'POST', token: c.token, body: { printed: true, eventType: 'wedding' } })
     await ok(`/invitations/${r.invitation.id}`, { method: 'PATCH', token: c.token, body: { partnerOne: 'A', partnerTwo: 'B', eventDate: day(50), eventTime: '17:00', venueName: 'Hall', rsvpDeadline: day(40) } })
     await buyPackage(c, r.invitation.id, 'printed')
     await publish(c, r.invitation.id)
     const online = await draft(c)
-    const refused = await api(`/invitations/${online}/publish`, { method: 'POST', token: c.token })
-    expect(refused.status).toBeGreaterThanOrEqual(400)
-    expect(refused.code).toBe('needs_plus')
+    await publish(c, online) // the free card next to printed cards: fine
     expect((await api(`/invitations/${r.invitation.id}/upgrade`, { method: 'POST', token: c.token, body: { plan: 'plus' } })).status).toBeGreaterThanOrEqual(400) // printed cards can't become Plus
   })
 })

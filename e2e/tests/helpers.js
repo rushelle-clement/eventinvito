@@ -101,7 +101,10 @@ async function liveInvitation(account, plan = 'premium', fields = {}) {
 }
 
 async function addGuest(account, id, guest = {}) {
-  const r = await ok(`/invitations/${id}/guests`, { method: 'POST', token: account.token, body: { name: 'Kamal Silva', ...guest } })
+  const body = { name: 'Kamal Silva', ...guest }
+  // a printed-card guest needs the name written on their card: the guest name unless the test gives one
+  if (body.cardType === 'physical' && body.displayName === undefined) body.displayName = body.name
+  const r = await ok(`/invitations/${id}/guests`, { method: 'POST', token: account.token, body })
   const g = r.guest
   return { ...g, token: g.link ? g.link.split('/i/')[1] : null, path: g.link ? `/i/${g.link.split('/i/')[1]}` : null }
 }

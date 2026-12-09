@@ -143,7 +143,8 @@ function AddressPicker({ form, setForm, language }) {
     const merged = { ...current, name: base, ...next }
     const text = formatAddress(merged, lang)
     // Nothing added and the same as the guest name: leave "Name on invitation" empty
-    setForm((f) => ({ ...f, displayName: !merged.title && !merged.family && text === f.name.trim() ? '' : text }))
+    // (a printed-card guest always keeps it: it's the name they type on the QR page)
+    setForm((f) => ({ ...f, displayName: f.cardType !== 'physical' && !merged.title && !merged.family && text === f.name.trim() ? '' : text }))
   }
   const disabled = !base
   const chip = (active) =>
@@ -325,14 +326,23 @@ function GuestFormModal({ invitationId, guest, language = 'en', guests = [], eve
         {input('name', 'Guest name *', { ref: nameRef, maxLength: 100, autoComplete: 'off', placeholder: 'e.g. Amal Perera' })}
         <AddressPicker form={form} setForm={setForm} language={language} />
         <div>
-          {input('displayName', 'Name on invitation', {
+          {input('displayName', form.cardType === 'physical' ? 'Name on invitation *' : 'Name on invitation', {
             maxLength: 100,
             autoComplete: 'off',
             lang: language,
-            placeholder: language === 'si' ? 'Optional, e.g. අමල් පෙරේරා මහතා සහ මහත්මිය' : 'Optional, e.g. Mr. & Mrs. Amal Perera and family',
+            placeholder:
+              form.cardType === 'physical'
+                ? language === 'si'
+                  ? 'e.g. අමල් පෙරේරා මහතා සහ මහත්මිය'
+                  : 'e.g. Mr. & Mrs. Amal Perera and family'
+                : language === 'si'
+                  ? 'Optional, e.g. අමල් පෙරේරා මහතා සහ මහත්මිය'
+                  : 'Optional, e.g. Mr. & Mrs. Amal Perera and family',
           })}
           <p className="mt-1.5 text-body-sm text-on-surface-variant">
-            Shown on their invitation instead of the guest name{language === 'si' ? ' — write it in Sinhala here' : ''}. You can also type it yourself.
+            {form.cardType === 'physical'
+              ? 'The name written on their card. Guests type it on the QR page to find themselves, so it must be different for each card.'
+              : `Shown on their invitation instead of the guest name${language === 'si' ? ' — write it in Sinhala here' : ''}. You can also type it yourself.`}
           </p>
           <p className="mt-2 rounded-lg bg-surface-container-low px-3 py-2 text-body-sm text-espresso" lang={language}>
             Their invitation will say: <strong>{STRINGS[language]?.dear?.((form.displayName || form.name).trim() || '…') ?? `Dear ${form.displayName || form.name}`}</strong>

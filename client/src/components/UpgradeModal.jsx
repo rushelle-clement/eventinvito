@@ -64,7 +64,11 @@ export default function UpgradeModal({ inv, onClose, onDone }) {
 
   return (
     <Modal
-      title={inv.printed ? `Printed cards for ${invitationTitle(inv) || 'your event'}` : `Upgrade ${invitationTitle(inv) || 'this invitation'}`}
+      title={(() => {
+        // no names yet: not "Upgrade … & …"
+        const named = inv.partnerOne || inv.partnerTwo || inv.celebrant || inv.eventTitle || inv.companyName ? invitationTitle(inv) : ''
+        return inv.printed ? `Printed cards for ${named || 'your event'}` : `Upgrade ${named || 'this invitation'}`
+      })()}
       onClose={() => !busy && onClose()}
       wide
       footer={
@@ -73,7 +77,8 @@ export default function UpgradeModal({ inv, onClose, onDone }) {
             Cancel
           </button>
           <button type="button" className="btn-primary" onClick={submit} disabled={busy || !ready}>
-            {busy ? 'Saving…' : inv.printed ? 'Ask to pay' : 'Ask to upgrade'}
+            {/* Nothing switches on here: it records the choice, then the payment steps follow */}
+            {busy ? 'Saving…' : 'Continue to payment'}
           </button>
         </>
       }

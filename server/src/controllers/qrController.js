@@ -86,7 +86,9 @@ async function findGuest(req, res) {
     if (typed.join("").length < 3) throw new AppError(400, "Please type your name.", undefined, "name_too_short");
 
     const guests = await Guest.find({ invitation: invitation._id, cardType: "physical" }).select("name displayName rsvpStatus").lean();
-    const matches = guests.filter((g) => nameMatches(typed, g.name) || nameMatches(typed, g.displayName));
+    // Guests type the name written on their card (Name on invitation); the guest name only when a
+    // guest has no card name (older lists)
+    const matches = guests.filter((g) => nameMatches(typed, (g.displayName || "").trim() || g.name));
     if (matches.length > MAX_MATCHES) return res.json({ success: true, tooMany: true, matches: [] });
     matches.sort((a, b) => (a.displayName || a.name).localeCompare(b.displayName || b.name));
     res.json({ success: true, tooMany: false, matches: matches.map(guestJSON) });

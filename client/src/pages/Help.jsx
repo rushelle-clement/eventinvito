@@ -198,7 +198,7 @@ export default function Help() {
 
             <h3 className="mt-6 text-title-md text-espresso">How to upgrade and pay</h3>
             <ol className="mt-2 list-decimal space-y-1.5 pl-5">
-              <Li>On your dashboard (or in the editor), tap <strong className="text-espresso">Upgrade</strong> (or <strong className="text-espresso">Choose a package</strong>) on the invitation, choose the package — and a new design if you like — then <strong className="text-espresso">Ask to upgrade</strong>.</Li>
+              <Li>On your dashboard (or in the editor), tap <strong className="text-espresso">Upgrade</strong> (or <strong className="text-espresso">Choose a package</strong>) on the invitation, choose the package — and a new design if you like — then <strong className="text-espresso">Continue to payment</strong>.</Li>
               <Li>Contact us on WhatsApp — we’ll send you our bank details.</Li>
               <Li>Pay the amount to that account.</Li>
               <Li>WhatsApp us a photo of your payment receipt.</Li>

@@ -100,23 +100,6 @@ const NEEDS_PREMIUM = () =>
         "needs_premium"
     );
 
-// Paper cards and online invitations together are Premium Plus (its online invitation has a QR
-// code for paper-card guests). So an account with printed cards can't also publish a free card or a
-// Premium invitation, and the other way round; Premium Plus and Signature are fine.
-const PAPER_AND_ONLINE = () =>
-    new AppError(
-        403,
-        "For paper cards and online invitations together, choose Premium Plus — its online invitation has a QR code for your paper-card guests.",
-        undefined,
-        "needs_plus"
-    );
-async function checkPaperAndOnline(user, invitation) {
-    if (user.role === "admin") return;
-    const others = await Invitation.find({ owner: user._id, _id: { $ne: invitation._id }, status: { $ne: "archived" }, $or: [{ creditUsed: true }, { publishedAt: { $ne: null } }] }).populate("template", "tier");
-    const basicOnline = (i) => !i.printed && ["free", "premium"].includes(invitationPlan(i, user));
-    if (invitation.printed ? others.some(basicOnline) : basicOnline(invitation) && others.some((i) => i.printed)) throw PAPER_AND_ONLINE();
-}
-
 // Pick and check the editable fields from a request body.
 function readChanges(body = {}, current = {}) {
     const changes = {};
@@ -317,7 +300,8 @@ async function createInvitation(req, res) {
 // moved to online cards later; guests never see it. The QR code is switched on from the start.
 async function createPrintedInvitation(req, res) {
     // Anyone can start printed cards: they're paid per invitation (Printed Cards, one QR code each)
-    // before publishing. Paper and online cards together are Premium Plus — see checkPaperAndOnline.
+    // before publishing, and can sit next to any other invitations (Premium Plus is the package that
+    // keeps paper and online guests on one list).
     const eventType = req.body?.eventType;
     if (!Template.EVENT_TYPES.includes(eventType)) throw new AppError(400, "Choose the type of event.", { eventType: "Choose the type of event." });
     const designTypes = FIXED_TYPES.includes(eventType) ? [eventType] : Template.COUPLE_OCCASIONS;
@@ -504,7 +488,6 @@ async function publishInvitation(req, res) {
     // A published invitation can be unpublished and published again freely.
     // Printed Cards are their own package, paid per printed-cards invitation.
     if (invitation.printed) return publishPrinted(req, res, invitation);
-    await checkPaperAndOnline(req.user, invitation);
 
     const kind = invitation.paidKind();
     const bought = PAID.includes(invitation.plan);
@@ -557,7 +540,6 @@ const NEEDS_PRINTED = () =>
     );
 
 async function publishPrinted(req, res, invitation) {
-    await checkPaperAndOnline(req.user, invitation);
     // Paid for this invitation (or, for accounts from before, a Printed Cards credit)
     let charged = null;
     if (!invitation.paidKind()) {

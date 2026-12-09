@@ -429,7 +429,8 @@ invitationSchema.methods.hasEnded = function () {
 // Other invitations only reach the QR code on Premium Plus or Signature, which are paid plans.
 invitationSchema.methods.qrUnlocked = function (owner) {
     if (!this.printed) return true;
-    return this.isPaid() || (owner?.printedCredits || 0) > 0 || owner?.role === "admin";
+    // Printed Cards switched on for this invitation (paid, not published yet) unlocks it too
+    return this.isPaid() || this.plan === "printed" || (owner?.printedCredits || 0) > 0 || owner?.role === "admin";
 };
 
 // Once a published invitation's event has taken place it's finished for good (see `finished`).

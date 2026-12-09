@@ -222,7 +222,7 @@ function PrintedModal({ onClose }) {
           </div>
         </fieldset>
         <p className="rounded-lg bg-surface-container-low px-4 py-3 text-body-sm text-on-surface-variant">
-          Drafts are free. Before publishing, you pay for these printed cards (Rs. 1,000 for one QR code). For paper cards and online invitations together, choose Premium Plus for an online invitation instead.
+          Drafts are free. Before publishing, you pay for these printed cards (Rs. 1,000 for one QR code). Sending online invitations too? Premium Plus keeps paper-card and online guests on one guest list, with a QR code for the paper cards.
         </p>
       </div>
     </Modal>
@@ -472,7 +472,7 @@ export default function Dashboard() {
       )}
 
       {list.length > 0 && (
-        <ul className="mt-8 grid gap-6 md:grid-cols-2">
+        <ul className="mt-8 grid items-start gap-6 md:grid-cols-2" /* each card keeps its own height: no empty block in a short card */>
           {list.map((inv) => {
             const status = inv.status === 'published' && inv.ended ? 'ended' : inv.status
             const names = inv.partnerOne || inv.partnerTwo || inv.celebrant ? invitationTitle(inv) : 'Untitled invitation'

@@ -136,7 +136,8 @@ function issueText(r) {
   if (r.status === 'error') {
     if (r.errors.name) return { tone: 'error', title: r.errors.name.includes('100') ? 'Needs fixing: name too long' : 'Needs fixing: no guest name', text: r.errors.name }
     if (r.errors.notes) return { tone: 'error', title: 'Needs fixing: notes too long', text: r.errors.notes }
-    if (r.errors.displayName) return { tone: 'error', title: 'Needs fixing: name on invitation too long', text: r.errors.displayName }
+    if (r.errors.displayName)
+      return { tone: 'error', title: r.errors.displayName.includes('100') ? 'Needs fixing: name on invitation too long' : 'Needs fixing: no name on invitation', text: r.errors.displayName }
     return { tone: 'error', title: 'Needs fixing', text: Object.values(r.errors).join(' ') }
   }
   if (r.status === 'shared') {
@@ -152,12 +153,12 @@ function issueText(r) {
     }
   }
   if (r.status === 'repeat') {
-    const sameName = d.physical && d.on === 'name' ? ' If this is a different person, give one of them a different name with “Fix here” (e.g. “Amal Perera (Kandy)”) — guests find themselves by name on the QR page.' : ''
+    const sameName = d.physical ? ' If this is a different person, give one of them a different name on the invitation with “Fix here” (e.g. “Mr & Mrs Amal Perera (Kandy)”) — guests find themselves on the QR page by the name on their card.' : ''
     return { tone: 'repeat', title: 'Repeated in this file', text: `Same guest as row ${d.row}${d.guestName ? ` (${d.guestName})` : ''}, so this row is skipped.${sameName}` }
   }
   if (r.status === 'changed' || r.status === 'same') {
     const why = d.on === 'phone' ? `same phone number, ${d.guestPhone}` : d.on === 'email' ? `same email, ${d.guestEmail}` : d.on === 'displayName' ? 'same name on the invitation' : 'same name'
-    const sameName = d.physical ? ' A different person with the same name? Give them a different name with “Fix here”.' : ''
+    const sameName = d.physical ? ' A different person with the same name on their card? Give them a different name on the invitation with “Fix here”.' : ''
     if (r.status === 'changed')
       return { tone: 'changed', title: 'On your list, with different details', text: `${d.guestName} is already on your list (${why}). The file has different details:${sameName}`, changes: d.changes, problems: notCopied(r) }
     return { tone: 'same', title: 'Already on your list', text: `${d.guestName} is already on your list (${why}). Nothing to do.${sameName}`, problems: notCopied(r) }
@@ -209,6 +210,8 @@ export default function ImportGuests() {
   // For a file without a Card type column: everyone in it is… (starts on the usual type)
   const [fileCard, setFileCard] = useState(null)
   const fields = FIELDS.filter((f) => (f.key === 'cardType' ? cardMode === 'mixed' : f.key === 'phone' ? cardMode !== 'printed' : true))
+    // Printed cards: the name on each card is what guests type on the QR page, so it's needed
+    .map((f) => (f.key === 'displayName' && cardMode === 'printed' ? { ...f, required: true } : f))
   const [file, setFile] = useState(null) // { name, size }
   const [sheet, setSheet] = useState(null) // { headers, rows }
   const [fileError, setFileError] = useState('')
@@ -562,7 +565,7 @@ export default function ImportGuests() {
             </ul>
             <p className="mt-3 text-body-sm text-on-surface-variant">
               {cardMode === 'printed'
-                ? 'One card per row. Use each name as written on the card: guests type it to find themselves. No phone numbers needed.'
+                ? 'One card per row. “Name on invitation” is the name written on the card — it’s required, because guests type it on the QR page to find themselves. No phone numbers needed.'
                 : 'One person per row. Plus-ones can’t be added. Add a phone number to share by WhatsApp.'}
             </p>
             {cardMode === 'mixed' && (
@@ -719,6 +722,12 @@ export default function ImportGuests() {
               Choose the column that has your guests’ names. It’s needed to greet each guest by name.
             </div>
           )}
+          {cardMode === 'printed' && mapping.name >= 0 && mapping.displayName < 0 && (
+            <div className="mt-4 flex items-start gap-2 rounded-lg border border-error bg-error-container px-4 py-3 text-body-sm text-on-error-container" role="alert">
+              <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+              Choose the column with the name written on each card. Guests type that name on the QR page to find themselves.
+            </div>
+          )}
           <div className="mt-4">
             <FormAlert>{error}</FormAlert>
           </div>
@@ -788,7 +797,7 @@ export default function ImportGuests() {
             <button type="button" className="btn-secondary" onClick={() => setStep(1)}>
               <ArrowLeft size={16} aria-hidden="true" /> Change file
             </button>
-            <button type="button" className="btn-primary" disabled={mapping.name < 0 || checking} onClick={goToReview}>
+            <button type="button" className="btn-primary" disabled={mapping.name < 0 || (cardMode === 'printed' && mapping.displayName < 0) || checking} onClick={goToReview}>
               {checking ? 'Checking your guests…' : 'Check my guests'} {!checking && <ArrowRight size={16} aria-hidden="true" />}
             </button>
           </div>

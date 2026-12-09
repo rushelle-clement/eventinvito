@@ -58,7 +58,7 @@ describe("Printed Cards package", () => {
         assert.equal(pub.body.user.freeCredits, 1, "the free card isn't touched");
     });
 
-    it("paper and online together is Premium Plus: no free card or Premium invitation next to printed cards", async () => {
+    it("printed cards can sit next to any other invitations (free card or Premium)", async () => {
         const c = await registerUser("Both", { plan: null });
         const admin = await registerUser("Admin2", { plan: null });
         await models.User.updateOne({ email: admin.email }, { $set: { role: "admin" } });
@@ -68,16 +68,23 @@ describe("Printed Cards package", () => {
         await api().post(`/api/admin/invitations/${printed}/upgrade`).set(auth(admin.token));
         assert.equal((await api().post(`/api/invitations/${printed}/publish`).set(auth(c.token))).status, 200);
 
-        // The free card (online) next to printed cards: refused
+        // The free card (online) next to printed cards: fine
         const online = (await create(c.token, { templateKey: "ivory-classic" })).body.invitation.id;
         await api().patch(`/api/invitations/${online}`).set(auth(c.token)).send({ ...details, address: "77 Galle Road" });
         const free = await api().post(`/api/invitations/${online}/publish`).set(auth(c.token));
-        assert.equal(free.status, 403);
-        assert.equal(free.body.code, "needs_plus");
-        // As Premium Plus it's fine (its QR code is for the paper-card guests)
-        await api().post(`/api/invitations/${online}/upgrade`).set(auth(c.token)).send({ plan: "plus" });
-        await api().post(`/api/admin/invitations/${online}/upgrade`).set(auth(admin.token));
-        assert.equal((await api().post(`/api/invitations/${online}/publish`).set(auth(c.token))).status, 200);
+        assert.equal(free.status, 200, JSON.stringify(free.body));
+
+        // …and a second printed card after the online one: fine too
+        const printed2 = (await create(c.token, { printed: true, eventType: "wedding" })).body.invitation.id;
+        await api().patch(`/api/invitations/${printed2}`).set(auth(c.token)).send(details);
+        await api().post(`/api/invitations/${printed2}/upgrade`).set(auth(c.token)).send({ plan: "printed" });
+        await api().post(`/api/admin/invitations/${printed2}/upgrade`).set(auth(admin.token));
+        // paid for: the QR code can be downloaded before publishing
+        const before = (await api().get(`/api/invitations/${printed2}`).set(auth(c.token))).body.invitation;
+        assert.equal(before.qr.locked, false);
+        assert.ok(before.qr.code);
+        const second = await api().post(`/api/invitations/${printed2}/publish`).set(auth(c.token));
+        assert.equal(second.status, 200, JSON.stringify(second.body));
     });
 
     it("needs a reply-by date and publishes with a printed-cards credit, not a Premium one", async () => {
@@ -105,7 +112,7 @@ describe("Printed Cards package", () => {
     });
 
     it("gives every guest a physical card, with no phone, and replies come by QR", async () => {
-        const add = await api().post(`/api/invitations/${id}/guests`).set(auth(couple.token)).send({ name: "Amal Perera", phone: "0771234567", cardType: "online" });
+        const add = await api().post(`/api/invitations/${id}/guests`).set(auth(couple.token)).send({ name: "Amal Perera", displayName: "Amal Perera", phone: "0771234567", cardType: "online" });
         assert.equal(add.status, 201);
         assert.equal(add.body.guest.cardType, "physical");
         assert.equal(add.body.guest.phone, "");
@@ -114,7 +121,7 @@ describe("Printed Cards package", () => {
         assert.equal(edit.body.guest.cardType, "physical");
         assert.equal(edit.body.guest.phone, "");
 
-        const imp = await api().post(`/api/invitations/${id}/guests/import`).set(auth(couple.token)).send({ rows: [{ row: 2, name: "Kamala Fernando", phone: "0712345678" }], dryRun: false, cardType: "online" });
+        const imp = await api().post(`/api/invitations/${id}/guests/import`).set(auth(couple.token)).send({ rows: [{ row: 2, name: "Kamala Fernando", displayName: "Kamala Fernando", phone: "0712345678" }], dryRun: false, cardType: "online" });
         assert.equal(imp.status, 200);
         assert.equal(imp.body.cardType, "physical");
         const saved = await models.Guest.findOne({ invitation: id, name: "Kamala Fernando" });
@@ -130,7 +137,7 @@ describe("Printed Cards package", () => {
     });
 
     it("allows 150 guests", async () => {
-        const rows = Array.from({ length: 149 }, (_, i) => ({ row: i + 2, name: `Guest ${i + 1}` }));
+        const rows = Array.from({ length: 149 }, (_, i) => ({ row: i + 2, name: `Guest ${i + 1}`, displayName: `Guest ${i + 1}` }));
         const over = await api().post(`/api/invitations/${id}/guests/import`).set(auth(couple.token)).send({ rows, dryRun: true });
         assert.equal(over.status, 403);
         assert.equal(over.body.code, "guest_limit");
@@ -145,7 +152,7 @@ describe("Printed Cards package", () => {
         assert.match(on.body.message, /Premium Plus/);
 
         const add = (body) => api().post(`/api/invitations/${id}/guests`).set(auth(couple.token)).send(body);
-        const asked = (await add({ name: "Wants A Link", phone: "0771112233", cardType: "online" })).body.guest;
+        const asked = (await add({ name: "Wants A Link", displayName: "Wants A Link", phone: "0771112233", cardType: "online" })).body.guest;
         assert.equal(asked.cardType, "physical");
         assert.equal(asked.phone, "");
 
