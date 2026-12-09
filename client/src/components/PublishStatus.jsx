@@ -13,11 +13,14 @@ import ContactLine from './ContactLine'
 import UpgradeModal from './UpgradeModal'
 
 // compact: one line for the Dashboard card; otherwise a banner. note: an extra line when live
-export default function PublishStatus({ invitation, onPublished, compact = false, note = '' }) {
+export default function PublishStatus({ invitation, onPublished, compact = false, note = '', onGuestsPage = false }) {
   const { user, updateUser } = useAuth()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [buying, setBuying] = useState(false)
+  const [noGuests, setNoGuests] = useState(false)
+  // The first publish needs at least one guest (the Dashboard knows the count; elsewhere the server says)
+  const needsGuests = !invitation.publishedAt && (invitation.guestCounts ? !invitation.guestCounts.total : noGuests)
   const live = invitation.status === 'published' && !invitation.ended
   const missing = invitation.missingForPublish?.length || 0
   const credit = publishCredit({ printed: invitation.printed, paid: invitation.paid, paidKind: invitation.paidKind, freeDesign: invitation.tier === 'free', plan: invitation.plan, requestedPlan: invitation.requestedPlan }, user)
@@ -31,7 +34,8 @@ export default function PublishStatus({ invitation, onPublished, compact = false
       updateUser(d.user)
       onPublished?.(d.invitation)
     } catch (err) {
-      setError(err.message)
+      if (err.code === 'no_guests') setNoGuests(true)
+      else setError(err.message)
     } finally {
       setBusy(false)
     }
@@ -56,6 +60,15 @@ export default function PublishStatus({ invitation, onPublished, compact = false
     <a href="/#pricing" className="btn-secondary shrink-0 px-4 py-2 text-body-sm">
       See the packages
     </a>
+  ) : needsGuests ? (
+    // Publishing comes after the guest list: at least one guest first
+    onGuestsPage ? (
+      <span className="shrink-0 rounded-full bg-blush-tint px-3 py-1.5 text-body-sm text-gold-text">Add a guest to publish</span>
+    ) : (
+      <Link to={`/invitations/${invitation.id}/guests`} className="btn-secondary shrink-0 px-4 py-2 text-body-sm">
+        Add guests to publish
+      </Link>
+    )
   ) : (
     <button type="button" className="btn-primary shrink-0 px-4 py-2 text-body-sm" onClick={publish} disabled={busy}>
       <Send size={15} aria-hidden="true" /> {busy ? 'Publishing…' : invitation.status === 'unpublished' ? 'Publish again' : 'Publish'}

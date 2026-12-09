@@ -29,9 +29,9 @@ function Page({ title, intro, children }) {
   )
 }
 
-function Part({ title, children }) {
+function Part({ title, id, children }) {
   return (
-    <section>
+    <section id={id} className="scroll-mt-24">
       <h2 className="font-serif text-headline-sm text-espresso">{title}</h2>
       <div className="mt-3 space-y-3 text-body-md text-on-surface-variant">{children}</div>
     </section>
@@ -185,8 +185,49 @@ export function TermsOfUse() {
             contact us and we’ll sort it out.
           </li>
           <li>
-            <B>Signature (custom design):</B> we agree the design with you, deliver within 3–5 working days after we have everything we need, and include two rounds of changes. After your event, the design may be
-            offered to other couples, without your names, photos or details.
+            <B>Signature (custom design):</B> see Custom designs below.
+          </li>
+        </List>
+      </Part>
+
+      <Part title="Custom designs" id="custom-designs">
+        <p>
+          These apply to an invitation design we make for you (Signature).{' '}
+          <Link to="/custom-design" className="font-semibold text-gold-text underline underline-offset-4">
+            How custom designs work
+          </Link>
+          .
+        </p>
+        <List>
+          <li>
+            <B>Your brief is final once the advance is paid.</B> Before paying, send us everything you want (theme, colours, style, layout ideas, photos and wording); we send you a summary to confirm. We design
+            exactly that brief. A new theme or a different concept is a new design with a new quote.
+          </li>
+          <li>
+            <B>Price.</B> The price depends on the design and is quoted for each request. It includes the Signature package for one invitation. The price we confirm on WhatsApp before work starts is the price you pay.
+          </li>
+          <li>
+            <B>50% advance before we start.</B> Work starts after the advance is paid. The advance payment is non-refundable.
+          </li>
+          <li>
+            <B>Your package can’t be changed after the advance is paid.</B> A custom design is made on the Signature package, and once the advance is paid it can’t be moved to another package.
+          </li>
+          <li>
+            <B>Time.</B> The first preview is ready in about 3–5 working days, counted from when we have the advance and all your material. Material sent late moves the date.
+          </li>
+          <li>
+            <B>Two rounds of changes are included</B>, for adjusting the design we made (colours, sizes, positions and small details). One round is one message with all its changes. More rounds are charged
+            extra, quoted first. Changing your names, date, venue, wording, photos or music is not a round: you do it yourself in your account.
+          </li>
+          <li>
+            <B>Only the design is custom.</B> The features stay as in Signature; we don’t build new features or change how the invitation works for one couple.
+          </li>
+          <li>
+            <B>Final payment.</B> Until the remaining 50% is paid, your invitation shows a “Sample” watermark and can’t be published. After we’ve checked the receipt, we switch Signature on and you can publish.
+          </li>
+          <li>Only send photos, logos and artwork you own or are allowed to use. We can’t include cartoon characters, brand logos or other people’s artwork.</li>
+          <li>
+            After your event, we may add the design to our public gallery for other couples. Your names, photos and details are never included.
           </li>
         </List>
       </Part>

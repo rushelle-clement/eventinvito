@@ -71,7 +71,7 @@ app.get("/api/config", (req, res) => {
     res.json({
         success: true,
         signupOpen: process.env.ALLOW_SIGNUP !== "false",
-        contact: { email: process.env.CONTACT_EMAIL || "", phone: process.env.CONTACT_PHONE || "+94 71 531 2631" }, // EventInvito's WhatsApp unless set
+        contact: { email: process.env.CONTACT_EMAIL || "", phone: process.env.CONTACT_PHONE || "+94 77 266 1536" }, // EventInvito's WhatsApp unless set
         // Reset emails can be sent (Brevo is set up): shows "Forgot password?" on the sign-in page
         passwordReset: require("./utils/email").emailConfigured(),
     });

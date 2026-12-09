@@ -388,7 +388,7 @@ async function accountInvitations(req, res) {
     const owner = await User.findById(req.params.id);
     if (!owner) throw new AppError(404, "Account not found.");
     const invitations = await Invitation.find({ owner: owner._id, status: { $ne: "archived" } })
-        .populate("template", "name tier")
+        .populate("template", "name tier custom reservedFor releasedAt")
         .sort({ createdAt: -1 });
     res.json({
         success: true,
@@ -396,10 +396,53 @@ async function accountInvitations(req, res) {
         invitations: invitations.map((i) => ({
             ...invitationSummary(i),
             design: i.template?.name || i.templateKey,
+            madeForYou: Boolean(i.template?.isReserved?.()), // their custom design: Signature
             freeDesign: i.template?.tier === "free",
             package: invitationPlan(i, owner),
             canGive: packagesFor(i, owner),
         })),
+    });
+}
+
+// POST /api/admin/users/:id/invitations  { plan, eventType } — the couple paid for another card
+// and hasn't started it yet: make a new, empty draft in their account with that package already on.
+// The package still belongs to this one invitation (no loose credit on the account).
+// plan "none": no package yet — the draft shows the "Sample" watermark and can't be published
+// until a package is given (a custom design waiting for its final payment).
+// It starts with the couple's own custom design if they have one, otherwise the first Premium
+// design for the occasion; the couple can switch design in the editor.
+const ONLINE_EVENT_FIXED = ["birthday", "corporate", "christmas"]; // designs made for one occasion
+async function newInvitationWithPackage(req, res) {
+    if (!mongoose.isValidObjectId(req.params.id)) throw new AppError(404, "Account not found.");
+    const owner = await User.findById(req.params.id);
+    if (!owner) throw new AppError(404, "Account not found.");
+    if (owner.role === "admin") throw new AppError(400, "Admins don't need a package.", undefined, "admin_account");
+    const plan = req.body?.plan;
+    if (plan !== "none" && !PAID.includes(plan)) throw new AppError(400, `Choose ${PAID.map((p) => NAMES[p]).join(", ")}, or no package yet.`, { plan: "Choose a package." }, "bad_plan");
+    const eventType = req.body?.eventType || "wedding";
+    if (!Template.EVENT_TYPES.includes(eventType)) throw new AppError(400, "Choose the type of event.", { eventType: "Choose the type of event." });
+
+    const designTypes = ONLINE_EVENT_FIXED.includes(eventType) ? [eventType] : Template.COUPLE_OCCASIONS;
+    const candidates = await Template.find({ status: "published", eventType: { $in: designTypes } }).sort({ createdAt: 1 });
+    const visible = candidates.filter((t) => t.isVisibleTo(owner));
+    const theirOwn = visible.find((t) => t.isReserved() && t.reservedFor === String(owner.email).toLowerCase());
+    const template = theirOwn || visible.find((t) => t.tier !== "free" && !t.isReserved()) || visible.find((t) => !t.isReserved()) || visible[0];
+    if (!template) throw new AppError(400, "There's no design for this type of event yet.", { eventType: "No design yet." });
+
+    const invitation = await Invitation.create({
+        owner: owner._id,
+        template: template._id,
+        templateKey: template.key,
+        templateVersion: template.version,
+        eventType,
+        ...(plan !== "none" && { plan }),
+        status: "draft",
+    });
+    invitation.template = template;
+    res.status(201).json({
+        success: true,
+        invitation: { ...invitationSummary(invitation), design: template.name, freeDesign: template.tier === "free", package: invitationPlan(invitation, owner), canGive: packagesFor(invitation, owner) },
+        message: plan === "none" ? `New invitation (no package yet) added to ${owner.name}'s dashboard.` : `New ${NAMES[plan]} invitation added to ${owner.name}'s dashboard.`,
     });
 }
 
@@ -432,6 +475,7 @@ async function customDesignJSON(t) {
         reservedFor: t.reservedFor || "",
         ownerName: owner?.name || "",
         releasedAt: t.releasedAt || null,
+        keepPrivate: Boolean(t.keepPrivate),
         // how the couple is using it
         invitation: live ? { status: live.status, ended: live.hasEnded(), onlineUntil: live.onlineUntil() } : used.length ? { status: "draft" } : null,
     };
@@ -453,21 +497,68 @@ async function updateCustomDesign(req, res) {
     if (!template || !(template.custom || template.reservedFor)) throw new AppError(404, "Custom design not found.");
     const body = req.body || {};
 
+    let draft = null;
     if ("reservedFor" in body) {
         if (template.releasedAt) throw new AppError(400, "This design is already in the collection.");
         const email = str(body.reservedFor).toLowerCase();
+        let owner = null;
         if (email) {
-            const owner = await User.findOne({ email });
+            owner = await User.findOne({ email });
             if (!owner) throw new AppError(400, "No account uses this email. Ask the couple to sign up first, or create their account above.", { reservedFor: "No account with this email." });
             if (owner.role === "admin") throw new AppError(400, "Choose a couple's account, not an admin account.", { reservedFor: "This is an admin account." });
         }
+        const before = template.reservedFor;
         template.reservedFor = email || undefined;
+        // Taken away from a couple: their unpublished drafts with it move to a regular design
+        if (before && before !== email) await moveDraftsOffDesign(before, template);
+        // Given to a couple: their draft with it, ready on their dashboard (no package yet: it shows
+        // the watermark until the admin gives it Signature after the final payment)
+        if (owner && body.createDraft !== false) {
+            await template.save();
+            draft = await draftWithDesign(owner, template);
+        }
     }
+    if ("keepPrivate" in body) template.keepPrivate = body.keepPrivate === true;
     if (body.release === true) {
+        if (template.keepPrivate) throw new AppError(400, "This design is kept private. Turn off “Keep private” first.", undefined, "kept_private");
         template.releasedAt = new Date();
     }
     await template.save();
-    res.json({ success: true, design: await customDesignJSON(template) });
+    res.json({ success: true, design: await customDesignJSON(template), ...(draft && { draft: { id: draft.invitation._id.toString(), created: draft.created } }) });
+}
+
+// The couple's draft with their custom design: their existing one (not archived), or a new empty one
+async function draftWithDesign(owner, template) {
+    const existing = await Invitation.findOne({ owner: owner._id, templateKey: template.key, status: { $ne: "archived" } });
+    if (existing) return { invitation: existing, created: false };
+    const draft = await Invitation.create({
+        owner: owner._id,
+        template: template._id,
+        templateKey: template.key,
+        templateVersion: template.version,
+        eventType: template.eventType || "wedding",
+        status: "draft",
+    });
+    return { invitation: draft, created: true };
+}
+
+// Drafts (never published) of the couple a design was taken from, switched to the first regular
+// Premium design for the occasion; their details stay. Published invitations keep their design.
+async function moveDraftsOffDesign(email, template) {
+    const owner = await User.findOne({ email });
+    if (!owner) return;
+    const drafts = await Invitation.find({ owner: owner._id, templateKey: template.key, publishedAt: null, status: { $in: ["draft", "unpublished"] } });
+    if (!drafts.length) return;
+    const types = ["birthday", "corporate", "christmas"].includes(template.eventType) ? [template.eventType] : Template.COUPLE_OCCASIONS;
+    const regular = (await Template.find({ status: "published", eventType: { $in: types } }).sort({ createdAt: 1 })).filter((t) => !t.isReserved());
+    const next = regular.find((t) => t.tier !== "free") || regular[0];
+    if (!next) return;
+    for (const d of drafts) {
+        d.template = next._id;
+        d.templateKey = next.key;
+        d.templateVersion = next.version;
+        await d.save();
+    }
 }
 
 // A readable random password for new accounts: 3 groups of letters/digits, e.g. "k7dp-qm4x-2hwa"
@@ -488,4 +579,5 @@ module.exports = {
     activateUpgrade,
     accountInvitations,
     givePackage,
+    newInvitationWithPackage,
     activateAccount, listInvitations, updateInvitationLocks, PLAN_CREDITS, listCustomDesigns, updateCustomDesign, listAccounts, createUserAccount, updateUserAccount, passwordSuggestion };

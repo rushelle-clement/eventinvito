@@ -11,6 +11,8 @@ process.env.CLIENT_URL = "http://localhost:5173";
 // credits here. accounts.test.js checks the real rules (sign-up closed, one credit per invitation).
 process.env.ALLOW_SIGNUP = "true";
 process.env.SIGNUP_CREDITS = "50";
+// Most tests publish without adding guests first; publishRules.test.js checks the real rule.
+process.env.TEST_PUBLISH_WITHOUT_GUESTS = "1";
 
 const mongoose = require("mongoose");
 const request = require("supertest");

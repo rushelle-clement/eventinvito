@@ -1,6 +1,6 @@
 // Accounts and sign-in (test plan: ACC-…)
 const { test, expect } = require('@playwright/test')
-const { couple, uid, signIn, admin, ok, PASSWORD } = require('./helpers')
+const { couple, uid, signIn, admin, ok, PASSWORD, ADMIN } = require('./helpers')
 
 test.describe('Accounts & sign-in', () => {
   test('ACC-01 sign up lands on the dashboard with the free card (first click works)', async ({ page }) => {
@@ -99,5 +99,32 @@ test.describe('Accounts & sign-in', () => {
     await expect(page).toHaveURL(/\/signin/)
     const r = await ok('/auth/login', { method: 'POST', body: { email: c.email, password: 'BrandNew123' } })
     expect(r.token).toBeTruthy()
+  })
+
+  test('ACC-10 an admin types the admin sign-in code after the password; a wrong code is refused', async ({ page }) => {
+    await page.goto('/signin')
+    await page.getByLabel('Email address').fill(ADMIN.email)
+    await page.getByLabel('Password', { exact: true }).fill(ADMIN.password)
+    await page.getByRole('button', { name: /sign in/i }).click()
+    const code = page.getByLabel('Admin sign-in code')
+    await expect(code).toBeVisible()
+    await expect(page).toHaveURL(/\/signin/)
+    await code.fill('111111')
+    await page.getByRole('button', { name: /sign in/i }).click()
+    await expect(page.getByText("That sign-in code isn't right.").first()).toBeVisible()
+    await expect(page).toHaveURL(/\/signin/)
+    await code.fill(ADMIN.code)
+    await page.getByRole('button', { name: /sign in/i }).click()
+    await expect(page).not.toHaveURL(/\/signin/)
+  })
+
+  test('ACC-11 couples never see the admin code box', async ({ page }) => {
+    const c = await couple()
+    await page.goto('/signin')
+    await page.getByLabel('Email address').fill(c.email)
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
+    await page.getByRole('button', { name: /sign in/i }).click()
+    await expect(page).toHaveURL(/\/dashboard$/)
+    await expect(page.getByLabel('Admin sign-in code')).toHaveCount(0)
   })
 })

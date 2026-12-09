@@ -26,6 +26,9 @@ Object.assign(process.env, {
     ALLOW_SIGNUP: "true",
     SIGNUP_CREDITS: "0",
     LOCK_AFTER_EVENT: "",
+    ADMIN_LOGIN_CODE: ADMIN.code, // admins type it after their password
+    // Most tests publish without adding guests first (E2E_GUEST_RULE=1 keeps the real rule)
+    TEST_PUBLISH_WITHOUT_GUESTS: process.env.E2E_GUEST_RULE === "1" ? "" : "1",
     CONTACT_EMAIL: "hello@eventinvito.test",
     CONTACT_PHONE: "0771234567",
     CLOUDINARY_CLOUD_NAME: "e2ecloud", // photo links only (uploads stay off: no key or secret); tests answer them from fixtures/

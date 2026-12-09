@@ -45,6 +45,8 @@ const templateSchema = new mongoose.Schema(
         custom: { type: Boolean, default: false },
         reservedFor: { type: String, lowercase: true, trim: true },
         releasedAt: { type: Date },
+        // The couple asked to keep their custom design to themselves: it never joins the collection
+        keepPrivate: { type: Boolean, default: false },
     },
     { timestamps: true }
 );

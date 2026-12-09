@@ -1,7 +1,7 @@
 // Explore Invitations — template gallery (based on the Stitch "Explore Invitations" screen).
 // Public: anyone can browse; choosing a design requires signing in.
 
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { Eye, Search, Sparkles } from 'lucide-react'
 import TierBadge from '../components/TierBadge'
@@ -15,7 +15,6 @@ import { getTheme, sampleInvitation } from '../templates/themes'
 import { CATEGORIES, categoryOf, categoryOfDesign } from '../lib/categories'
 import Loader from '../components/Loader'
 import SampleWatermark from '../components/SampleWatermark'
-import Pagination from '../components/Pagination'
 
 const PLANS = [
   { value: 'all', label: 'All designs' },
@@ -23,8 +22,8 @@ const PLANS = [
   { value: 'premium', label: 'Premium' },
 ]
 
-// Designs per page
-const PAGE_SIZE = 24
+// Designs shown at first, and added each time the visitor scrolls near the end (endless scrolling)
+const BATCH = 24
 
 // The main occasion categories (no sub-filters): lib/categories.js
 const OCCASIONS = [{ value: 'all', label: 'All Occasions' }, ...CATEGORIES]
@@ -41,6 +40,26 @@ function matches(terms, fields) {
   if (!terms.length) return true
   const words = wordsOf(fields.join(' '))
   return terms.every((term) => words.some((w) => w.startsWith(term)))
+}
+
+// Free and Premium designs spread evenly through the list (each keeps the server's order), so the
+// gallery doesn't open with a block of free cards. Always the same order, so coming back from a
+// preview finds every design where it was.
+function mixed(list) {
+  const custom = list.filter((t) => t.custom)
+  const free = list.filter((t) => !t.custom && t.tier === 'free')
+  const premium = list.filter((t) => !t.custom && t.tier !== 'free')
+  const out = [...custom]
+  let f = 0
+  let p = 0
+  while (f < free.length || p < premium.length) {
+    // take whichever group is further behind its fair share, Premium first on a tie
+    const freeShare = free.length ? f / free.length : 1
+    const premiumShare = premium.length ? p / premium.length : 1
+    if (p < premium.length && premiumShare <= freeShare) out.push(premium[p++])
+    else out.push(free[f++])
+  }
+  return out
 }
 
 export default function Templates() {
@@ -64,23 +83,36 @@ export default function Templates() {
     const next = new URLSearchParams(window.location.search)
     if (!value || value === empty) next.delete(name)
     else next.set(name, value)
-    next.delete('page') // a new filter starts again from page 1
+    next.delete('page') // (older links had ?page=)
     setParams(next, { replace: true })
+    setCount(BATCH) // a new filter starts again from the top of its list
   }
   const setOccasion = (v) => setFilter('occasion', v, 'all')
   const setPlan = (v) => setFilter('plan', v, 'all')
   const setQuery = (v) => setFilter('q', v, '')
+  // How many designs are on the page: grows as the visitor scrolls. Coming back from a preview,
+  // it's as many as before, so the page can scroll back to the same design.
+  const [count, setCount] = useState(() => {
+    if (navigationType !== 'POP') return BATCH
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(SCROLL_KEY) || 'null')
+      return saved && saved.search === window.location.search && saved.count > BATCH ? saved.count : BATCH
+    } catch {
+      return BATCH
+    }
+  })
+  const moreRef = useRef(null)
   const [previewing, setPreviewing] = useState(null)
   const [creating, setCreating] = useState('')
   const [createError, setCreateError] = useState('')
 
   // Signed in, a Signature couple's own custom design is included (first, "Made for you")
   useEffect(() => {
-    const rank = (t) => (t.custom ? 0 : t.tier === 'free' ? 1 : 2)
     api('/templates')
-      // Their custom design, then free designs, then Premium (each keeps the server's order)
+      // Their custom design first, then free and Premium designs mixed together
       .then((data) => {
-        cachedTemplates = [...data.templates].sort((a, b) => rank(a) - rank(b))
+        // A couple's own custom design is on their dashboard, not in the gallery
+        cachedTemplates = mixed(data.templates.filter((t) => !t.custom))
         setTemplates(cachedTemplates)
       })
       .catch((err) => setLoadError(err.message))
@@ -103,7 +135,7 @@ export default function Templates() {
   // Remember the scroll position when leaving for a preview
   function rememberScroll() {
     try {
-      sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ search: location.search, y: window.scrollY }))
+      sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ search: location.search, y: window.scrollY, count }))
     } catch {
       // storage blocked: coming back starts at the top
     }
@@ -122,17 +154,20 @@ export default function Templates() {
     const tagged = list.filter((t) => matches(terms, t.styleTags || []))
     return [...tagged, ...list.filter((t) => !tagged.includes(t))]
   }, [templates, category, plan, query])
-  // One page of designs; the page is in the address too (?page=2), so Back from a preview returns to it
-  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
-  const page = Math.min(pageCount, Math.max(1, parseInt(params.get('page'), 10) || 1))
-  const shown = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-  function goToPage(n) {
-    const next = new URLSearchParams(window.location.search)
-    if (n > 1) next.set('page', String(n))
-    else next.delete('page')
-    setParams(next)
-    document.getElementById('designs')?.scrollIntoView({ block: 'start' })
-  }
+  const shown = visible.slice(0, count)
+  const hasMore = shown.length < visible.length
+
+  // Endless scrolling: when the end of the list comes near, add the next designs. (Each design's
+  // picture is only drawn once it's near the screen, so a long list stays light.)
+  useEffect(() => {
+    const el = moreRef.current
+    if (!el || !hasMore || typeof IntersectionObserver === 'undefined') return undefined
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setCount((c) => c + BATCH)
+    }, { rootMargin: '900px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [hasMore, count])
   // a category with no designs at all yet shows "Coming soon" (not "no match")
   const comingSoon = !!category && !templates?.some((t) => category.types.includes(t.eventType))
 
@@ -162,6 +197,23 @@ export default function Templates() {
       <p className="mt-3 max-w-2xl text-body-lg text-on-surface-variant">
         Pick a design, add your details, and preview it exactly as your guests will see it.
       </p>
+
+      {/* Ribbon: the custom design service (Signature) */}
+      <Link
+        to="/custom-design"
+        className="group mt-6 flex flex-col gap-2 rounded-xl border border-gold/50 bg-[linear-gradient(100deg,#fbf3e2,#fffaf0_45%,#f6e8c8)] px-5 py-3.5 text-espresso shadow-sheet transition-shadow hover:shadow-md sm:flex-row sm:items-center sm:justify-between"
+      >
+        <span className="flex items-center gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-espresso text-gold" aria-hidden="true">
+            <Sparkles size={17} />
+          </span>
+          <span>
+            <span className="block font-semibold">Need a custom design?</span>
+            <span className="block text-body-sm text-on-surface-variant">Tell us your ideas and we’ll design an invitation only for you.</span>
+          </span>
+        </span>
+        <span className="shrink-0 pl-12 text-body-sm font-semibold text-gold-text group-hover:underline sm:pl-0">See how it works →</span>
+      </Link>
 
       {/* Search + filters */}
       <div className="card mt-8 p-4 sm:p-5">
@@ -282,7 +334,17 @@ export default function Templates() {
                 </li>
               ))}
             </ul>
-            <Pagination page={page} pageSize={PAGE_SIZE} total={visible.length} onPage={goToPage} sizes={[PAGE_SIZE]} label="Design pages" className="mt-8" />
+            {/* More designs load as this comes near; the button is for anyone it doesn't reach */}
+            <div ref={moreRef} className="mt-8 flex flex-col items-center gap-3 text-center">
+              <p className="text-body-sm text-on-surface-variant" aria-live="polite">
+                Showing {shown.length} of {visible.length} design{visible.length === 1 ? '' : 's'}
+              </p>
+              {hasMore && (
+                <button type="button" className="btn-secondary px-5 py-2 text-body-sm" onClick={() => setCount((c) => c + BATCH)}>
+                  Show more designs
+                </button>
+              )}
+            </div>
             </>
           )}
         </>

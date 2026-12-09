@@ -109,6 +109,84 @@ describe("Custom designs", () => {
             assert.equal(me.freeCredits, 0);
         });
 
+        it("keeps a design private after the event when the admin switches on Keep private", async () => {
+            const c = await registerUser("Private couple");
+            await models.Template.create({ key: "made-private", name: "Private Pair", status: "published", tier: "premium", custom: true });
+            await assign("made-private", { reservedFor: c.email });
+            const on = await assign("made-private", { keepPrivate: true });
+            assert.equal(on.status, 200);
+            assert.equal(on.body.design.keepPrivate, true);
+            assert.equal((await assign("made-private", { release: true })).status, 400, "can't be released by hand while private");
+
+            const id = await createPublishedInvitation(c.token);
+            await api().patch(`/api/invitations/${id}`).set(auth(c.token)).send({ templateKey: "made-private" });
+            await models.Invitation.updateOne({ _id: id }, { $set: { eventDate: colomboDay(-3), rsvpDeadline: colomboDay(-5), ceremonies: [] } });
+            await releaseFinishedDesigns({ force: true });
+            assert.ok(!(await keys()).includes("made-private"), "still private after the event");
+
+            // switched off again: it joins the collection
+            assert.equal((await assign("made-private", { keepPrivate: false })).body.design.keepPrivate, false);
+            await releaseFinishedDesigns({ force: true });
+            assert.ok((await keys()).includes("made-private"));
+        });
+
+        it("makes a watermarked draft with no package, on the couple's own design, that can't be published until it's paid", async () => {
+            const c = await registerUser("Waiting couple", { plan: null });
+            // like a real new account: no Premium credits of its own (tests normally hand out 50)
+            await models.User.updateOne({ email: c.email }, { $set: { publishCredits: 0, credits: {} } });
+            await models.Template.create({ key: "made-waiting", name: "Waiting Pair", status: "published", tier: "premium", eventType: "wedding", custom: true });
+            await assign("made-waiting", { reservedFor: c.email });
+            const made = await api().post(`/api/admin/users/${c.user.id}/invitations`).set(auth(admin)).send({ plan: "none", eventType: "wedding" });
+            assert.equal(made.status, 201, JSON.stringify(made.body));
+            const id = made.body.invitation.id;
+            const inv = await models.Invitation.findById(id);
+            assert.equal(inv.templateKey, "made-waiting", "starts with their custom design");
+            assert.equal(inv.plan, undefined);
+
+            await api().patch(`/api/invitations/${id}`).set(auth(c.token)).send(COMPLETE());
+            const before = await api().post(`/api/invitations/${id}/publish`).set(auth(c.token));
+            assert.ok(before.status >= 400, "no package: can't publish");
+
+            const give = await api().post(`/api/admin/invitations/${id}/package`).set(auth(admin)).send({ plan: "signature" });
+            assert.equal(give.status, 200, JSON.stringify(give.body));
+            const after = await api().post(`/api/invitations/${id}/publish`).set(auth(c.token));
+            assert.equal(after.status, 200, JSON.stringify(after.body));
+        });
+
+        it("makes the couple's draft when it's given, shows it as Made for you, and moves drafts off it when taken away", async () => {
+            const c = await registerUser("Draft couple", { plan: null });
+            await models.Template.create({ key: "made-draft", name: "Draft Pair", status: "published", tier: "premium", eventType: "wedding", custom: true });
+            const given = await assign("made-draft", { reservedFor: c.email });
+            assert.equal(given.status, 200, JSON.stringify(given.body));
+            assert.equal(given.body.draft.created, true);
+            const mine = (await api().get("/api/invitations").set(auth(c.token))).body.invitations;
+            assert.equal(mine.length, 1);
+            assert.equal(mine[0].templateKey, "made-draft");
+            assert.equal(mine[0].madeForYou, true);
+            assert.equal(mine[0].status, "draft");
+            assert.ok(!mine[0].plan, "no package yet");
+
+            // giving it again doesn't make a second draft
+            const again = await assign("made-draft", { reservedFor: c.email });
+            assert.equal(again.body.draft.created, false);
+            assert.equal((await api().get("/api/invitations").set(auth(c.token))).body.invitations.length, 1);
+
+            // the admin can skip the draft
+            const d = await registerUser("No draft couple", { plan: null });
+            await models.Template.create({ key: "made-nodraft", name: "No Draft", status: "published", tier: "premium", eventType: "wedding", custom: true });
+            const skipped = await assign("made-nodraft", { reservedFor: d.email, createDraft: false });
+            assert.ok(!skipped.body.draft);
+            assert.equal((await api().get("/api/invitations").set(auth(d.token))).body.invitations.length, 0);
+
+            // taken away (given to someone else): the first couple's draft keeps its details on a regular design
+            await api().patch(`/api/invitations/${mine[0].id}`).set(auth(c.token)).send({ partnerOne: "Kept", partnerTwo: "Details" });
+            await assign("made-draft", { reservedFor: d.email, createDraft: false });
+            const moved = await models.Invitation.findById(mine[0].id).populate("template");
+            assert.notEqual(moved.templateKey, "made-draft");
+            assert.equal(moved.partnerOne, "Kept");
+            assert.ok(!moved.template.isReserved());
+        });
+
         it("adds it to the collection when the admin chooses", async () => {
             const res = await assign("made-for-dilini", { release: true });
             assert.equal(res.body.design.status, "collection");

@@ -395,6 +395,23 @@ export const THEMES = {
     namesStyle: 'normal',
     bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
   },
+  safa: {
+    // Safa (a custom Nikah design): modern and simple, white with fine gold lines, deep brown ink
+    layout: 'classic',
+    page: '#fdfbf6',
+    card: '#ffffff',
+    text: '#2b2418',
+    muted: '#6b604e',
+    accent: '#8a6a2c', // gold-brown, dark enough for white button text
+    accentText: '#866428',
+    onAccent: '#ffffff',
+    soft: '#f6efe0',
+    border: '#ece2cc',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
   'emerald-arch': {
     // Emerald Arch (a Nikah design): deep emerald, ivory and gold; lanterns, arches, geometric stars
     layout: 'classic',
@@ -1165,6 +1182,23 @@ export const SAMPLE_EXTRAS = {
     venueName: 'මවුන්ට් ලැවීනියා හෝටලය',
     address: 'හෝටල් පාර, ගල්කිස්ස',
     dressCode: 'සාම්ප්‍රදායික ඇඳුම්',
+  },
+  safa: {
+    partnerOne: 'Aisha',
+    partnerTwo: 'Imran',
+    hostLine: '',
+    blessing: NIKAH_WORDING.blessing,
+    partnerOneParents: 'Daughter of Mr. & Mrs. Riyaz Hameed',
+    partnerTwoParents: 'Son of Mr. & Mrs. Fazil Mohamed',
+    message: NIKAH_WORDING.message,
+    inviteLine: NIKAH_WORDING.inviteLine,
+    venueName: 'Cinnamon Grand, Colombo',
+    address: '77 Galle Road, Colombo 03',
+    dressCode: 'Modest formal',
+    ceremonies: [
+      { name: 'Nikah ceremony', date: '', time: '16:00', venue: 'Dewatagaha Mosque, Colombo', note: '' },
+      { name: 'Walima', date: '', time: '19:30', venue: 'Cinnamon Grand, Colombo', note: '' },
+    ],
   },
   barakah: {
     partnerOne: 'Mariam',

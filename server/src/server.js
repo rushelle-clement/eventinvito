@@ -17,12 +17,22 @@ async function startServer() {
         .then((n) => n && console.log(`Marked ${n} Printed Cards account(s)`))
         .catch((err) => console.error("Printed Cards tidy-up failed:", err.message));
 
+    if (!(process.env.ADMIN_LOGIN_CODE || "").trim()) {
+        console.warn("ADMIN_LOGIN_CODE is not set: admins sign in with their password only.");
+    }
+
     // Guests' phone numbers and emails are deleted 60 days after their event
     require("./utils/contactRetention").startContactRetention();
 
     const server = app.listen(PORT, () => {
         console.log(`EventInvito API running on port ${PORT}`);
     });
+
+    // Keep idle connections open longer than whatever sits in front of us (Vite's dev proxy,
+    // Render's load balancer). Node's default 5 seconds closes a connection just as the proxy
+    // reuses it, and that request fails with ECONNRESET ("first click doesn't work").
+    server.keepAliveTimeout = 65 * 1000;
+    server.headersTimeout = 66 * 1000;
 
     // Finish in-flight requests and close the database cleanly when the host stops the app
     const shutdown = (signal) => {

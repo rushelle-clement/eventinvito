@@ -95,4 +95,35 @@ describe("Giving a package (admin)", () => {
         assert.equal((await give("64b000000000000000000000", "premium")).status, 404);
         assert.equal((await list("64b000000000000000000000")).status, 404);
     });
+
+    it("makes a new empty invitation with a package already on, for a couple who paid for another card", async () => {
+        const c = await couple();
+        const make = (body, token = admin.token) => api().post(`/api/admin/users/${c.id}/invitations`).set(auth(token)).send(body);
+
+        // only admins, only paid online packages
+        assert.equal((await make({ plan: "premium" }, c.token)).status, 403);
+        assert.equal((await make({ plan: "free" })).status, 400);
+        assert.equal((await make({ plan: "printed" })).status, 400);
+
+        const res = await make({ plan: "premium", eventType: "wedding" });
+        assert.equal(res.status, 201, JSON.stringify(res.body));
+        const id = res.body.invitation.id;
+        assert.equal(res.body.invitation.package, "premium");
+        assert.equal(res.body.invitation.status, "draft");
+
+        // the couple sees it, fills it in, adds a guest and publishes: the package is already paid
+        const mine = (await api().get(`/api/invitations/${id}`).set(auth(c.token))).body.invitation;
+        assert.equal(mine.status, "draft");
+        assert.equal((await limits(c.token, id)).plan, "premium");
+        await api().patch(`/api/invitations/${id}`).set(auth(c.token)).send(COMPLETE());
+        await addGuest(c.token, id, { name: "First guest" });
+        const pub = await publish(c.token, id);
+        assert.equal(pub.status, 200, JSON.stringify(pub.body));
+
+        // a birthday one gets a birthday design
+        const bday = await make({ plan: "plus", eventType: "birthday" });
+        assert.equal(bday.status, 201, JSON.stringify(bday.body));
+        assert.equal((await models.Invitation.findById(bday.body.invitation.id)).eventType, "birthday");
+        assert.equal(bday.body.invitation.package, "plus");
+    });
 });

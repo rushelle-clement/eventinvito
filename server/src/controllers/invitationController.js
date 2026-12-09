@@ -244,7 +244,7 @@ async function findOwned(req) {
     if (!mongoose.isValidObjectId(id)) throw new AppError(404, "Invitation not found.");
     const invitation = await Invitation.findOne({ _id: id, owner: req.user._id, status: { $ne: "archived" } }).populate(
         "template",
-        "name tier"
+        "name tier custom reservedFor releasedAt" // the last three: is it their custom design ("Made for you")
     );
     if (!invitation) throw new AppError(404, "Invitation not found.");
     return invitation;
@@ -254,7 +254,7 @@ async function findOwned(req) {
 async function listInvitations(req, res) {
     const [invitations, guests] = await Promise.all([
         Invitation.find({ owner: req.user._id, status: { $ne: "archived" } })
-            .populate("template", "name tier")
+            .populate("template", "name tier custom reservedFor releasedAt")
             .sort({ updatedAt: -1 }),
         Guest.find({ owner: req.user._id }).select("invitation rsvpStatus openedAt rsvpVia"),
     ]);
@@ -487,6 +487,14 @@ async function publishInvitation(req, res) {
         throw new AppError(400, "The RSVP deadline has already passed. Choose a later date before publishing.", {
             rsvpDeadline: "Must be today or later.",
         });
+    }
+
+    // Guests open it through their personal links or the QR code, so the first publish needs at
+    // least one guest. (Once it has been live, it can go live again without any.)
+    // (Most automated tests publish without guests: TEST_PUBLISH_WITHOUT_GUESTS, test runs only.)
+    const skipGuestRule = process.env.NODE_ENV === "test" && process.env.TEST_PUBLISH_WITHOUT_GUESTS === "1";
+    if (!skipGuestRule && !invitation.publishedAt && !(await Guest.exists({ invitation: invitation._id }))) {
+        throw new AppError(400, "Add at least one guest before publishing.", undefined, "no_guests");
     }
 
     // What publishing needs (packages belong to invitations):

@@ -107,7 +107,8 @@ function Flap() {
 }
 
 export default function Barakah({ invitation, guestName, rsvp, music, t, lang, startOpen = false, poster = false }) {
-  const [phase, setPhase] = useState(startOpen ? 'open' : 'closed') // closed → opening → revealing → open
+  // The gallery's still (poster) shows the opened card: the arch with roses and the names
+  const [phase, setPhase] = useState(startOpen || poster ? 'open' : 'closed') // closed → opening → revealing → open
   const timers = useRef([])
   const openBtnRef = useRef(null)
   const headingRef = useRef(null)

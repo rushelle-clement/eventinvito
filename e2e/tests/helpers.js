@@ -51,7 +51,7 @@ async function couple(name = 'Amaya Perera') {
 
 let adminToken
 async function admin() {
-  if (!adminToken) adminToken = (await ok('/auth/login', { method: 'POST', body: { email: ADMIN.email, password: ADMIN.password } })).token
+  if (!adminToken) adminToken = (await ok('/auth/login', { method: 'POST', body: { email: ADMIN.email, password: ADMIN.password, code: ADMIN.code } })).token
   return { email: ADMIN.email, token: adminToken }
 }
 

@@ -7,7 +7,6 @@ import { ArrowRight, Check, Clock, Minus, QrCode } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useSiteConfig } from '../lib/siteConfig'
 import { INVITATION_NOTE } from '../lib/packages'
-import { toWhatsAppNumber } from '../lib/share'
 
 const PACKAGES = [
   {
@@ -109,42 +108,20 @@ const PRINTED = {
   missing: 'No online invitation design or personal links',
 }
 
-// "Get Premium": a WhatsApp or email message to EventInvito with the package name
-function contactHref(contact, pkg, user) {
-  const text = `Hi EventInvito, I'd like the ${pkg.name} package (${pkg.price}).${user?.email ? ` My account email: ${user.email}` : ''}`
-  const phone = toWhatsAppNumber(contact?.phone)
-  if (phone) return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
-  if (contact?.email) return `mailto:${contact.email}?subject=${encodeURIComponent(`${pkg.name} package`)}&body=${encodeURIComponent(text)}`
-  return ''
-}
-
+// Every package button: create an account (signed out) or go to the dashboard (signed in);
+// Signature's "Talk to us" opens the Custom design page.
+// Upgrading happens there, per invitation, after payment.
 function PackageButton({ pkg }) {
   const { user } = useAuth()
-  const { contact, signupOpen } = useSiteConfig()
+  const { signupOpen } = useSiteConfig()
   const cls = `w-full ${pkg.popular ? 'btn-primary' : 'btn-secondary'}`
-
-  if (pkg.key === 'free') {
-    return (
-      <Link to={user ? '/templates' : signupOpen ? '/signup' : '/signin'} className={cls}>
-        {user ? 'Create an invitation' : 'Start for free'} <ArrowRight size={16} aria-hidden="true" />
-      </Link>
-    )
-  }
-  const label = pkg.key === 'signature' ? 'Talk to us' : `Get ${pkg.name}`
-  // Paid packages: a WhatsApp chat with EventInvito about this package (paid, then switched on)
-  const href = contactHref(contact, pkg, user)
-  if (!href) {
-    // No contact details at all: sign up with this package chosen, or go to the dashboard
-    return (
-      <Link to={user ? '/dashboard' : signupOpen ? `/signup?package=${pkg.key}` : '/signin'} className={cls}>
-        {label} <ArrowRight size={16} aria-hidden="true" />
-      </Link>
-    )
-  }
+  const label = pkg.key === 'free' ? 'Start for free' : pkg.key === 'signature' ? 'Talk to us' : `Get ${pkg.name}`
+  // Signature is the custom design service: its page explains how it works and the terms
+  const to = pkg.key === 'signature' ? '/custom-design' : user ? '/dashboard' : signupOpen ? '/signup' : '/signin'
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
+    <Link to={to} className={cls}>
       {label} <ArrowRight size={16} aria-hidden="true" />
-    </a>
+    </Link>
   )
 }
 

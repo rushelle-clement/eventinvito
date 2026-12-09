@@ -250,6 +250,9 @@
 
 /* ================================================================ thumbnails & reduced motion */
 .is-poster .bk-opening { position: absolute; inset: 0; }
+/* The gallery still is the opened card, drawn at rest (no fade-ins) */
+.is-poster .bk-invite .bk-name, .is-poster .bk-invite .bk-names .bk-amp { animation: none; }
+.is-poster .bk-invite .ei-reveal { opacity: 1; transform: none; transition: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .bk-opening *, .bk-opening *::before, .bk-opening *::after { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }

@@ -22,9 +22,9 @@ const STEPS = [
   ['Create your account', 'Tap “Create Account” at the top and sign up with your email. It’s free, and every account’s first invitation is free.'],
   ['Choose a design', 'Open Explore Invitations, tap a design to see it play, then “Use this design”. Free designs work on the free Simple Card; Premium designs need a package.'],
   ['Fill in your details', 'Names, date, time, venue and the words on your invitation. The preview shows exactly what guests will see.'],
-  ['Add your guests', 'One invitation per family or person, e.g. “Mr & Mrs Perera and family”. Add them one by one, or import an Excel file on Premium and above.'],
+  ['Add your guests', 'One invitation per family or person, e.g. “Mr & Mrs Perera and family”. Add them one by one, or import an Excel file on Premium and above. You need at least one guest before you can publish.'],
   ['Pay, if you chose a package', 'A Premium design (or more than 25 guests) needs a package, paid before you can publish: ask to upgrade, WhatsApp us for our bank details, pay, and send us the receipt. We switch it on once we’ve checked it. The free Simple Card skips this step.'],
-  ['Publish', 'When everything is filled in (and paid for, if needed), press Publish. Your guests’ personal links start working.'],
+  ['Publish', 'When everything is filled in, you’ve added at least one guest (and paid, if needed), press Publish. Your guests’ personal links start working.'],
   ['Send and track', 'Send each guest their own link on WhatsApp, then watch replies come in on your guest list.'],
 ]
 
@@ -190,6 +190,10 @@ export default function Help() {
               <a href="/#pricing" className="font-semibold text-gold-text underline underline-offset-4">
                 See everything in each package
               </a>
+              {' · '}
+              <Link to="/custom-design" className="font-semibold text-gold-text underline underline-offset-4">
+                How custom designs work
+              </Link>
             </p>
 
             <h3 className="mt-6 text-title-md text-espresso">How to upgrade and pay</h3>

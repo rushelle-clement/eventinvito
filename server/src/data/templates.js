@@ -391,6 +391,21 @@ module.exports = [
         sortOrder: 18.8,
     },
     {
+        // A custom design (Signature): hidden until the admin gives it to a couple
+        key: "safa",
+        name: "Safa",
+        description: "A modern, simple Nikah invitation in white and gold — a gold star draws itself, then a white card framed by a fine double gold arch.",
+        eventType: "wedding",
+        styleTags: ["Nikah", "Muslim", "Islamic", "Modern", "Minimal", "White", "Gold"],
+        palette: ["#ffffff", "#b8924a", "#2b2418"],
+        supportedFields: COMMON_FIELDS,
+        tier: "premium",
+        custom: true,
+        status: "published",
+        version: 1,
+        sortOrder: 18.9,
+    },
+    {
         key: "midnight-rose",
         name: "Midnight Rose",
         description: "A black card with red roses in the corners and ivory lettering — simple and striking.",

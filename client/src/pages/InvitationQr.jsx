@@ -90,7 +90,7 @@ export default function InvitationQr() {
       </div>
 
       {/* Live or not, with Publish right here */}
-      <PublishStatus invitation={invitation} onPublished={(inv) => setData((d) => ({ ...d, invitation: { ...d.invitation, ...inv } }))} />
+      <PublishStatus invitation={{ ...invitation, guestCounts: { total: guests.length } }} onPublished={(inv) => setData((d) => ({ ...d, invitation: { ...d.invitation, ...inv } }))} />
 
       <div className="mt-6">
         <FormAlert>{error}</FormAlert>

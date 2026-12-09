@@ -39,6 +39,7 @@ const TropicalVows = design(() => import('./TropicalVows'))
 const BlossomWreath = design(() => import('./BlossomWreath'))
 const EmeraldArch = design(() => import('./EmeraldArch'))
 const Barakah = design(() => import('./Barakah'))
+const Safa = design(() => import('./Safa'))
 const BirthdayParty = design(() => import('./BirthdayParty'))
 const loadCorporateEvent = () => import('./CorporateEvent')
 const BlackTieGala = design(loadCorporateEvent, (m) => ({ default: m.BlackTieGala }))
@@ -71,6 +72,7 @@ export const EXPERIENCES = {
   'blossom-wreath': BlossomWreath,
   'emerald-arch': EmeraldArch,
   barakah: Barakah,
+  safa: Safa,
   // Free designs: one static card each (no animation, music, photos or RSVP)
   'ivory-classic': StaticCard,
   'modern-monochrome': StaticCard,

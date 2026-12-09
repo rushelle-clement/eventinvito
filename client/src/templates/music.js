@@ -123,6 +123,7 @@ export const SUGGESTED_TRACK = {
   'blossom-wreath': 'canon-music-box',
   'emerald-arch': 'piano-romance',
   barakah: 'canon-music-box',
+  safa: 'piano-romance',
   'black-tie-gala': 'grand-evening',
   'corporate-anniversary': 'grand-evening',
   'tech-innovation': 'bright-horizon',

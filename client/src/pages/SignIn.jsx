@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, LockKeyhole, Mail } from 'lucide-react'
+import { ArrowRight, KeyRound, LockKeyhole, Mail } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import AuthLayout from '../components/AuthLayout'
 import FormField from '../components/FormField'
@@ -30,7 +30,9 @@ export default function SignIn() {
   const location = useLocation()
   const redirectTo = location.state?.from || '/dashboard'
 
-  const [form, setForm] = useState({ email: '', password: '', remember: true })
+  const [form, setForm] = useState({ email: '', password: '', code: '', remember: true })
+  // Admin accounts: after the right password the server asks for the admin sign-in code
+  const [needCode, setNeedCode] = useState(false)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -54,11 +56,13 @@ export default function SignIn() {
     const values = {
       email: String(fields.get('email') ?? form.email).trim(),
       password: String(fields.get('password') ?? form.password),
+      code: String(fields.get('code') ?? form.code).trim(),
       remember: form.remember,
     }
     setForm(values)
 
     const errs = validate(values)
+    if (needCode && !values.code) errs.code = 'Enter your admin sign-in code.'
     setErrors(errs)
     if (Object.keys(errs).length) {
       // Put the cursor in the first box that needs fixing
@@ -71,6 +75,13 @@ export default function SignIn() {
       await signIn(values)
       navigate(redirectTo, { replace: true })
     } catch (err) {
+      if (err.code === 'admin_code_needed' || err.code === 'admin_code_wrong') {
+        setNeedCode(true)
+        setFormError('') // the code box shows what's wrong
+        setErrors(err.code === 'admin_code_wrong' ? err.fieldErrors || {} : {})
+        setTimeout(() => document.querySelector('input[name="code"]')?.focus(), 0)
+        return
+      }
       setFormError(err.message)
       setErrors(err.fieldErrors || {})
     } finally {
@@ -119,6 +130,22 @@ export default function SignIn() {
             maxLength={128}
             required
           />
+
+          {needCode && (
+            <FormField
+              label="Admin sign-in code"
+              icon={KeyRound}
+              type="password"
+              name="code"
+              autoComplete="one-time-code"
+              placeholder="Enter your admin code"
+              value={form.code}
+              onChange={update('code')}
+              error={errors.code}
+              maxLength={64}
+              required
+            />
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="flex cursor-pointer items-center gap-3 text-body-md text-on-surface-variant">

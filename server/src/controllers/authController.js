@@ -112,8 +112,22 @@ async function login(req, res) {
     if (!ok) throw new AppError(401, "Incorrect email or password.");
     // Only after the right password, so closed accounts can't be discovered by guessing
     await assertCanSignIn(user);
+    // Admins also give the admin sign-in code (ADMIN_LOGIN_CODE), after the right password
+    checkAdminCode(user, req.body?.code);
 
     res.json({ success: true, token: signToken(user), user: user.toPublicJSON() });
+}
+
+// The second step for admin accounts: a code kept in ADMIN_LOGIN_CODE on the server. Not set:
+// no code is asked (the server warns at start-up).
+function checkAdminCode(user, given) {
+    const expected = (process.env.ADMIN_LOGIN_CODE || "").trim();
+    if (user.role !== "admin" || !expected) return;
+    const code = typeof given === "string" ? given.trim().slice(0, 64) : "";
+    if (!code) throw new AppError(401, "Enter your admin sign-in code.", { code: "Enter your admin sign-in code." }, "admin_code_needed");
+    const a = crypto.createHash("sha256").update(code).digest();
+    const b = crypto.createHash("sha256").update(expected).digest();
+    if (!crypto.timingSafeEqual(a, b)) throw new AppError(401, "That sign-in code isn't right.", { code: "That sign-in code isn't right." }, "admin_code_wrong");
 }
 
 // GET /api/auth/me  (requires auth)

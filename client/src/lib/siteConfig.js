@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { api } from './api'
 
 // EventInvito's WhatsApp, used when the server doesn't set CONTACT_PHONE
-export const WHATSAPP = '+94 71 531 2631'
+export const WHATSAPP = '+94 77 266 1536'
 const DEFAULTS = { signupOpen: true, contact: { email: '', phone: WHATSAPP }, passwordReset: false, loaded: false }
 let cached = null
 let pending = null

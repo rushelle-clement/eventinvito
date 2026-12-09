@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useSiteConfig } from '../lib/siteConfig'
+import { useAuth } from '../context/AuthContext'
 
 const COLUMNS = [
   {
@@ -16,15 +17,26 @@ const COLUMNS = [
   {
     title: 'Account',
     links: [
-      { to: '/signin', label: 'Sign in' },
-      { to: '/signup', label: 'Create account', signup: true },
-      { to: '/dashboard', label: 'Dashboard' },
+      // Signed out: sign in or sign up; signed in: their own pages
+      { to: '/signin', label: 'Sign in', when: 'out' },
+      { to: '/signup', label: 'Create account', signup: true, when: 'out' },
+      { to: '/dashboard', label: 'Dashboard', when: 'in' },
+      { to: '/guests', label: 'My guests', when: 'in' },
+      { to: '/admin', label: 'Admin', when: 'admin' },
     ],
   },
 ]
 
 export default function SiteFooter() {
   const { signupOpen } = useSiteConfig()
+  const { user } = useAuth()
+  const shown = (l) => {
+    if (l.signup && !signupOpen) return false
+    if (l.when === 'out') return !user
+    if (l.when === 'in') return Boolean(user)
+    if (l.when === 'admin') return user?.role === 'admin'
+    return true
+  }
   return (
     <footer className="border-t border-bone bg-surface-container-low">
       <div className="mx-auto grid max-w-[1200px] gap-10 px-margin-mobile py-12 md:grid-cols-[1.4fr_1fr_1fr] md:px-margin">
@@ -40,7 +52,7 @@ export default function SiteFooter() {
           <nav key={col.title} aria-label={col.title}>
             <p className="text-label-md text-espresso uppercase">{col.title}</p>
             <ul className="mt-3 space-y-2">
-              {col.links.filter((l) => !l.signup || signupOpen).map((l) => (
+              {col.links.filter(shown).map((l) => (
                 <li key={l.to}>
                   <Link to={l.to} className="text-body-sm text-on-surface-variant hover:text-gold-text">
                     {l.label}

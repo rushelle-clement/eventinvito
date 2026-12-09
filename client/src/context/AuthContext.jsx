@@ -32,8 +32,8 @@ export function AuthProvider({ children }) {
       .finally(() => setStatus('ready'))
   }, [])
 
-  const signIn = useCallback(async ({ email, password, remember }) => {
-    const data = await api('/auth/login', { method: 'POST', body: { email, password }, auth: false })
+  const signIn = useCallback(async ({ email, password, code, remember }) => {
+    const data = await api('/auth/login', { method: 'POST', body: { email, password, ...(code ? { code } : {}) }, auth: false })
     saveToken(data.token, remember)
     setNotice('')
     setUser(data.user)

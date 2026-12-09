@@ -1,6 +1,6 @@
 // Signature custom designs are private to the couple they were made for. Once that couple's
 // event is over (the day their invitation goes offline, see Invitation.hasEnded) the design
-// joins the public collection.
+// joins the public collection, unless the admin switched on "Keep private" for it.
 
 const Template = require("../models/Template");
 const User = require("../models/User");
@@ -16,7 +16,7 @@ async function releaseFinishedDesigns({ force = false } = {}) {
     lastCheck = Date.now();
     const reserved = await Template.find({ reservedFor: { $exists: true, $ne: null }, releasedAt: { $exists: false } });
     for (const template of reserved) {
-        if (!template.reservedFor) continue;
+        if (!template.reservedFor || template.keepPrivate) continue; // kept private: never released
         const user = await User.findOne({ email: template.reservedFor });
         if (!user) continue;
         const used = await Invitation.find({ owner: user._id, templateKey: template.key, status: "published" });

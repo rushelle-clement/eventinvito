@@ -30,6 +30,9 @@ const GUEST_NAV = [
   { to: '/help', label: 'Help' },
 ]
 
+// Pages about the site itself, left out of the admin's menu
+const SITE_INFO = new Set(['/wedding-services', '/help'])
+
 function navClass({ isActive }) {
   return `text-body-md transition-colors ${isActive ? 'font-semibold text-gold-text' : 'text-espresso hover:text-gold-text'}`
 }
@@ -41,7 +44,10 @@ export default function AppLayout() {
   // "Contact us": a WhatsApp chat with EventInvito
   const whatsapp = toWhatsAppNumber(contact?.phone)
   const contactHref = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent('Hi EventInvito, I have a question.')}` : ''
-  const NAV = user ? (user.role === 'admin' ? [...MEMBER_NAV, { to: '/admin', label: 'Admin' }] : MEMBER_NAV) : GUEST_NAV
+  const isAdmin = user?.role === 'admin'
+  // Admins get a short menu: their own pages and the Admin page (no services, help or contact)
+  const NAV = user ? (isAdmin ? [...MEMBER_NAV.filter((i) => !SITE_INFO.has(i.to)), { to: '/admin', label: 'Admin' }] : MEMBER_NAV) : GUEST_NAV
+  const showContact = contactHref && !isAdmin
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -59,7 +65,7 @@ export default function AppLayout() {
                   {item.label}
                 </NavLink>
               ))}
-              {contactHref && (
+              {showContact && (
                 <a href={contactHref} target="_blank" rel="noopener noreferrer" className="text-body-md text-espresso transition-colors hover:text-gold-text">
                   Contact Us
                 </a>
@@ -70,8 +76,9 @@ export default function AppLayout() {
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {user ? (
               <>
-                {/* The account's package (on phones it's inside the account menu) */}
-                <PlanBadge user={user} className="hidden sm:inline-flex" />
+                {/* The account's package (also inside the account menu). Couples' full menu leaves no
+                    room for it on big screens; the admin's short menu does */}
+                <PlanBadge user={user} className={isAdmin ? 'hidden sm:inline-flex' : 'hidden sm:inline-flex xl:hidden'} />
                 {/* Printed Cards accounts start their cards from the dashboard */}
                 {!isPrintedOnly(user) && (
                   <Link to="/templates" className="btn-primary hidden px-5 py-2 text-body-sm sm:inline-flex">
@@ -125,7 +132,7 @@ export default function AppLayout() {
                 {item.label}
               </NavLink>
             ))}
-            {contactHref && (
+            {showContact && (
               <a href={contactHref} target="_blank" rel="noopener noreferrer" onClick={() => setMobileOpen(false)} className="block py-3 text-body-md text-espresso hover:text-gold-text">
                 Contact Us
               </a>

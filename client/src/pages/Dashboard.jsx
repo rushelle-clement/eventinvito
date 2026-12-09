@@ -318,6 +318,27 @@ export default function Dashboard() {
       .catch((err) => setError(err.message))
   }, [])
 
+  // Custom designs made for this couple (the admin gave them one): shown here, not in the gallery.
+  // Normally their draft is made with it; if they archived it, they can start it again here.
+  const [myDesigns, setMyDesigns] = useState([])
+  const [starting, setStarting] = useState('')
+  const startPage = useNavigate()
+  useEffect(() => {
+    api('/templates')
+      .then((d) => setMyDesigns(d.templates.filter((t) => t.custom)))
+      .catch(() => setMyDesigns([]))
+  }, [])
+  async function startCustom(t) {
+    setStarting(t.key)
+    try {
+      const d = await api('/invitations', { method: 'POST', body: { templateKey: t.key } })
+      startPage(`/invitations/${d.invitation.id}/edit`)
+    } catch (err) {
+      setError(err.message)
+      setStarting('')
+    }
+  }
+
 
   async function confirmArchive() {
     setBusy(true)
@@ -334,6 +355,7 @@ export default function Dashboard() {
   }
 
   const list = invitations || []
+  const unusedDesigns = invitations ? myDesigns.filter((t) => !list.some((i) => i.templateKey === t.key)) : []
   const stats = [
     { label: 'Total invitations', value: list.length, icon: MailOpen },
     { label: 'Published', value: list.filter((i) => i.status === 'published').length, icon: Send },
@@ -402,6 +424,25 @@ export default function Dashboard() {
         <Loader label="Loading your invitations" />
       )}
 
+      {/* Their custom design with no invitation yet (e.g. the draft was archived) */}
+      {unusedDesigns.map((t) => (
+        <section key={t.key} className="mt-8 flex flex-col gap-4 rounded-xl border border-gold/50 bg-[linear-gradient(100deg,#fbf3e2,#fffaf0_45%,#f6e8c8)] p-5 sm:flex-row sm:items-center">
+          <div className="w-24 shrink-0 overflow-hidden rounded-md border border-bone">
+            <TemplateThumbnail templateKey={t.key} height={130} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="inline-flex items-center gap-1.5 text-label-sm text-gold-text uppercase">
+              <Sparkles size={13} aria-hidden="true" /> Made for you
+            </p>
+            <h2 className="mt-1 font-serif text-headline-sm text-espresso">Your custom design: {t.name}</h2>
+            <p className="mt-1 text-body-sm text-on-surface-variant">Start your invitation with it. You can preview it with a watermark and publish after the final payment.</p>
+          </div>
+          <button type="button" className="btn-primary shrink-0" onClick={() => startCustom(t)} disabled={!!starting}>
+            {starting === t.key ? 'Starting…' : 'Start your invitation'}
+          </button>
+        </section>
+      ))}
+
       {invitations && list.length === 0 && (
         <section className="card mt-8 flex flex-col items-center px-6 py-16 text-center">
           <span className="grid h-16 w-16 place-items-center rounded-full bg-blush-tint text-gold-text" aria-hidden="true">
@@ -450,12 +491,20 @@ export default function Dashboard() {
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2">
                       <span className={`rounded-full px-2.5 py-0.5 text-label-sm uppercase ${STATUS_STYLES[status] || ''}`}>{status}</span>
+                      {inv.madeForYou && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-espresso px-2.5 py-0.5 text-label-sm text-gold uppercase">
+                          <Sparkles size={12} aria-hidden="true" /> Made for you
+                        </span>
+                      )}
                       <span className="text-body-sm text-on-surface-variant">{occasionLabel(inv.eventType)} · {inv.printed ? 'Printed cards with QR' : inv.templateName}</span>
                       {!inv.printed && inv.limits?.plan && (inv.paid || inv.plan) && (
                         <span className="rounded-full border border-bone px-2 py-0.5 text-label-sm text-on-surface-variant uppercase">{PLAN_NAMES[inv.limits.plan]}</span>
                       )}
                     </p>
                     <h2 className="mt-1.5 truncate font-serif text-headline-sm text-espresso">{names}</h2>
+                    {inv.madeForYou && !inv.paid && !inv.plan && (
+                      <p className="mt-1 text-body-sm text-gold-text">Your custom design — preview it with the watermark; you can publish after the final payment.</p>
+                    )}
                     <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-on-surface-variant">
                       <span className="inline-flex items-center gap-1">
                         <CalendarDays size={14} aria-hidden="true" /> {inv.eventDate ? formatDate(inv.eventDate, 'en') : 'Date not set'}
@@ -492,11 +541,12 @@ export default function Dashboard() {
                         )}
                       </div>
                     )}
-                    <InvitationPackage
+                    {/* A custom design waiting for its final payment: EventInvito switches Signature on (the note above says so) */}
+                    {!(inv.madeForYou && !inv.paid && !inv.plan) && <InvitationPackage
                       inv={inv}
                       user={user}
                       onChange={(next) => setInvitations((list) => list.map((i) => (i.id === next.id ? { ...i, ...next, guestCounts: i.guestCounts } : i)))}
-                    />
+                    />}
                     {/* Its QR code for physical cards, once there is one */}
                     {inv.printed && (
                       <PrintedSteps
@@ -541,7 +591,9 @@ export default function Dashboard() {
                       if (credit.buy && !inv.paid) return missing ? <p className="mt-2 text-body-sm text-gold-text">{missing} detail{missing === 1 ? '' : 's'} left before publishing</p> : null
                       return (
                         <p className="mt-2 text-body-sm text-gold-text">
-                          {missing ? `${missing} detail${missing === 1 ? '' : 's'} left before publishing` : !credit.blocked && 'Ready to publish'}
+                          {missing
+                            ? `${missing} detail${missing === 1 ? '' : 's'} left before publishing`
+                            : !credit.blocked && (!inv.publishedAt && !inv.guestCounts?.total ? 'Add a guest, then publish' : 'Ready to publish')}
                           {credit.blocked && (
                             <>
                               {missing ? ' · ' : ''}

@@ -1300,7 +1300,8 @@ export default function ManageGuests() {
       {/* Published or not (invitation links and the QR code), with a Publish button when it isn't */}
       {!(live && invitation.ended) && (
         <PublishStatus
-          invitation={invitation}
+          invitation={{ ...invitation, guestCounts: { total: guests.length } }}
+          onGuestsPage
           onPublished={(inv) => setInvitation((i) => ({ ...i, ...inv }))}
           note={
             live && invitation.onlineUntil && !physicalOnly

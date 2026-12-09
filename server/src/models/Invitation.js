@@ -323,6 +323,8 @@ invitationSchema.methods.toOwnerJSON = function (owner) {
         templateVersion: this.templateVersion,
         templateName: this.template?.name, // present when populated
         tier: this.template?.tier || "premium",
+        // a custom design made for this couple (when the list populated it): "Made for you"
+        madeForYou: Boolean(typeof this.template?.isReserved === "function" && this.template.isReserved()),
         eventType: this.eventType,
         language: this.language,
         status: this.status,

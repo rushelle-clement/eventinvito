@@ -28,7 +28,7 @@ const Help = lazy(() => import('./pages/Help'))
 const WeddingServices = lazy(() => import('./pages/WeddingServices'))
 const PrivacyPolicy = lazy(() => import('./pages/Legal').then((m) => ({ default: m.PrivacyPolicy })))
 const TermsOfUse = lazy(() => import('./pages/Legal').then((m) => ({ default: m.TermsOfUse })))
-const ComingSoon = lazy(() => import('./pages/ComingSoon'))
+const CustomDesign = lazy(() => import('./pages/CustomDesign'))
 const Admin = lazy(() => import('./pages/Admin'))
 // The spreadsheet libraries are large and most visitors never need them
 const ImportGuests = lazy(() => import('./pages/ImportGuests'))
@@ -61,16 +61,7 @@ export default function App() {
         <Route path="/wedding-services" element={<WeddingServices />} />
         <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<TermsOfUse />} />
-        <Route
-          path="/custom-design"
-          element={
-            <ComingSoon
-              eyebrow="Custom design service"
-              title="Custom invitations are coming soon"
-              message="Soon you’ll be able to choose a package and send us your ideas for an invitation designed just for you."
-            />
-          }
-        />
+        <Route path="/custom-design" element={<CustomDesign />} />
 
         {/* Signed-in only */}
         <Route element={<ProtectedRoute />}>

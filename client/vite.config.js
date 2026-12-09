@@ -1,3 +1,4 @@
+import http from 'node:http'
 import process from 'node:process'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -36,8 +37,14 @@ export default defineConfig(({ mode }) => ({
     // Calls to /api/... from the React app are forwarded to the Express server,
     // so the client can use relative URLs like fetch("/api/auth/login").
     // (the browser tests in e2e/ run their own API on another port: VITE_API_PROXY)
+    // A fresh connection per request: reusing an idle one the API had just closed made the
+    // occasional request fail with ECONNRESET (worked on the second try).
     proxy: {
-      '/api': process.env.VITE_API_PROXY || 'http://localhost:5000',
+      '/api': {
+        target: process.env.VITE_API_PROXY || 'http://localhost:5000',
+        changeOrigin: true,
+        agent: new http.Agent({ keepAlive: false }),
+      },
     },
   },
 }))

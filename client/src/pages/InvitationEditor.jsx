@@ -329,7 +329,8 @@ export default function InvitationEditor() {
       setStatus({ type: 'saved', message: 'Published' })
     } catch (err) {
       setErrors(err.fieldErrors || {})
-      setStatus({ type: 'error', message: err.message })
+      // No guests yet: point to the guest list (the first publish needs at least one)
+      setStatus({ type: err.code === 'no_guests' ? 'noGuests' : 'error', message: err.message })
       const first = Object.keys(err.fieldErrors || {})[0]
       if (first) setOpen(sectionFor(first))
     } finally {
@@ -504,6 +505,18 @@ export default function InvitationEditor() {
       {/* What publishing this uses: the free card, its own package or Printed Cards */}
       {(() => {
         const { note, blocked, waiting, buy } = credit
+        // Their custom design, waiting for the final payment: EventInvito switches Signature on
+        if (saved.madeForYou && !saved.paid && !saved.plan) {
+          return (
+            <div className="mt-4 rounded-lg border border-gold/40 bg-blush-tint px-4 py-3 text-body-sm text-espresso">
+              <p>
+                <strong>Your custom design.</strong> Fill in your details and preview it — it shows a “Sample” watermark for now. After your final payment, we switch on Signature and you
+                can publish.
+              </p>
+              <ContactLine className="mt-1" />
+            </div>
+          )
+        }
         if (!note) return null
         return (
           <div className={`mt-4 rounded-lg px-4 py-3 text-body-sm ${blocked ? 'border border-gold/40 bg-blush-tint text-espresso' : 'bg-surface-container-low text-on-surface-variant'}`}>
@@ -541,11 +554,11 @@ export default function InvitationEditor() {
           <p className="text-body-md text-[#1e6b3a]">
             {printed ? (
               <>
-                <strong>Your QR reply page is live.</strong> Next, add your guests, then download your QR code to print on your cards.
+                <strong>Your QR reply page is live.</strong> Next, download your QR code to print on your cards.
               </>
             ) : (
               <>
-                <strong>Your invitation is live.</strong> Guests can open it until {untilText(saved.onlineUntil || until)}, the day after your last event. Next, add your guests to get their personal links.
+                <strong>Your invitation is live.</strong> Guests can open it until {untilText(saved.onlineUntil || until)}, the day after your last event. Next, send each guest their personal link from your guest list.
                 {saved.contactsClearOn && (
                   <span className="mt-2 block text-body-sm">
                     For your guests’ privacy, their phone numbers and email addresses are deleted automatically on {untilText(saved.contactsClearOn)}, 60 days after your event. Their names and replies stay.
@@ -554,9 +567,15 @@ export default function InvitationEditor() {
               </>
             )}
           </p>
-          <Link to={`/invitations/${id}/guests`} className="btn-primary shrink-0">
-            <Users size={16} aria-hidden="true" /> Add guests
-          </Link>
+          {printed ? (
+            <Link to={`/invitations/${id}/qr`} className="btn-primary shrink-0">
+              <QrCode size={16} aria-hidden="true" /> Get the QR code
+            </Link>
+          ) : (
+            <Link to={`/invitations/${id}/guests`} className="btn-primary shrink-0">
+              <Users size={16} aria-hidden="true" /> Send guest links
+            </Link>
+          )}
         </div>
       ) : (
         isLive && (
@@ -585,6 +604,17 @@ export default function InvitationEditor() {
       {status.type === 'error' && (
         <div className="mt-4">
           <FormAlert>{status.message}</FormAlert>
+        </div>
+      )}
+      {status.type === 'noGuests' && (
+        <div className="mt-4 flex flex-col gap-3 rounded-lg border border-gold/40 bg-blush-tint px-4 py-3 sm:flex-row sm:items-center sm:justify-between" role="alert">
+          <p className="text-body-md text-espresso">
+            <strong>Add at least one guest before publishing.</strong>{' '}
+            {printed ? 'Guests scan your QR code and find their name in your list.' : 'Each guest gets their own link to your invitation.'} Your design is saved.
+          </p>
+          <Link to={`/invitations/${id}/guests`} className="btn-primary shrink-0 px-4 py-2 text-body-sm">
+            <Users size={15} aria-hidden="true" /> Add guests
+          </Link>
         </div>
       )}
       {/* Arrived from "Fill in N details": what's still needed (gone once it's saved) */}
@@ -1153,7 +1183,9 @@ export default function InvitationEditor() {
                     ? 'Guests can reply with the QR code on their card.'
                     : 'Guests can open their personal links.'
                   : !credit.blocked
-                    ? 'All required details are filled in. Press Publish when you’re happy with it.'
+                    ? saved.publishedAt
+                      ? 'All required details are filled in. Press Publish when you’re happy with it.'
+                      : 'All required details are filled in. Add your guests, then press Publish.'
                     : credit.waiting
                       ? 'All required details are filled in. You can publish as soon as its package is paid for.'
                       : 'All required details are filled in. It needs its package before you can publish (see above).'}
@@ -1175,9 +1207,9 @@ export default function InvitationEditor() {
               </h2>
               <ol className="mt-4 space-y-3 text-body-md text-espresso">
                 {[
-                  'Fill in your event details and reply-by date, then publish.',
+                  'Fill in your event details and reply-by date.',
                   'Add your guests one by one or import them from Excel, using the names written on their cards.',
-                  'Download your QR code and print it on every card.',
+                  'Publish, then download your QR code and print it on every card.',
                   'Guests scan it, type their name, tap it and reply. You see every reply on your guest list.',
                 ].map((t, i) => (
                   <li key={t} className="flex gap-3">
