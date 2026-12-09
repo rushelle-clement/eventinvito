@@ -323,11 +323,14 @@ export default function Dashboard() {
   const [myDesigns, setMyDesigns] = useState([])
   const [starting, setStarting] = useState('')
   const startPage = useNavigate()
+  // (Admins see every custom design, to preview them — none of those is "made for" the admin)
+  const isAdmin = user?.role === 'admin'
   useEffect(() => {
+    if (isAdmin) return
     api('/templates')
       .then((d) => setMyDesigns(d.templates.filter((t) => t.custom)))
       .catch(() => setMyDesigns([]))
-  }, [])
+  }, [isAdmin])
   async function startCustom(t) {
     setStarting(t.key)
     try {
