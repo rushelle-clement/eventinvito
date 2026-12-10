@@ -124,6 +124,8 @@ export const SUGGESTED_TRACK = {
   'emerald-arch': 'piano-romance',
   barakah: 'canon-music-box',
   safa: 'piano-romance',
+  'poruwa-sketch': 'suba-pathum',
+  'chapel-sketch': 'piano-romance',
   'black-tie-gala': 'grand-evening',
   'corporate-anniversary': 'grand-evening',
   'tech-innovation': 'bright-horizon',

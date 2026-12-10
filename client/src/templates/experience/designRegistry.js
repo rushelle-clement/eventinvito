@@ -40,6 +40,9 @@ const BlossomWreath = design(() => import('./BlossomWreath'))
 const EmeraldArch = design(() => import('./EmeraldArch'))
 const Barakah = design(() => import('./Barakah'))
 const Safa = design(() => import('./Safa'))
+const loadSketchWedding = () => import('./SketchWedding')
+const PoruwaSketch = design(loadSketchWedding, (m) => ({ default: m.PoruwaSketch }))
+const ChapelSketch = design(loadSketchWedding, (m) => ({ default: m.ChapelSketch }))
 const BirthdayParty = design(() => import('./BirthdayParty'))
 const loadCorporateEvent = () => import('./CorporateEvent')
 const BlackTieGala = design(loadCorporateEvent, (m) => ({ default: m.BlackTieGala }))
@@ -73,6 +76,8 @@ export const EXPERIENCES = {
   'emerald-arch': EmeraldArch,
   barakah: Barakah,
   safa: Safa,
+  'poruwa-sketch': PoruwaSketch,
+  'chapel-sketch': ChapelSketch,
   // Free designs: one static card each (no animation, music, photos or RSVP)
   'ivory-classic': StaticCard,
   'modern-monochrome': StaticCard,

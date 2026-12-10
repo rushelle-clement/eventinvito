@@ -395,6 +395,40 @@ export const THEMES = {
     namesStyle: 'normal',
     bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
   },
+  'poruwa-sketch': {
+    // Poruwa Sketch: a hand-painted Sinhala poruwa wedding on cream paper; teak-brown ink and gold
+    layout: 'classic',
+    page: '#fbf5ea',
+    card: '#fffaf1',
+    text: '#3a2719',
+    muted: '#6e5242',
+    accent: '#6b4423', // deep teak brown, like the carved poruwa
+    accentText: '#6b4423',
+    onAccent: '#ffffff',
+    soft: '#f3e6d0',
+    border: '#e8d6b8',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Playfair Display", "Cormorant Garamond", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'chapel-sketch': {
+    // Chapel Sketch: a hand-painted church wedding on cream paper; navy ink, blush and sage
+    layout: 'classic',
+    page: '#faf6f1',
+    card: '#fffdf9',
+    text: '#262d45',
+    muted: '#5b6178',
+    accent: '#33406b', // navy
+    accentText: '#33406b',
+    onAccent: '#ffffff',
+    soft: '#f1e9e6',
+    border: '#e5dcd6',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
   safa: {
     // Safa (a custom Nikah design): modern and simple, white with fine gold lines, deep brown ink
     layout: 'classic',
@@ -1182,6 +1216,33 @@ export const SAMPLE_EXTRAS = {
     venueName: 'මවුන්ට් ලැවීනියා හෝටලය',
     address: 'හෝටල් පාර, ගල්කිස්ස',
     dressCode: 'සාම්ප්‍රදායික ඇඳුම්',
+  },
+  'poruwa-sketch': {
+    partnerOne: 'Nethmi',
+    partnerTwo: 'Kavindu',
+    hostLine: 'Mr. & Mrs. Jayasinghe and Mr. & Mrs. Wickramasinghe request the pleasure of your company',
+    message: 'at the wedding of their beloved children',
+    venueName: 'Earl’s Regency, Kandy',
+    address: 'Tennekumbura, Kandy',
+    dressCode: 'Traditional or formal',
+    ceremonies: [
+      { name: 'Poruwa ceremony', date: '', time: '09:42', venue: 'Earl’s Regency, Kandy', note: 'At the auspicious time' },
+      { name: 'Wedding lunch', date: '', time: '12:30', venue: 'Earl’s Regency, Kandy', note: '' },
+    ],
+  },
+  'chapel-sketch': {
+    partnerOne: 'Shehani',
+    partnerTwo: 'Daniel',
+    hostLine: '',
+    blessing: 'Two are better than one\nEcclesiastes 4:9',
+    message: 'request the honour of your presence as they are joined in Holy Matrimony',
+    venueName: 'St. Mary’s Church, Negombo',
+    address: 'Main Street, Negombo',
+    dressCode: 'Formal',
+    ceremonies: [
+      { name: 'Holy Matrimony', date: '', time: '10:00', venue: 'St. Mary’s Church, Negombo', note: '' },
+      { name: 'Reception', date: '', time: '13:00', venue: 'Heritance Negombo', note: '' },
+    ],
   },
   safa: {
     partnerOne: 'Aisha',
