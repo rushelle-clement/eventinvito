@@ -429,6 +429,41 @@ export const THEMES = {
     namesStyle: 'normal',
     bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
   },
+  'garden-nikah': {
+    // Garden Nikah: a hand-painted garden-courtyard Nikah on cream paper; sage green and gold
+    layout: 'classic',
+    page: '#fbf7ee',
+    card: '#fffcf5',
+    text: '#2f3a2c',
+    muted: '#5e6656',
+    accent: '#4f6146', // deep sage green
+    accentText: '#4b5c42',
+    onAccent: '#ffffff',
+    soft: '#eef0e2',
+    border: '#e3e0cc',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'ring-ceremony': {
+    // Ring Ceremony: a hand-painted engagement design (the ring going on); champagne gold and sage
+    occasion: 'engagement', // the gallery and demo show it as an engagement
+    layout: 'classic',
+    page: '#fcf6ec',
+    card: '#fffcf6',
+    text: '#3b3023',
+    muted: '#6a5c49',
+    accent: '#7a5c30', // deep champagne gold, dark enough for white button text
+    accentText: '#7a5c30',
+    onAccent: '#ffffff',
+    soft: '#f3ead8',
+    border: '#e8dcc4',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
   safa: {
     // Safa (a custom Nikah design): modern and simple, white with fine gold lines, deep brown ink
     layout: 'classic',
@@ -1242,6 +1277,35 @@ export const SAMPLE_EXTRAS = {
     ceremonies: [
       { name: 'Holy Matrimony', date: '', time: '10:00', venue: 'St. Mary’s Church, Negombo', note: '' },
       { name: 'Reception', date: '', time: '13:00', venue: 'Heritance Negombo', note: '' },
+    ],
+  },
+  'garden-nikah': {
+    partnerOne: 'Zainab',
+    partnerTwo: 'Hasan',
+    hostLine: '',
+    blessing: NIKAH_WORDING.blessing,
+    partnerOneParents: 'Daughter of Mr. & Mrs. Faizal Rahuman',
+    partnerTwoParents: 'Son of Mr. & Mrs. Nizam Ismail',
+    message: NIKAH_WORDING.message,
+    inviteLine: NIKAH_WORDING.inviteLine,
+    venueName: 'The Garden Courtyard, Cinnamon Lakeside',
+    address: '115 Sir Chittampalam A. Gardiner Mawatha, Colombo 02',
+    dressCode: 'Modest formal',
+    ceremonies: [
+      { name: 'Nikah ceremony', date: '', time: '16:30', venue: 'Kollupitiya Jumma Mosque, Colombo', note: '' },
+      { name: 'Walima', date: '', time: '19:30', venue: 'The Garden Courtyard, Cinnamon Lakeside', note: '' },
+    ],
+  },
+  'ring-ceremony': {
+    partnerOne: 'Sachini',
+    partnerTwo: 'Dilan',
+    hostLine: 'Mr. & Mrs. Fernando and Mr. & Mrs. Gunawardena request the pleasure of your company',
+    venueName: 'Galle Face Hotel, Colombo',
+    address: '2 Galle Road, Colombo 03',
+    dressCode: 'Semi-formal',
+    ceremonies: [
+      { name: 'Ring ceremony', date: '', time: '18:00', venue: 'The Verandah, Galle Face Hotel', note: '' },
+      { name: 'Dinner & celebration', date: '', time: '19:30', venue: 'Galle Face Hotel, Colombo', note: '' },
     ],
   },
   safa: {

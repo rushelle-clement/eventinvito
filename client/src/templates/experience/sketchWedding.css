@@ -1,4 +1,4 @@
-/* Poruwa Sketch & Chapel Sketch (sk-). Hand-painted pictures on cream paper; the pictures'
+/* Poruwa Sketch, Chapel Sketch, Garden Nikah & Ring Ceremony (sk-). Hand-painted pictures on cream paper; the pictures'
    paper is see-through, so they look painted straight onto the page.
    Opening timeline (seconds, from when both pictures have loaded): 0.1–2.3 the pencil drawing
    draws itself corner to corner · 2.2–3.7 the watercolour washes in from the middle out ·
@@ -19,6 +19,20 @@
   --sk-gold: #b0873a;
   --sk-wash: rgba(196, 150, 70, 0.16);
   --sk-paper: #fbf5ea;
+}
+.sk-garden {
+  --sk-ink: #2f3a2c; /* deep garden green ink */
+  --sk-line: rgba(95, 115, 80, 0.45);
+  --sk-gold: #b0873a;
+  --sk-wash: rgba(150, 170, 120, 0.16);
+  --sk-paper: #fbf7ee;
+}
+.sk-rings {
+  --sk-ink: #3b3023; /* warm dark-brown ink */
+  --sk-line: rgba(150, 118, 64, 0.5);
+  --sk-gold: #b0873a;
+  --sk-wash: rgba(176, 135, 58, 0.14);
+  --sk-paper: #fcf6ec;
 }
 .sk-chapel {
   --sk-ink: #262d45; /* navy ink */
@@ -74,10 +88,10 @@
 
 /* the painting: a pencil drawing underneath, the coloured painting on top */
 .sk-art { position: relative; height: clamp(260px, calc(50 * var(--ei-vh, 1svh)), 560px); aspect-ratio: 2 / 3; max-width: 100%; }
-.sk-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.sk-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .sk-pencil, .sk-colour { opacity: 0; }
 /* the pencil draws itself: a soft edge moving from the top-left corner to the bottom-right */
-.is-ready .sk-pencil {
+.sk-open-sketch.is-ready .sk-pencil {
   opacity: 1;
   -webkit-mask: linear-gradient(135deg, #000 0 38%, transparent 52%) 85% 85% / 260% 260% no-repeat;
   mask: linear-gradient(135deg, #000 0 38%, transparent 52%) 85% 85% / 260% 260% no-repeat;
@@ -86,13 +100,23 @@
 @keyframes sk-sketch { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 @keyframes sk-pencil-soften { to { opacity: 0.35; } }
 /* the watercolour washes in from the middle, like paint spreading on wet paper */
-.is-ready .sk-colour {
+.sk-open-sketch.is-ready .sk-colour {
   opacity: 1;
   -webkit-mask: radial-gradient(closest-side, #000 55%, transparent 100%) 50% 50% / 1% 1% no-repeat;
   mask: radial-gradient(closest-side, #000 55%, transparent 100%) 50% 50% / 1% 1% no-repeat;
   animation: sk-wash 1.5s cubic-bezier(0.3, 0, 0.3, 1) 2.2s forwards;
 }
 @keyframes sk-wash { to { -webkit-mask-size: 290% 290%; mask-size: 290% 290%; } }
+
+/* Garden Nikah ("Through the arch"): the lattice arch appears, then grows and fades as if you walk
+   through it, and the painted couple comes forward behind it */
+.sk-gate { z-index: 1; opacity: 0; pointer-events: none; }
+.sk-open-arch.is-ready .sk-gate { animation: sk-gate-in 1.5s ease 0.1s forwards, sk-gate-through 1.5s cubic-bezier(0.55, 0, 0.35, 1) 1.9s forwards; }
+.sk-open-arch.is-ready .sk-colour { animation: sk-couple-in 1.6s cubic-bezier(0.2, 0.6, 0.2, 1) 2.2s forwards; }
+@keyframes sk-gate-in { from { opacity: 0; transform: scale(0.94); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes sk-gate-through { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(2.3); } }
+@keyframes sk-couple-in { from { opacity: 0; transform: scale(1.1); } to { opacity: 1; transform: none; } }
+.sk-open-arch .sk-art { overflow: visible; }
 
 .sk-step { opacity: 0; }
 .is-ready .sk-step { animation: sk-step 1s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }

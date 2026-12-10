@@ -43,6 +43,8 @@ const Safa = design(() => import('./Safa'))
 const loadSketchWedding = () => import('./SketchWedding')
 const PoruwaSketch = design(loadSketchWedding, (m) => ({ default: m.PoruwaSketch }))
 const ChapelSketch = design(loadSketchWedding, (m) => ({ default: m.ChapelSketch }))
+const GardenNikah = design(loadSketchWedding, (m) => ({ default: m.GardenNikah }))
+const RingCeremony = design(loadSketchWedding, (m) => ({ default: m.RingCeremony }))
 const BirthdayParty = design(() => import('./BirthdayParty'))
 const loadCorporateEvent = () => import('./CorporateEvent')
 const BlackTieGala = design(loadCorporateEvent, (m) => ({ default: m.BlackTieGala }))
@@ -78,6 +80,8 @@ export const EXPERIENCES = {
   safa: Safa,
   'poruwa-sketch': PoruwaSketch,
   'chapel-sketch': ChapelSketch,
+  'garden-nikah': GardenNikah,
+  'ring-ceremony': RingCeremony,
   // Free designs: one static card each (no animation, music, photos or RSVP)
   'ivory-classic': StaticCard,
   'modern-monochrome': StaticCard,

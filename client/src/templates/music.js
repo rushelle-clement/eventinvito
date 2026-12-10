@@ -126,6 +126,8 @@ export const SUGGESTED_TRACK = {
   safa: 'piano-romance',
   'poruwa-sketch': 'suba-pathum',
   'chapel-sketch': 'piano-romance',
+  'garden-nikah': 'canon-music-box',
+  'ring-ceremony': 'piano-romance',
   'black-tie-gala': 'grand-evening',
   'corporate-anniversary': 'grand-evening',
   'tech-innovation': 'bright-horizon',

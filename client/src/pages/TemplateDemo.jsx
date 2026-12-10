@@ -20,7 +20,8 @@ export default function TemplateDemo() {
   const navigate = useNavigate()
   const location = useLocation()
   const [params, setParams] = useSearchParams()
-  const occasion = OCCASIONS.some((o) => o.value === params.get('occasion')) ? params.get('occasion') : 'wedding'
+  // A design made for one occasion (an engagement design, say) opens on that occasion
+  const occasion = OCCASIONS.some((o) => o.value === params.get('occasion')) ? params.get('occasion') : THEMES[key]?.occasion || 'wedding'
   const [run, setRun] = useState(0)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState('')

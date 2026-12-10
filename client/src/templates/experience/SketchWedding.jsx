@@ -1,9 +1,16 @@
-// Two "sketch" wedding designs that share one layout, each with its own hand-painted pictures
-// (in /public/poruwa-sketch and /public/chapel-sketch):
+// Three hand-painted wedding designs that share one layout, each with its own pictures
+// (in /public/poruwa-sketch, /public/chapel-sketch and /public/garden-nikah):
 //   Poruwa Sketch: a traditional Sinhala couple at a jasmine-draped poruwa; teak-brown and gold ink,
 //                  jasmine and a brass lamp in the corners.
 //   Chapel Sketch: a modern couple in front of a white church; navy and blush ink, roses and
 //                  eucalyptus in the corners.
+//   Garden Nikah:  a Muslim couple in a garden courtyard under a Moorish arch; sage green and
+//                  gold, white roses and a brass lantern in the corners. Its opening is different
+//                  ("Through the arch"): a lattice arch with doves appears on the paper, then it
+//                  grows and fades as if you walk through it, and the painted couple appears.
+//   Ring Ceremony: an engagement design; the couple's hands as he slips the ring on her finger,
+//                  with white roses and a ring box; champagne gold and sage, roses, eucalyptus
+//                  and a gold ribbon in the corners.
 //
 // Opening ("Sketch draws itself"): on cream paper the pencil drawing of the couple draws itself
 // from corner to corner, then the watercolour washes in over the lines from the middle out, the
@@ -32,8 +39,10 @@ const DONE_AT = 1500
 const START_ANYWAY = 2500
 
 const VARIANTS = {
-  poruwa: { folder: 'poruwa-sketch', mirrorCorners: true },
-  chapel: { folder: 'chapel-sketch', mirrorCorners: false },
+  poruwa: { folder: 'poruwa-sketch', mirrorCorners: true, opening: 'sketch' },
+  chapel: { folder: 'chapel-sketch', mirrorCorners: false, opening: 'sketch' },
+  garden: { folder: 'garden-nikah', mirrorCorners: true, opening: 'arch' },
+  rings: { folder: 'ring-ceremony', mirrorCorners: false, opening: 'sketch' },
 }
 
 const asset = (folder, file) => `${import.meta.env.BASE_URL}${folder}/${file}`
@@ -115,7 +124,7 @@ function SketchWedding({ variant, invitation, guestName, rsvp, music, t, lang, s
       {/* ---------- Opening: the sketch draws itself, then the colour washes in ---------- */}
       {phase !== 'open' && (
         <div
-          className={`sk-opening ${ready ? 'is-ready' : ''} ${phase !== 'closed' ? 'is-opening' : ''} ${phase === 'revealing' ? 'is-leaving' : ''}`}
+          className={`sk-opening sk-open-${v.opening} ${ready ? 'is-ready' : ''} ${phase !== 'closed' ? 'is-opening' : ''} ${phase === 'revealing' ? 'is-leaving' : ''}`}
           role="dialog"
           aria-modal="true"
           aria-label={t.openInvitation}
@@ -123,7 +132,11 @@ function SketchWedding({ variant, invitation, guestName, rsvp, music, t, lang, s
           <Corners v={v} className="sk-bloom" />
           <div className="sk-stage" lang={lang}>
             <div className="sk-art">
-              <img src={asset(v.folder, 'couple-sketch.webp')} alt="" className="sk-pencil" onLoad={onPicture} onError={onPicture} />
+              {v.opening === 'arch' ? (
+                <img src={asset(v.folder, 'arch.webp')} alt="" className="sk-gate" onLoad={onPicture} onError={onPicture} />
+              ) : (
+                <img src={asset(v.folder, 'couple-sketch.webp')} alt="" className="sk-pencil" onLoad={onPicture} onError={onPicture} />
+              )}
               <img src={asset(v.folder, 'couple.webp')} alt="" className="sk-colour" onLoad={onPicture} onError={onPicture} />
             </div>
             <div className="sk-words">
@@ -233,7 +246,7 @@ function SketchWedding({ variant, invitation, guestName, rsvp, music, t, lang, s
             )}
           </section>
 
-          {/* Optional: Poruwa ceremony, church service, reception… */}
+          {/* Optional: Poruwa ceremony, church service, Nikah, Walima, ring ceremony, reception… */}
           {ceremonies.length > 0 && (
             <section className="sk-section" aria-labelledby="sk-cer-h">
               <Reveal className="sk-panel">
@@ -327,4 +340,12 @@ export function PoruwaSketch(props) {
 
 export function ChapelSketch(props) {
   return <SketchWedding variant="chapel" {...props} />
+}
+
+export function GardenNikah(props) {
+  return <SketchWedding variant="garden" {...props} />
+}
+
+export function RingCeremony(props) {
+  return <SketchWedding variant="rings" {...props} />
 }

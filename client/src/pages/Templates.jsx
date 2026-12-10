@@ -294,7 +294,7 @@ export default function Templates() {
               {shown.map((t) => (
                 <li key={t.key} className="card flex flex-col overflow-hidden">
                   <div className="relative">
-                    <TemplateThumbnail templateKey={t.key} height={260} occasion="wedding" watermark />
+                    <TemplateThumbnail templateKey={t.key} height={260} occasion={getTheme(t.key).occasion || 'wedding'} watermark />
                     <TierBadge tier={t.tier} custom={t.custom} className="absolute top-2 left-2" />
                   </div>
                   <div className="flex flex-1 flex-col p-3 sm:p-4">
@@ -369,7 +369,7 @@ export default function Templates() {
           <div className="relative p-4 sm:p-8" style={{ background: getTheme(previewing.key).page }}>
             <SampleWatermark />
             <InvitationCard
-              invitation={sampleInvitation(previewing.key, 'wedding')}
+              invitation={sampleInvitation(previewing.key, getTheme(previewing.key).occasion || 'wedding')}
               templateKey={previewing.key}
               guestName="Amal Perera"
               className="mx-auto max-w-xl shadow-float"
