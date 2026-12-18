@@ -36,10 +36,11 @@ function Ornament({ color, variant }) {
 }
 
 // The parents' line above a name (in the body font, not the names font)
-function ParentsLine({ text, theme }) {
+// The parents' line: under the partner's name, or above it in Sinhala (where it's written to come first)
+function ParentsLine({ text, theme, below = false }) {
   if (!text?.trim()) return null
   return (
-    <span className="mb-1 block text-[15px] leading-6 font-medium not-italic" style={{ fontFamily: theme.headingFont, color: theme.muted }}>
+    <span className={`${below ? 'mt-1' : 'mb-1'} block text-[15px] leading-6 font-medium not-italic`} style={{ fontFamily: theme.headingFont, color: theme.muted }}>
       {text.trim()}
     </span>
   )
@@ -188,15 +189,17 @@ export default function InvitationCard({ invitation, templateKey, guestName, rsv
           ) : hasParents ? (
             <>
               <span className="block">
-                <ParentsLine text={invitation.partnerOneParents} theme={theme} />
+                {invitation.language === 'si' && <ParentsLine text={invitation.partnerOneParents} theme={theme} />}
                 {one}
+                {invitation.language !== 'si' && <ParentsLine text={invitation.partnerOneParents} theme={theme} below />}
               </span>
               <span className="my-1 block text-[0.6em]" style={{ color: theme.accentText }}>
                 {t.and}
               </span>
               <span className="block">
-                <ParentsLine text={invitation.partnerTwoParents} theme={theme} />
+                {invitation.language === 'si' && <ParentsLine text={invitation.partnerTwoParents} theme={theme} />}
                 {two}
+                {invitation.language !== 'si' && <ParentsLine text={invitation.partnerTwoParents} theme={theme} below />}
               </span>
             </>
           ) : (

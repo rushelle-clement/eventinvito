@@ -16,7 +16,8 @@ import Reveal from './Reveal'
 import MusicButton from './MusicButton'
 import { galleryClass, runTimeline } from './shared'
 import CorporatePoster from './CorporatePoster'
-import { CorpLogo, Details, Programme, Reply } from './corporateShared'
+import { CorpLogo } from './corporateShared'
+import { EventDetails, OpenReply } from './DetailLayouts'
 import './corporate.css'
 import './corporateEvent.css'
 import './corporatePoster.css'
@@ -157,12 +158,7 @@ export default function CorporateEvent({ variant, invitation, guestName, rsvp, m
 
           <section className="ce-band" aria-label={t.when}>
             <div className="ce-section">
-              <Reveal>
-                <Details invitation={invitation} t={t} lang={lang} className="ce-details" />
-              </Reveal>
-              <Reveal>
-                <Programme invitation={invitation} t={t} lang={lang} className="ce-programme" />
-              </Reveal>
+              <EventDetails variant="timeline" invitation={invitation} t={t} lang={lang} />
             </div>
           </section>
 
@@ -185,9 +181,7 @@ export default function CorporateEvent({ variant, invitation, guestName, rsvp, m
 
           <section className={`ce-band ce-end ${gallery.length > 0 ? '' : 'ce-alt'}`}>
             <div className="ce-section">
-              <Reveal className="ce-reply-card">
-                <Reply invitation={invitation} rsvp={rsvp} t={t} lang={lang} />
-              </Reveal>
+              {rsvp && <OpenReply invitation={invitation} t={t} lang={lang} rsvp={rsvp} id="ce-rsvp-h" />}
               <Reveal className="ce-sign-off">
                 <CorpLogo logo={invitation.logo} style={invitation.logoStyle} variant={variant} plate={plate} className="ce-sign-logo" />
                 <p className="cx-company">{invitation.companyName}</p>

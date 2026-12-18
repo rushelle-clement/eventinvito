@@ -218,7 +218,14 @@ function GuestFormModal({ invitationId, guest, language = 'en', guests = [], eve
     phone: guest?.phone || '',
     notes: guest?.notes || '',
     group: guest?.group || '',
+    // Number of guests: how many people this invitation is for (required; empty for a new guest)
+    guestCount: guest?.guestCount ? String(guest.guestCount) : '',
   })
+  // More than 10 on one invitation is allowed, but checked once in case it's a typing mistake
+  const [bigCount, setBigCount] = useState(0) // the number waiting for "Yes, keep it"
+  const bigOk = useRef(0) // the number the couple said is right
+  // Once the guest has replied, their phone number stays as it is
+  const phoneLocked = Boolean(guest && guest.rsvpStatus && guest.rsvpStatus !== 'pending')
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -236,10 +243,26 @@ function GuestFormModal({ invitationId, guest, language = 'en', guests = [], eve
       setErrors({ name: "Enter the guest's name." })
       return
     }
+    const countText = String(form.guestCount).trim()
+    const count = Number(countText)
+    if (!countText) {
+      setErrors({ guestCount: 'Enter the number of guests (1 for one person).' })
+      return
+    }
+    if (!/^\d+$/.test(countText) || count < 1) {
+      setErrors({ guestCount: 'Number of guests must be a whole number of 1 or more.' })
+      return
+    }
+    if (count > 10 && bigOk.current !== count) {
+      setBigCount(count)
+      return
+    }
+    setBigCount(0)
     setSaving(true)
     setFormError('')
     // Physical cards have no phone number; the card type is only sent when it can be chosen
-    const payload = { ...form, ...(form.cardType === 'physical' && { phone: '' }) }
+    const payload = { ...form, guestCount: count, ...(form.cardType === 'physical' && { phone: '' }) }
+    if (phoneLocked) delete payload.phone
     if (!allowPhysical && !physicalOnly && guest?.cardType !== 'physical') delete payload.cardType
     try {
       const data = guest
@@ -248,7 +271,8 @@ function GuestFormModal({ invitationId, guest, language = 'en', guests = [], eve
       onSaved(data.guest, !guest)
       if (!guest && addAnother) {
         // Keep the group: guests are usually added a side at a time
-        setForm((f) => ({ cardType: f.cardType, name: '', displayName: '', email: '', phone: '', notes: '', group: f.group }))
+        setForm((f) => ({ cardType: f.cardType, name: '', displayName: '', email: '', phone: '', notes: '', group: f.group, guestCount: '' }))
+        bigOk.current = 0
         nameRef.current?.focus()
       } else {
         onClose()
@@ -274,7 +298,7 @@ function GuestFormModal({ invitationId, guest, language = 'en', guests = [], eve
         dir={!props.type || props.type === 'text' ? 'auto' : undefined}
         aria-invalid={errors[k] ? 'true' : undefined}
         aria-describedby={errors[k] ? `g-${k}-err` : undefined}
-        className={`w-full rounded-lg border bg-white px-4 py-3 text-body-md outline-none focus:border-gold focus:shadow-[0_0_0_3px_rgba(197,160,89,0.15)] ${errors[k] ? 'border-error' : 'border-bone'}`}
+        className={`w-full rounded-lg border bg-white px-4 py-3 text-body-md outline-none focus:border-gold focus:shadow-[0_0_0_3px_rgba(197,160,89,0.15)] disabled:cursor-not-allowed disabled:bg-surface-container-low disabled:text-on-surface-variant ${errors[k] ? 'border-error' : 'border-bone'}`}
         {...props}
       />
       {errors[k] && (
@@ -348,11 +372,53 @@ function GuestFormModal({ invitationId, guest, language = 'en', guests = [], eve
             Their invitation will say: <strong>{STRINGS[language]?.dear?.((form.displayName || form.name).trim() || '…') ?? `Dear ${form.displayName || form.name}`}</strong>
           </p>
         </div>
+        <div>
+          <div className="max-w-[12rem]">
+            {input('guestCount', 'Number of guests *', {
+              type: 'number',
+              inputMode: 'numeric',
+              min: 1,
+              step: 1,
+              placeholder: 'e.g. 4',
+              onChange: (e) => {
+                set('guestCount')(e)
+                setBigCount(0)
+              },
+            })}
+          </div>
+          <p className="mt-1.5 text-body-sm text-on-surface-variant">
+            How many people this invitation is for, e.g. 4 for a family of four. When they accept, they choose how many are coming (1 to this number).
+          </p>
+          {guest?.rsvpStatus === 'attending' && guest.attendingCount > 0 && Number(form.guestCount) >= 1 && Number(form.guestCount) < guest.attendingCount && (
+            <p className="mt-2 rounded-lg bg-blush-tint px-3 py-2 text-body-sm text-espresso" role="status">
+              They said {guest.attendingCount} are coming. Saving {form.guestCount} brings their reply down to {form.guestCount}.
+            </p>
+          )}
+          {bigCount > 0 && (
+            <div className="mt-2 rounded-lg border border-gold bg-gold/10 px-3 py-2.5 text-body-sm text-espresso" role="alert">
+              <p>
+                <strong>{bigCount} guests</strong> on one invitation — is that right? Change it if it’s a typing mistake.
+              </p>
+              <button
+                type="submit"
+                className="btn-secondary mt-2 px-3 py-1.5 text-body-sm"
+                onClick={() => {
+                  bigOk.current = bigCount
+                }}
+              >
+                Yes, keep {bigCount}
+              </button>
+            </div>
+          )}
+        </div>
         {form.cardType === 'physical' ? (
           input('email', 'Email', { type: 'email', maxLength: 254, placeholder: 'Optional' })
         ) : (
           <div className="grid gap-5 sm:grid-cols-2">
-            {input('phone', 'Phone (for WhatsApp)', { type: 'tel', maxLength: 20, placeholder: 'e.g. 077 123 4567' })}
+            <div>
+              {input('phone', 'Phone (for WhatsApp)', { type: 'tel', maxLength: 20, placeholder: 'e.g. 077 123 4567', disabled: phoneLocked })}
+              {phoneLocked && <p className="mt-1.5 text-body-sm text-on-surface-variant">Locked: the guest has replied, so the phone number can’t be changed.</p>}
+            </div>
             {input('email', 'Email', { type: 'email', maxLength: 254, placeholder: 'Optional' })}
           </div>
         )}
@@ -373,7 +439,7 @@ function GuestFormModal({ invitationId, guest, language = 'en', guests = [], eve
         <p className="text-body-sm text-on-surface-variant">
           {form.cardType === 'physical'
             ? 'They’ll scan the QR code on their card, type their name and tap it to reply, so use the name as written on their card. Two physical-card guests can’t have the same name: add a town or note, e.g. “Amal Perera (Kandy)”.'
-            : 'Each guest gets their own link that shows their name. For a couple or a family, add them once (e.g. “Mr. & Mrs. Amal Perera and family”): they share one link and send one reply.'}
+            : 'Each guest gets their own link that shows their name. For a couple or a family, add them once (e.g. “Mr. & Mrs. Amal Perera and family”) with the number of guests: they share one link and send one reply, saying how many are coming.'}
         </p>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-bone pt-4">
           {!guest ? (
@@ -814,11 +880,65 @@ function GroupsPanel({ rows, active, onPick, showOpened = true }) {
   )
 }
 
+// The couple enters an "attending" reply for a guest invited with others: how many are coming
+function ReplyCountModal({ guest, onClose, onSave }) {
+  const max = guest.guestCount || 1
+  const [count, setCount] = useState(guest.rsvpStatus === 'attending' && guest.attendingCount ? guest.attendingCount : '')
+  const [missing, setMissing] = useState(false)
+  return (
+    <Modal title="Number of guests attending" onClose={onClose}>
+      <form
+        className="space-y-4 px-5 py-5"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!count) return setMissing(true)
+          onSave(Number(count))
+        }}
+      >
+        <p className="text-body-md text-espresso">
+          How many of <strong>{guest.displayName || guest.name}</strong> are coming? Their invitation is for {max}.
+        </p>
+        <div>
+          <label htmlFor="reply-count" className="mb-1.5 block text-label-md text-espresso uppercase">
+            Number of guests attending *
+          </label>
+          <select
+            id="reply-count"
+            value={count}
+            onChange={(e) => {
+              setCount(e.target.value)
+              setMissing(false)
+            }}
+            aria-invalid={missing || undefined}
+            className={`w-full rounded-lg border bg-white px-4 py-3 text-body-md outline-none focus:border-gold ${missing ? 'border-error' : 'border-bone'}`}
+          >
+            <option value="">Choose…</option>
+            {Array.from({ length: max }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {n} {n === 1 ? 'guest' : 'guests'}
+              </option>
+            ))}
+          </select>
+          {missing && <p className="mt-1.5 text-body-sm text-error">Choose the number of guests attending.</p>}
+        </div>
+        <div className="flex justify-end gap-3 border-t border-bone pt-4">
+          <button type="button" className="btn-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="btn-primary">
+            Save reply
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
 // The menu is placed on the screen itself (position: fixed), so the guest list's rounded,
 // clipped card can't cut it off on the last rows; it opens upwards when there's no room below.
-const MENU_HEIGHT = 300
+const MENU_HEIGHT = 340
 
-function RowMenu({ onEdit, onReset, onRemove, onShared, onReply, reply, shared, name }) {
+function RowMenu({ onEdit, onReset, onRemove, onShared, onReply, onChangeCount, reply, shared, name }) {
   const [open, setOpen] = useState(false)
   const [place, setPlace] = useState(null) // where the menu sits on the screen
   const ref = useRef(null)
@@ -891,6 +1011,11 @@ function RowMenu({ onEdit, onReset, onRemove, onShared, onReply, reply, shared, 
                   </button>
                 )
               })}
+              {onChangeCount && (
+                <button role="menuitem" type="button" className={item} onClick={() => (setOpen(false), onChangeCount())}>
+                  <Users size={15} aria-hidden="true" /> Change number attending
+                </button>
+              )}
               <div className="my-1 border-t border-bone" />
             </>
           )}
@@ -1051,13 +1176,19 @@ export default function ManageGuests() {
   }
 
   // The couple enters a guest's reply (e.g. they phoned)
-  async function setReply(guest, response) {
+  // Attending: how many are coming (1 … their Number of guests); asked first when it's more than 1
+  async function setReply(guest, response, count) {
+    if (response === 'attending' && (guest.guestCount || 1) > 1 && !count) {
+      setModal({ type: 'replyCount', guest })
+      return
+    }
     try {
-      const d = await api(`/invitations/${id}/guests/${guest.id}/reply`, { method: 'POST', body: { response } })
+      const d = await api(`/invitations/${id}/guests/${guest.id}/reply`, { method: 'POST', body: { response, ...(response === 'attending' && { count: count || 1 }) } })
       upsertGuest(d.guest)
       showToast(response === 'pending' ? `${guest.name}'s reply cleared` : `${guest.name}: ${RSVP[response].label.toLowerCase()}`, {
         label: 'Undo',
-        onClick: () => api(`/invitations/${id}/guests/${guest.id}/reply`, { method: 'POST', body: { response: guest.rsvpStatus } }).then((x) => upsertGuest(x.guest)),
+        onClick: () =>
+          api(`/invitations/${id}/guests/${guest.id}/reply`, { method: 'POST', body: { response: guest.rsvpStatus, ...(guest.rsvpStatus === 'attending' && { count: guest.attendingCount || 1 }) } }).then((x) => upsertGuest(x.guest)),
       })
     } catch (err) {
       setError(err.message)
@@ -1083,9 +1214,12 @@ export default function ManageGuests() {
 
   const summary = useMemo(() => {
     const card = () => ({ total: 0, attending: 0, not_attending: 0, pending: 0 })
-    const s = { total: guests.length, attending: 0, not_attending: 0, pending: 0, shared: 0, opened: 0, openedNoReply: 0, viaQr: 0, online: card(), physical: card() }
+    // people: everyone's Number of guests, and how many are coming
+    const s = { total: guests.length, attending: 0, not_attending: 0, pending: 0, shared: 0, opened: 0, openedNoReply: 0, viaQr: 0, online: card(), physical: card(), people: { invited: 0, attending: 0 } }
     for (const g of guests) {
       s[g.rsvpStatus] += 1
+      s.people.invited += g.guestCount || 1
+      if (g.rsvpStatus === 'attending') s.people.attending += g.attendingCount || 1
       const c = s[g.cardType === 'physical' ? 'physical' : 'online']
       c.total += 1
       c[g.rsvpStatus] += 1
@@ -1202,7 +1336,8 @@ export default function ManageGuests() {
     {
       label: 'Total guests',
       value: summary.total,
-      note: showCards ? `${summary.online.total} online · ${summary.physical.total} physical` : invitation.limits?.guests ? `of ${invitation.limits.guests} in ${invitation.limits.planName}` : 'On your list',
+      // invitations on the list, and the people they're for
+      note: `${summary.people.invited} ${summary.people.invited === 1 ? 'person' : 'people'} · ${showCards ? `${summary.online.total} online · ${summary.physical.total} physical` : invitation.limits?.guests ? `of ${invitation.limits.guests} in ${invitation.limits.planName}` : 'on your list'}`,
       Icon: Users,
     },
     { label: 'Links shared', value: summary.shared, note: showCards ? `of ${summary.online.total} online guests` : `${pct(summary.shared)} shared`, Icon: Send },
@@ -1214,7 +1349,8 @@ export default function ManageGuests() {
       Icon: Eye,
       filter: can.openDetails ? 'opened_no_reply' : null,
     },
-    { label: 'Attending', value: summary.attending, note: showCards ? split('attending') : `${pct(summary.attending)} confirmed`, Icon: CircleCheck },
+    // invitations that accepted, and the people coming
+    { label: 'Attending', value: summary.attending, note: `${summary.people.attending} ${summary.people.attending === 1 ? 'person' : 'people'} coming · ${showCards ? split('attending') : `${pct(summary.attending)} confirmed`}`, Icon: CircleCheck },
     { label: 'Declined', value: summary.not_attending, note: showCards ? split('not_attending') : 'Sent regrets', Icon: CircleSlash },
     { label: 'Awaiting reply', value: summary.pending, note: showCards ? split('pending') : noDeadline ? 'Open until your event' : invitation.rsvpDeadline ? `Deadline ${formatDate(invitation.rsvpDeadline, 'en', { day: 'numeric', month: 'short' })}` : 'No deadline set', Icon: Hourglass },
   ]
@@ -1692,6 +1828,18 @@ export default function ManageGuests() {
                     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-label-sm ${r.className}`}>
                       <r.Icon size={13} aria-hidden="true" /> {r.label}
                     </span>
+                    {/* Number of guests: how many are coming of how many invited */}
+                    <span className="mt-1 flex items-center gap-1 text-body-sm text-espresso">
+                      <Users size={13} className="shrink-0 text-gold-text" aria-hidden="true" />
+                      {g.rsvpStatus === 'attending'
+                        ? `${g.attendingCount || 1} of ${g.guestCount || 1} attending`
+                        : `For ${g.guestCount || 1} ${(g.guestCount || 1) === 1 ? 'guest' : 'guests'}`}
+                    </span>
+                    {g.rsvpStatus === 'attending' && g.attendingReducedFrom > 0 && (
+                      <span className="mt-0.5 block text-body-sm text-[#8a5a00]" title="You lowered their number of guests after they replied">
+                        Was {g.attendingReducedFrom}: lowered by you
+                      </span>
+                    )}
                     {g.respondedAt && (
                       <span className="mt-1 block text-body-sm text-on-surface-variant" title={new Date(g.respondedAt).toLocaleString('en-GB')}>
                         Replied {shortDate(g.respondedAt)}
@@ -1739,6 +1887,7 @@ export default function ManageGuests() {
                       onRemove={() => setModal({ type: 'remove', guest: g })}
                       onReply={(v) => setReply(g, v)}
                       reply={g.rsvpStatus}
+                      onChangeCount={g.rsvpStatus === 'attending' && (g.guestCount || 1) > 1 ? () => setModal({ type: 'replyCount', guest: g }) : null}
                     />
                   </div>
                 </li>
@@ -1775,6 +1924,16 @@ export default function ManageGuests() {
           onSaved={(g, isNew) => {
             upsertGuest(g)
             showToast(isNew ? `${g.name} added` : 'Guest updated')
+          }}
+        />
+      )}
+      {modal?.type === 'replyCount' && (
+        <ReplyCountModal
+          guest={modal.guest}
+          onClose={() => setModal(null)}
+          onSave={(n) => {
+            setModal(null)
+            setReply(modal.guest, 'attending', n)
           }}
         />
       )}

@@ -1,7 +1,7 @@
 // Public demo of a template: the real animated invitation with sample details and music,
 // opened from "Preview" in the Explore Invitations gallery.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, RotateCcw } from 'lucide-react'
 import { api } from '../lib/api'
@@ -11,6 +11,9 @@ import { THEMES, sampleInvitation } from '../templates/themes'
 import { OCCASIONS, sampleGuestName } from '../templates/strings'
 import { SUGGESTED_TRACK } from '../templates/music'
 import SampleWatermark from '../components/SampleWatermark'
+import { sampleAgenda } from '../lib/agenda'
+import { DeviceSwitch, PhoneFrame } from '../components/PreviewDevice'
+import { isFramed, useDeviceView } from '../lib/previewDevice'
 
 const BAR_HEIGHT = 56
 
@@ -28,6 +31,9 @@ export default function TemplateDemo() {
   // Custom designs (custom: true in themes.js) stay private to their couple until they join the
   // collection, so the server decides whether this visitor may see one
   const [allowed, setAllowed] = useState(!THEMES[key]?.custom)
+  // On a computer it starts in a phone (most guests open it on one); "Desktop" shows it full width
+  const framed = isFramed(params)
+  const { view, setView, canChoose } = useDeviceView(framed)
   useEffect(() => {
     if (!THEMES[key]?.custom) return
     let alive = true
@@ -38,6 +44,14 @@ export default function TemplateDemo() {
       alive = false
     }
   }, [key, user?.id])
+
+  // The sample day plan (timings around now, shown as at a moment on the day), for the "Day plan" button
+  const samplePlan = useMemo(() => {
+    if (!THEMES[key]) return null
+    const sample = sampleInvitation(key, occasion)
+    const plan = sampleAgenda(sample.language)
+    return { invitation: { ...sample, ...plan }, demoNow: plan.at }
+  }, [key, occasion])
 
   if (!THEMES[key] || !allowed) {
     return (
@@ -67,6 +81,23 @@ export default function TemplateDemo() {
       setError(err.message)
       setCreating(false)
     }
+  }
+
+  const agendaHref = THEMES[key].free || birthday ? '' : `/templates/${key}/preview/agenda?occasion=${occasion}`
+
+  // The page inside the phone: just the invitation, as a guest's phone shows it
+  if (framed) {
+    return (
+      <>
+        <InvitationExperience
+          invitation={invitation}
+          guestName={sampleGuestName(invitation.language)}
+          agendaHref={agendaHref}
+          samplePlan={samplePlan}
+        />
+        <SampleWatermark fixed />
+      </>
+    )
   }
 
   return (
@@ -105,22 +136,36 @@ export default function TemplateDemo() {
             ))}
           </select>
           )}
-          <p className="hidden flex-1 truncate text-center text-body-sm text-on-surface-variant md:block">{error || 'Sample invitation — your own names, photos and details go here'}</p>
+          {canChoose && <DeviceSwitch view={view} onChange={setView} />}
+          <p className="hidden flex-1 truncate text-center text-body-sm text-on-surface-variant lg:block">{error || 'Sample invitation — your own names, photos and details go here'}</p>
           <button type="button" onClick={useDesign} disabled={creating} className="btn-primary ml-auto shrink-0 px-3 py-1.5 text-body-sm sm:px-4">
             {creating ? 'Creating…' : 'Use this design'}
           </button>
         </div>
       </div>
-      <InvitationExperience
-        key={`${key}-${occasion}-${run}`}
-        invitation={invitation}
-        guestName={sampleGuestName(invitation.language)}
-        topOffset={BAR_HEIGHT}
-        // the animated wedding designs show the "Day plan" button with a sample plan
-        // (free cards and birthdays have none)
-        agendaHref={THEMES[key].free || birthday ? '' : `/templates/${key}/preview/agenda?occasion=${occasion}`}
-      />
-      <SampleWatermark fixed topOffset={BAR_HEIGHT} />
+      {view === 'mobile' ? (
+        <PhoneFrame
+          key={`${key}-${occasion}-${run}`}
+          src={`/templates/${key}/preview?occasion=${occasion}&frame=1`}
+          topOffset={BAR_HEIGHT}
+          title="Invitation preview on a phone"
+        />
+      ) : (
+        <>
+          <InvitationExperience
+            key={`${key}-${occasion}-${run}`}
+            invitation={invitation}
+            guestName={sampleGuestName(invitation.language)}
+            topOffset={BAR_HEIGHT}
+            // the animated wedding designs show the "Day plan" button with a sample plan
+            // (free cards and birthdays have none)
+            agendaHref={agendaHref}
+            // the sample plan opens over the invitation, so the music keeps playing
+            samplePlan={samplePlan}
+          />
+          <SampleWatermark fixed topOffset={BAR_HEIGHT} />
+        </>
+      )}
     </>
   )
 }

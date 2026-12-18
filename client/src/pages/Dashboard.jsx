@@ -358,12 +358,15 @@ export default function Dashboard() {
   }
 
   const list = invitations || []
+  const sum = (k) => list.reduce((n, i) => n + (i.guestCounts?.[k] || 0), 0)
+  const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
   const unusedDesigns = invitations ? myDesigns.filter((t) => !list.some((i) => i.templateKey === t.key)) : []
   const stats = [
     { label: 'Total invitations', value: list.length, icon: MailOpen },
     { label: 'Published', value: list.filter((i) => i.status === 'published').length, icon: Send },
-    { label: 'Total guests', value: list.reduce((n, i) => n + (i.guestCounts?.total || 0), 0), icon: Users },
-    { label: 'Confirmed RSVPs', value: list.reduce((n, i) => n + (i.guestCounts?.attending || 0), 0), icon: CircleCheck },
+    { label: 'Total guests', value: list.reduce((n, i) => n + (i.guestCounts?.total || 0), 0), icon: Users, note: plural(sum('peopleInvited'), 'person', 'people') },
+    // Invitations that accepted, and the people coming (each guest's Number of guests attending)
+    { label: 'Attending', value: sum('attending'), icon: CircleCheck, note: `${plural(sum('attending'), 'invitation')} · ${plural(sum('peopleAttending'), 'person', 'people')}` },
   ]
 
   return (
@@ -522,9 +525,16 @@ export default function Dashboard() {
                       <div className="mt-3">
                         <div className="flex flex-wrap justify-between gap-x-3 text-body-sm text-on-surface-variant">
                           <span>
-                            {inv.guestCounts.attending} attending · {inv.guestCounts.not_attending} declined · {inv.guestCounts.pending} awaiting
+                            {/* "Attending: 12 invitations · 37 people" */}
+                            <strong className="font-semibold text-espresso">
+                              Attending: {inv.guestCounts.attending} {inv.guestCounts.attending === 1 ? 'invitation' : 'invitations'} · {inv.guestCounts.peopleAttending ?? inv.guestCounts.attending}{' '}
+                              {(inv.guestCounts.peopleAttending ?? inv.guestCounts.attending) === 1 ? 'person' : 'people'}
+                            </strong>{' '}
+                            · {inv.guestCounts.not_attending} declined · {inv.guestCounts.pending} awaiting
                           </span>
-                          <span>{inv.guestCounts.total} invited</span>
+                          <span>
+                            {inv.guestCounts.total} invited{inv.guestCounts.peopleInvited ? ` (${inv.guestCounts.peopleInvited} people)` : ''}
+                          </span>
                         </div>
                         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-container-high" aria-hidden="true">
                           <div className="h-full bg-gold" style={{ width: `${(inv.guestCounts.attending / inv.guestCounts.total) * 100}%` }} />

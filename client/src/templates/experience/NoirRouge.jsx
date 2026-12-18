@@ -7,12 +7,12 @@
 // card, the satin band and every line are drawn in code.
 
 import { useEffect, useRef, useState } from 'react'
-import { CalendarDays, Clock, MapPin, Shirt } from 'lucide-react'
+import { EventDetails, OpenReply } from './DetailLayouts'
 import Reveal from './Reveal'
 import MusicButton from './MusicButton'
-import { ceremonyList, names, numericDate, runTimeline, timeRange, galleryClass } from './shared'
+import { names, numericDate, runTimeline, galleryClass } from './shared'
 import { formatDate } from '../strings'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 import './noirRouge.css'
 
@@ -61,8 +61,6 @@ export default function NoirRouge({ invitation, guestName, rsvp, music, t, lang,
   }
 
   const date = formatDate(invitation.eventDate, lang)
-  const time = timeRange(invitation.eventTime, invitation.endTime, lang)
-  const ceremonies = ceremonyList(invitation, lang)
   const photos = invitation.photos || []
 
   return (
@@ -123,15 +121,13 @@ export default function NoirRouge({ invitation, guestName, rsvp, music, t, lang,
 
               <h1 ref={headingRef} tabIndex={-1} className="nr-names outline-none">
                 <span className="nr-name" style={{ animationDelay: '0.3s' }}>
-                  <Parents text={invitation.partnerOneParents} />
-                  {one}
+                  <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                 </span>
                 <span className="nr-amp" style={{ animationDelay: '0.6s' }}>
                   {t.and}
                 </span>
                 <span className="nr-name" style={{ animationDelay: '0.85s' }}>
-                  <Parents text={invitation.partnerTwoParents} />
-                  {two}
+                  <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                 </span>
               </h1>
 
@@ -159,74 +155,11 @@ export default function NoirRouge({ invitation, guestName, rsvp, music, t, lang,
           )}
 
           <section className="nr-section">
-            <div className="nr-details">
-              <Reveal className="nr-panel">
-                <CalendarDays className="nr-icon" size={20} aria-hidden="true" />
-                <p className={`nr-eyebrow ${local}`}>{t.when}</p>
-                <p className="nr-panel-title">{date || '—'}</p>
-                {time && (
-                  <p className="nr-sub">
-                    <Clock size={14} aria-hidden="true" /> {time}
-                  </p>
-                )}
-              </Reveal>
-              <Reveal className="nr-panel" delay={120}>
-                <MapPin className="nr-icon" size={20} aria-hidden="true" />
-                <p className={`nr-eyebrow ${local}`}>{t.where}</p>
-                <p className="nr-panel-title">{invitation.venueName || '—'}</p>
-                {invitation.address && <p className="nr-sub">{invitation.address}</p>}
-                {invitation.mapUrl && (
-                  <a href={invitation.mapUrl} target="_blank" rel="noopener noreferrer" className="nr-link">
-                    {t.viewMap}
-                  </a>
-                )}
-              </Reveal>
-            </div>
-            {invitation.dressCode && (
-              <Reveal className="mt-6 text-center">
-                <p className="nr-sub">
-                  <Shirt size={15} aria-hidden="true" /> {t.dressCode}: {invitation.dressCode}
-                </p>
-              </Reveal>
-            )}
+            <EventDetails variant="bigdate" invitation={invitation} t={t} lang={lang} />
           </section>
 
-          {ceremonies.length > 0 && (
-            <section className="nr-section" aria-labelledby="nr-cer-h">
-              <Reveal className="nr-panel">
-                <h2 id="nr-cer-h" className={`nr-eyebrow ${local}`}>
-                  {t.programme}
-                </h2>
-                <ol className="nr-ceremonies">
-                  {ceremonies.map((c, i) => (
-                    <li key={`${c.name}-${i}`}>
-                      <p className="nr-cer-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>
-                      <p className="nr-cer-name">{c.name}</p>
-                      {c.venue && <p className="nr-sub">{c.venue}</p>}
-                      {c.mapUrl && (
-                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="nr-link ei-cer-map">
-                          {t.viewMap}
-                        </a>
-                      )}
-                      {c.note && <p className="nr-sub italic">{c.note}</p>}
-                    </li>
-                  ))}
-                </ol>
-              </Reveal>
-            </section>
-          )}
-
           <section className="nr-section pb-16" aria-labelledby="nr-rsvp-h">
-            <Reveal className="nr-panel nr-rsvp">
-              <p className={`nr-eyebrow ${local}`}>{t.kindlyReply}</p>
-              <h2 id="nr-rsvp-h" className="nr-panel-title big">
-                {t.rsvpPrompt}
-              </h2>
-              {invitation.rsvpDeadline && (
-                <p className="nr-sub">{t.rsvpBy(formatDate(invitation.rsvpDeadline, lang, { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
-              )}
-              <div className="mx-auto max-w-md">{rsvp}</div>
-            </Reveal>
+            <OpenReply invitation={invitation} t={t} lang={lang} rsvp={rsvp} id="nr-rsvp-h" />
             <Reveal className="mt-14 text-center">
               <img className="nr-sign-rose" src={img('rose')} alt="" aria-hidden="true" loading="lazy" decoding="async" />
               <p className="nr-sign">

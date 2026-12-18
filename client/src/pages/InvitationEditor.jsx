@@ -37,7 +37,7 @@ import TierBadge from '../components/TierBadge'
 import { getTheme } from '../templates/themes'
 import { defaultTrackFor, getTrack } from '../templates/music'
 import { LANGUAGES, OCCASIONS, formatDate, invitationTitle, ordinalEn, sampleGuestName } from '../templates/strings'
-import { NIKAH_WORDING, sinhalaWording } from '../templates/wording'
+import { englishWordingFor, sinhalaWording } from '../templates/wording'
 import { onlineUntil, untilText } from '../lib/onlineUntil'
 import { useAuth } from '../context/AuthContext'
 import ContactLine from '../components/ContactLine'
@@ -928,7 +928,8 @@ export default function InvitationEditor() {
           {!printed && (<>
           <Section id="wording" icon={NotebookPen} number={4} title="Wording" subtitle="The words on your invitation" open={open === 'wording'} onToggle={toggle}>
             {form.language === 'si' && !birthday && !corporate && !christmas && <SinhalaWordingFill form={form} update={update} />}
-            {form.language === 'en' && form.eventType === 'wedding' && <NikahWordingFill form={form} update={update} />}
+            {/* English: wording that suits the design (Nikah on the Muslim designs, church wording on the Christian ones) */}
+            {form.language === 'en' && ['wedding', 'engagement', 'homecoming'].includes(form.eventType) && <EnglishWordingFill form={form} update={update} />}
             {/* The opening blessing is for weddings, engagements and homecomings only */}
             {!birthday && !corporate && !christmas && (
               <Field
@@ -1116,8 +1117,8 @@ export default function InvitationEditor() {
                 />
                 <p className="rounded-lg bg-surface-container-low px-4 py-3 text-body-sm text-on-surface-variant">
                   {printed
-                    ? 'Guests scan the QR code on their card, find their name and reply. Each name replies only for itself; plus-ones can’t be added.'
-                    : 'Each guest replies only for themselves. Plus-ones can’t be added.'}
+                    ? 'Guests scan the QR code on their card, find their name and reply, choosing how many are coming (up to the number of guests you set for them).'
+                    : 'Each guest replies on their own link and chooses how many are coming, up to the number of guests you set for them on the guest list.'}
                 </p>
               </>
             )}
@@ -1168,6 +1169,9 @@ export default function InvitationEditor() {
               {isLive ? 'Published' : missing.length ? 'Before you can publish' : credit.blocked ? 'Details complete' : 'Ready to publish'}
             </h2>
             {missing.length ? (
+              <p className="mt-2 text-body-sm text-on-surface-variant">Fill in these details to publish your invitation:</p>
+            ) : null}
+            {missing.length ? (
               <ul className="mt-3 space-y-1.5">
                 {missing.map((f) => (
                   <li key={f} className="flex items-center gap-2 text-body-sm text-on-surface-variant">
@@ -1191,7 +1195,9 @@ export default function InvitationEditor() {
                       : 'All required details are filled in. It needs its package before you can publish (see above).'}
               </p>
             )}
-            <p className="mt-3 text-body-sm text-on-surface-variant">Based on your last saved version.</p>
+            {dirty && !isLive && (
+              <p className="mt-3 text-body-sm text-on-surface-variant">You have unsaved changes. Save them to update this list.</p>
+            )}
           </section>
         </div>
 
@@ -1332,33 +1338,60 @@ function SinhalaWordingFill({ form, update }) {
   )
 }
 
-// Fills the empty wording boxes with Nikah wording (a Muslim wedding): the Bismillah in Arabic and
-// English, "Daughter of … / Son of …", the Nikah line and a dua
-function NikahWordingFill({ form, update }) {
-  const [filled, setFilled] = useState(false)
-  const empty = Object.keys(NIKAH_WORDING).filter((k) => !form[k]?.trim())
-  const fill = () => {
-    empty.forEach((k) => update(k, NIKAH_WORDING[k]))
-    setFilled(true)
-  }
-  return (
-    <div className="rounded-lg border border-gold/40 bg-blush-tint px-4 py-3">
-      <p className="text-body-sm font-semibold text-espresso">Nikah (Muslim wedding) wording</p>
-      <p className="mt-1 text-body-sm text-espresso">
+// Fills the empty wording boxes with English wording that suits the design: Nikah wording on the
+// Muslim designs (the Bismillah in Arabic and English, "Daughter of … / Son of …", a dua), church
+// wording on the Christian designs, and classic English wording on the rest
+const ENGLISH_FILL = {
+  nikah: {
+    title: 'Nikah (Muslim wedding) wording',
+    button: 'Use Nikah wording',
+    preview: (
+      <>
         <span lang="ar" dir="rtl" className="text-[17px]">
           بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
         </span>{' '}
         · In the name of Allah… · Daughter of … · Son of … · on the blessed occasion of their Nikah · May Allah bless this union…
+      </>
+    ),
+    note: 'You can type in Arabic in any box. For a Nikah and a Walima on different days, add both under Celebrations below.',
+  },
+  christian: {
+    title: 'Church wedding wording',
+    button: 'Use church wording',
+    preview: '“Two are better than one…” Ecclesiastes 4:9–12 · Daughter of … · Son of … · united in Holy Matrimony · Your presence and prayers…',
+    note: 'Change the verse to your own favourite if you like. For a church service and a reception, add both under Celebrations below.',
+  },
+  english: {
+    title: 'Classic wording',
+    button: 'Use classic wording',
+    preview: null, // the tagline and lines for the occasion (below)
+    note: 'The tagline goes at the very top, in place of a verse or ශ්‍රී සුබ මංගලම්. Change it to your own if you like.',
+  },
+}
+function EnglishWordingFill({ form, update }) {
+  const [filled, setFilled] = useState(false)
+  const { kind, wording } = englishWordingFor(form.templateKey, form.eventType)
+  const text = ENGLISH_FILL[kind]
+  const empty = Object.keys(wording).filter((k) => !form[k]?.trim())
+  const fill = () => {
+    empty.forEach((k) => update(k, wording[k]))
+    setFilled(true)
+  }
+  return (
+    <div className="rounded-lg border border-gold/40 bg-blush-tint px-4 py-3">
+      <p className="text-body-sm font-semibold text-espresso">{text.title}</p>
+      <p className="mt-1 text-body-sm text-espresso">
+        {kind === 'english' ? `“${wording.blessing}” · Daughter of … · Son of … · ${wording.message}…` : text.preview}
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <button type="button" className="btn-secondary !px-4 !py-2 text-body-sm" onClick={fill} disabled={!empty.length}>
-          Use Nikah wording
+          {text.button}
         </button>
         <span className="text-body-sm text-on-surface-variant" role="status">
           {filled ? 'Filled in. Edit any line below.' : empty.length ? 'Fills the empty boxes below. You can edit every line.' : 'All wording boxes already have text.'}
         </span>
       </div>
-      <p className="mt-2 text-body-sm text-on-surface-variant">You can type in Arabic in any box. For a Nikah and a Walima on different days, add both under Celebrations below.</p>
+      <p className="mt-2 text-body-sm text-on-surface-variant">{text.note}</p>
     </div>
   )
 }

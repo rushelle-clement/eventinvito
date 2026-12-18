@@ -4,7 +4,10 @@
 // again here, because the browser can't be trusted (NFR-003):
 //
 //   POST /api/invitations/:id/guests/import
-//   { rows: [{ row, name, email, phone, notes, cardType?, action? }], dryRun: true|false, cardType?: "online"|"physical" }
+//   { rows: [{ row, name, email, phone, notes, guestCount?, cardType?, action? }], dryRun: true|false, cardType?: "online"|"physical" }
+//
+// Number of guests (guestCount): a whole number of 1 or more; a blank cell is 1. More than 10 is
+// imported as it is with a warning, in case it's a typing mistake (40 instead of 4).
 //
 // Card type, per guest: online (a personal link) or physical (a printed card; they reply with the
 // QR code). Each row's `cardType` is the file's Card type cell ("Online", "Physical", "Paper"…);
@@ -33,6 +36,7 @@ const { limitsFor } = require("../utils/packages");
 const { withInvitationLock } = require("../utils/invitationLock");
 const { newGuestToken } = require("../utils/guestToken");
 const qrNames = require("../utils/qrNames");
+const { parseGuestCount, applyGuestCount, guestCountOf, WARN_ABOVE } = require("../utils/guestCount");
 
 const MAX_ROWS = 1000;
 const ACTIONS = ["add", "update", "skip", "exclude"];
@@ -49,6 +53,7 @@ const CHANGE_FIELDS = [
     ["email", "Email"],
     ["group", "Group"],
     ["notes", "Notes"],
+    ["guestCount", "Number of guests"],
 ];
 const same = (field, a, b) => (field === "phone" ? phoneKey(a) === phoneKey(b) : field === "group" ? nameKey(a) === nameKey(b) : (a || "").trim() === (b || "").trim());
 
@@ -56,6 +61,13 @@ function changesFor(guest, values, cardType) {
     const changes = [];
     for (const [field, label] of CHANGE_FIELDS) {
         const to = values[field];
+        // A blank Number of guests cell isn't a change (it only means 1 for a new guest)
+        if (field === "guestCount") {
+            if (values.guestCountGiven && to !== guestCountOf(guest)) changes.push({ field, label, from: guestCountOf(guest), to });
+            continue;
+        }
+        // The phone number stays as it is once the guest has replied
+        if (field === "phone" && guest.rsvpStatus && guest.rsvpStatus !== "pending") continue;
         if (to && !same(field, guest[field], to)) changes.push({ field, label, from: guest[field] || "", to });
     }
     if ((guest.cardType || "online") !== cardType) changes.push({ field: "cardType", label: "Card", from: guest.cardType || "online", to: cardType });
@@ -155,6 +167,7 @@ function analyse(rows, existing, { cards = "both", defaultCard = "online" } = {}
             group: typeof input?.group === "string" ? input.group : input?.group == null ? "" : String(input.group),
         };
         const { values, errors: fieldErrors } = readGuest(raw);
+        const count = parseGuestCount(input?.guestCount);
 
         // A missing/invalid name blocks the row. A bad email or phone is dropped with a warning.
         const errors = {};
@@ -168,6 +181,8 @@ function analyse(rows, existing, { cards = "both", defaultCard = "online" } = {}
         if (fieldErrors.email) warnings.email = `Email: ${fieldErrors.email} The guest will be imported without it.`;
         if (fieldErrors.phone) warnings.phone = `Phone: ${fieldErrors.phone} The guest will be imported without it.`;
         if (cardWarning) warnings.cardType = cardWarning;
+        if (count.error) errors.guestCount = count.error;
+        else if (count.value > WARN_ABOVE) warnings.guestCount = `Number of guests is ${count.value}. Please check it isn't a typing mistake — it will be imported as ${count.value} if you keep it.`;
 
         const clean = {
             name: values.name || (typeof raw.name === "string" ? raw.name.trim() : ""),
@@ -176,6 +191,8 @@ function analyse(rows, existing, { cards = "both", defaultCard = "online" } = {}
             phone: fieldErrors.phone ? "" : values.phone || "",
             notes: values.notes || "",
             group: fieldErrors.group ? "" : canonicalGroup(values.group || "", groupNames),
+            guestCount: count.error ? 1 : count.value,
+            guestCountGiven: !count.error && !count.blank, // the cell had a number (an update only changes it then)
             cardType,
         };
 
@@ -311,7 +328,7 @@ async function importGuestsNow(req, res) {
     if (!Array.isArray(rows) || rows.length === 0) throw new AppError(400, "The file has no guest rows to import.");
     if (rows.length > MAX_ROWS) throw new AppError(400, `Please import up to ${MAX_ROWS} rows at a time. Split larger lists into several files.`);
 
-    const existing = await Guest.find({ invitation: invitation._id, owner: req.user._id }).select("name displayName email phone notes group cardType");
+    const existing = await Guest.find({ invitation: invitation._id, owner: req.user._id }).select("name displayName email phone notes group cardType guestCount attendingCount attendingReducedFrom rsvpStatus");
     const analysed = analyse(rows, existing, { cards, defaultCard: cardType });
     const summary = summarise(analysed);
 
@@ -350,9 +367,10 @@ async function importGuestsNow(req, res) {
     // IDs are chosen up front so that, if saving fails halfway, we know exactly what to remove
     const newDocs = toAdd.map((r) => {
         const { tokenHash, tokenEncrypted } = newGuestToken();
+        const { guestCountGiven, ...values } = r.values; // eslint-disable-line no-unused-vars
         return {
             _id: new mongoose.Types.ObjectId(),
-            ...r.values,
+            ...values,
             invitation: invitation._id,
             owner: req.user._id,
             tokenHash,
@@ -362,7 +380,7 @@ async function importGuestsNow(req, res) {
     const originals = toUpdate
         .map((r) => existingById.get(r.duplicate.guestId))
         .filter(Boolean)
-        .map((g) => ({ _id: g._id, displayName: g.displayName, phone: g.phone, email: g.email, notes: g.notes, group: g.group, cardType: g.cardType || "online" }));
+        .map((g) => ({ _id: g._id, displayName: g.displayName, phone: g.phone, email: g.email, notes: g.notes, group: g.group, cardType: g.cardType || "online", guestCount: guestCountOf(g), attendingCount: g.attendingCount || 0, attendingReducedFrom: g.attendingReducedFrom || 0 }));
 
     let added = 0;
     try {
@@ -371,8 +389,11 @@ async function importGuestsNow(req, res) {
         for (const r of toUpdate) {
             const guest = existingById.get(r.duplicate.guestId);
             if (!guest) continue;
-            // Only fill in what the file adds — never blank out details the couple already has
-            if (r.values.phone) guest.phone = r.values.phone;
+            // Only fill in what the file adds — never blank out details the couple already has.
+            // The phone number stays as it is once the guest has replied.
+            if (r.values.phone && guest.rsvpStatus === "pending") guest.phone = r.values.phone;
+            // Lowering the Number of guests below what the guest said is coming brings the reply down too
+            if (r.values.guestCountGiven) applyGuestCount(guest, r.values.guestCount);
             if (r.values.email) guest.email = r.values.email;
             if (r.values.notes) guest.notes = r.values.notes;
             if (r.values.displayName) guest.displayName = r.values.displayName;
@@ -386,7 +407,10 @@ async function importGuestsNow(req, res) {
         // Undo everything so the list isn't left half-imported
         await Guest.deleteMany({ _id: { $in: newDocs.map((d) => d._id) } }).catch(() => {});
         for (const o of originals) {
-            await Guest.updateOne({ _id: o._id }, { $set: { displayName: o.displayName || "", phone: o.phone, email: o.email, notes: o.notes, group: o.group || "", cardType: o.cardType } }).catch(() => {});
+            await Guest.updateOne(
+                { _id: o._id },
+                { $set: { displayName: o.displayName || "", phone: o.phone, email: o.email, notes: o.notes, group: o.group || "", cardType: o.cardType, guestCount: o.guestCount, attendingCount: o.attendingCount, attendingReducedFrom: o.attendingReducedFrom } }
+            ).catch(() => {});
         }
         console.error("[guest import] failed:", err.message);
         throw new AppError(
@@ -406,4 +430,4 @@ async function importGuestsNow(req, res) {
     });
 }
 
-module.exports = { importGuests, MAX_ROWS };
+module.exports = { importGuests, MAX_ROWS, analyse };

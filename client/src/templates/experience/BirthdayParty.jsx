@@ -15,11 +15,10 @@
 // Artwork: /public/<key>/ (AI illustrations, cut out). Confetti, bubbles and light are drawn here.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CalendarDays, Clock, MapPin, Shirt } from 'lucide-react'
+import { EventDetails, OpenReply } from './DetailLayouts'
 import Reveal from './Reveal'
 import MusicButton from './MusicButton'
-import { ceremonyList, galleryClass, runTimeline, timeRange } from './shared'
-import { formatDate } from '../strings'
+import { galleryClass, runTimeline } from './shared'
 import { InviteLine } from './Wording'
 import { guestNamedInLine } from '../wording'
 import { AgeMark } from './BirthdayCard'
@@ -356,9 +355,6 @@ export default function BirthdayParty({ invitation, guestName, rsvp, music, t, l
     timers.current = runTimeline(setPhase, revealAt, doneAt)
   }
 
-  const date = formatDate(invitation.eventDate, lang)
-  const time = timeRange(invitation.eventTime, invitation.endTime, lang)
-  const ceremonies = ceremonyList(invitation, lang)
   const photos = invitation.photos || []
   const opening = phase !== 'closed'
   // the name tag: above the scene, or inside it (Midnight Glam's arch, Tropical Paradise's card)
@@ -451,74 +447,11 @@ export default function BirthdayParty({ invitation, guestName, rsvp, music, t, l
           )}
 
           <section className="bp-section">
-            <div className="bp-details">
-              <Reveal className="bp-panel">
-                <CalendarDays className="bp-icon" size={22} aria-hidden="true" />
-                <p className={`bp-eyebrow ${local}`}>{t.when}</p>
-                <p className="bp-panel-title">{date || '—'}</p>
-                {time && (
-                  <p className="bp-sub">
-                    <Clock size={14} aria-hidden="true" /> {time}
-                  </p>
-                )}
-              </Reveal>
-              <Reveal className="bp-panel" delay={120}>
-                <MapPin className="bp-icon" size={22} aria-hidden="true" />
-                <p className={`bp-eyebrow ${local}`}>{t.where}</p>
-                <p className="bp-panel-title">{invitation.venueName || '—'}</p>
-                {invitation.address && <p className="bp-sub">{invitation.address}</p>}
-                {invitation.mapUrl && (
-                  <a href={invitation.mapUrl} target="_blank" rel="noopener noreferrer" className="bp-link">
-                    {t.viewMap}
-                  </a>
-                )}
-              </Reveal>
-            </div>
-            {invitation.dressCode && (
-              <Reveal className="mt-6 text-center">
-                <p className="bp-sub bp-dress">
-                  <Shirt size={15} aria-hidden="true" /> {t.dressCode}: {invitation.dressCode}
-                </p>
-              </Reveal>
-            )}
+            <EventDetails variant="bigdate" invitation={invitation} t={t} lang={lang} />
           </section>
 
-          {ceremonies.length > 0 && (
-            <section className="bp-section" aria-labelledby="bp-cer-h">
-              <Reveal className="bp-panel">
-                <h2 id="bp-cer-h" className={`bp-eyebrow ${local}`}>
-                  {t.programme}
-                </h2>
-                <ol className="bp-programme">
-                  {ceremonies.map((c, i) => (
-                    <li key={`${c.name}-${i}`}>
-                      <p className="bp-cer-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>
-                      <p className="bp-cer-name">{c.name}</p>
-                      {c.venue && <p className="bp-sub">{c.venue}</p>}
-                      {c.mapUrl && (
-                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="bp-link ei-cer-map">
-                          {t.viewMap}
-                        </a>
-                      )}
-                      {c.note && <p className="bp-sub italic">{c.note}</p>}
-                    </li>
-                  ))}
-                </ol>
-              </Reveal>
-            </section>
-          )}
-
           <section className="bp-section pb-16" aria-labelledby="bp-rsvp-h">
-            <Reveal className="bp-panel bp-rsvp">
-              <p className={`bp-eyebrow ${local}`}>{t.kindlyReply}</p>
-              <h2 id="bp-rsvp-h" className="bp-panel-title big">
-                {t.rsvpPrompt}
-              </h2>
-              {invitation.rsvpDeadline && (
-                <p className="bp-sub">{t.rsvpBy(formatDate(invitation.rsvpDeadline, lang, { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
-              )}
-              <div className="mx-auto max-w-md">{rsvp}</div>
-            </Reveal>
+            <OpenReply invitation={invitation} t={t} lang={lang} rsvp={rsvp} id="bp-rsvp-h" />
             <Reveal className="bp-sign-off">
               <p className="bp-signoff-line">{t.bdaySignoff}</p>
               <p className="bp-sign">{name}</p>

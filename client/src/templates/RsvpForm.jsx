@@ -1,15 +1,18 @@
 // The guest's reply form, shown inside their personal invitation (FR-051, FR-052).
-// Only two choices: attending / not attending. No plus-ones (FR-047).
+// Two choices: attending / not attending, and before them "Number of guests attending" (1 … the
+// number the couple set for this guest; just "1 guest" when it's 1). Accepting needs that number;
+// declining doesn't.
 // The server makes the final decision about deadlines and valid links; this form just shows the result.
 // Simple Card (free designs) has no deadline: guests can change their answer until the event.
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { CheckCircle2, HeartCrack, PartyPopper } from 'lucide-react'
 import { api } from '../lib/api'
 import { getTheme } from './themes'
 import { STRINGS, formatDate } from './strings'
 import { celebrate, playChime } from './celebrate'
 import { isMusicPlaying } from './experience/useBackgroundMusic'
+import GuestCountSelect from './GuestCountSelect'
 
 export default function RsvpForm({ token, invitation, rsvp, onChange }) {
   const theme = getTheme(invitation.templateKey)
@@ -23,17 +26,32 @@ export default function RsvpForm({ token, invitation, rsvp, onChange }) {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [justSent, setJustSent] = useState(false)
+  // Number of guests attending: 1 … guestCount (the couple's number for this guest)
+  const maxGuests = Math.max(1, Number(rsvp.guestCount) || 1)
+  const [count, setCount] = useState(rsvp.status === 'attending' && rsvp.count ? rsvp.count : '')
+  const [countMissing, setCountMissing] = useState(false)
+  const countRef = useRef(null)
 
   const deadline = formatDate(rsvp.deadline, lang, { day: 'numeric', month: 'long', year: 'numeric' })
-  const answerLabel = rsvp.status === 'attending' ? t.accept : t.decline
+  // "Joyfully accept · 3 guests" when they're bringing others
+  const answerLabel = rsvp.status === 'attending' ? (maxGuests > 1 && rsvp.count ? `${t.accept} · ${t.guestsN(rsvp.count)}` : t.accept) : t.decline
 
   async function submit(e) {
     e.preventDefault()
     if (!choice) return
+    // Accepting needs the number of guests attending (declining doesn't)
+    if (choice === 'attending' && maxGuests > 1 && !count) {
+      setCountMissing(true)
+      setError(t.needGuests)
+      countRef.current?.focus()
+      return
+    }
     setSending(true)
     setError('')
+    setCountMissing(false)
     try {
-      const data = await api(`/invite/${encodeURIComponent(token)}/rsvp`, { method: 'POST', body: { response: choice }, auth: false })
+      const body = { response: choice, ...(choice === 'attending' && { count: maxGuests > 1 ? count : 1 }) }
+      const data = await api(`/invite/${encodeURIComponent(token)}/rsvp`, { method: 'POST', body, auth: false })
       onChange(data.rsvp)
       setEditing(false)
       setJustSent(true)
@@ -48,7 +66,11 @@ export default function RsvpForm({ token, invitation, rsvp, onChange }) {
       }
     } catch (err) {
       // Closed / invalid link messages come from the server; anything else gets a friendly retry message
-      setError(err.status === 403 || err.status === 404 ? err.message : t.tryAgain)
+      if (err.code === 'count_needed') {
+        // The number changed on the list meanwhile, or none was chosen
+        setCountMissing(true)
+        setError(t.needGuests)
+      } else setError(err.status === 403 || err.status === 404 ? err.message : t.tryAgain)
       if (err.status === 403) onChange({ ...rsvp, open: false })
     } finally {
       setSending(false)
@@ -103,6 +125,7 @@ export default function RsvpForm({ token, invitation, rsvp, onChange }) {
             setEditing(true)
             setJustSent(false)
             setChoice(rsvp.status)
+            setCount(rsvp.status === 'attending' && rsvp.count ? rsvp.count : '')
           }}
           className="mt-3 text-[14px] font-semibold underline underline-offset-4"
           style={{ color: theme.accentText }}
@@ -134,6 +157,28 @@ export default function RsvpForm({ token, invitation, rsvp, onChange }) {
 
   return (
     <form onSubmit={submit} className="mt-4">
+      <GuestCountSelect
+        ref={countRef}
+        id="rsvp-guest-count"
+        max={maxGuests}
+        value={count}
+        onChange={(v) => {
+          setCount(v)
+          if (v) {
+            setCountMissing(false)
+            if (error === t.needGuests) setError('')
+          }
+        }}
+        t={t}
+        invalid={countMissing}
+        className="mb-4 text-left"
+        labelStyle={{ color: theme.text }}
+        // A plain line underneath, no box: it sits quietly in every design
+        buttonClassName="mt-1 rounded-none border-0 border-b-2 bg-transparent px-0.5 py-2 text-[15px] font-semibold outline-none focus-visible:outline-2 focus-visible:outline-offset-4"
+        buttonStyle={{ borderBottomColor: countMissing ? '#ba1a1a' : theme.accent, color: theme.text, outlineColor: theme.accent }}
+        // The list in the design's own colours
+        palette={{ bg: theme.card || theme.page, text: theme.text, accent: theme.accentText || theme.accent, hover: theme.soft, border: theme.border }}
+      />
       <fieldset>
         <legend className="sr-only">{t.rsvpPrompt}</legend>
         {/* Side by side on larger screens; on phones (and for the longer Sinhala/Tamil answers)

@@ -35,11 +35,17 @@ test.describe('Templates gallery', () => {
     await expect(page.getByText('No designs match your search')).toBeVisible()
   })
 
-  test('TPL-02 a design’s preview opens full screen with the Sample mark, and Back returns to the gallery', async ({ page }) => {
+  test('TPL-02 a design’s preview opens in a phone with the Sample mark, Desktop shows it full width, and Back returns to the gallery', async ({ page }) => {
     await page.goto('/templates?plan=premium')
     await settled(page)
     await page.getByRole('link', { name: 'Preview' }).first().click()
     await expect(page).toHaveURL(/\/templates\/[^/]+\/preview/)
+    // on a computer it starts in a phone (most guests open their invitation on one)
+    const phone = page.frameLocator('iframe[title="Invitation preview on a phone"]')
+    await expect(phone.locator('div[aria-hidden="true"].fixed.pointer-events-none')).toHaveCount(1) // the Sample mark
+    await expect(page.getByRole('button', { name: 'Mobile', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: 'Desktop', exact: true }).click()
+    await expect(page.locator('iframe')).toHaveCount(0)
     await expect(page.locator('div[aria-hidden="true"].fixed.pointer-events-none')).toHaveCount(1) // the Sample mark
     await page.goBack()
     await expect(page).toHaveURL(/\/templates\?plan=premium/)

@@ -157,6 +157,8 @@
   overflow-wrap: break-word;
 }
 .ei-parents:lang(en) { font-style: italic; }
+/* Under the partner's name (every language but Sinhala) */
+.ei-parents.is-below { margin: 6px 0 0; }
 .ei-invite-line {
   margin: 14px auto 0;
   max-width: 26rem;

@@ -9,7 +9,7 @@
 import { CalendarDays, Clock, MapPin, Shirt } from 'lucide-react'
 import { ceremonyList, names, timeRange } from './shared'
 import { formatDate } from '../strings'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 import './staticCard.css'
 
@@ -132,13 +132,11 @@ export default function StaticCard({ invitation, guestName, rsvp, t, lang, embed
 
           <h1 className="sc-names">
             <span className="sc-name">
-              <Parents text={invitation.partnerOneParents} />
-              {one}
+              <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
             </span>
             <span className="sc-amp">{t.and}</span>
             <span className="sc-name">
-              <Parents text={invitation.partnerTwoParents} />
-              {two}
+              <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
             </span>
           </h1>
 

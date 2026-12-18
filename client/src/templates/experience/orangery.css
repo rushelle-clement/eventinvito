@@ -1,0 +1,151 @@
+/* The Orangery (or-). A Victorian glasshouse in white, sage and soft gold.
+   Opening timeline (seconds, from when the picture has loaded): the glasshouse is behind misted
+   glass with drops on it · 0.9–3.2 a fingertip wipes the glass clear across the middle, showing
+   "To <guest>", the names and the date · 3.3 "Open Invitation". Guests can wipe more themselves.
+   After the tap (is-opening): the rest of the mist fades, the glasshouse comes a little closer ·
+   1.0 the screen fades into the invitation (is-leaving). */
+
+.or-root {
+  --or-ink: #2c3529;
+  --or-gold: #b39a5b;
+  --or-iron: rgba(252, 251, 246, 0.94);
+  --or-line: rgba(95, 110, 85, 0.35);
+}
+
+.or-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.32em; text-transform: uppercase; color: var(--ei-accent-text); }
+.or-eyebrow.is-local { letter-spacing: normal; text-transform: none; font-size: 14px; }
+.or-amp { font-family: var(--ei-heading-font); font-style: italic; font-weight: 400; color: var(--or-gold); }
+.or-rule { display: block; width: 64px; height: 1px; margin: 18px auto; background: linear-gradient(90deg, transparent, var(--or-gold), transparent); }
+
+/* ================================================================ opening */
+.or-opening {
+  position: fixed;
+  inset: var(--ei-top, 0px) 0 0 0;
+  z-index: 50;
+  overflow: hidden;
+  text-align: center;
+  background: #eef0e6;
+  container: or-opening / size;
+}
+.or-opening.is-leaving { animation: or-leave 0.8s ease forwards; pointer-events: none; }
+@keyframes or-leave { to { opacity: 0; visibility: hidden; } }
+
+.or-view { position: absolute; inset: 0; background-size: cover; background-position: 50% 60%; }
+.is-opening .or-view { animation: or-closer 1.6s cubic-bezier(0.3, 0, 0.3, 1) forwards; }
+@keyframes or-closer { to { transform: scale(1.08); } }
+
+/* the words, on a soft pool of light so they read over the glasshouse */
+.or-words {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  translate: -50% -50%;
+  z-index: 1;
+  width: min(88%, 520px);
+  padding: 34px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: radial-gradient(ellipse at center, rgba(252, 251, 245, 0.86) 0%, rgba(252, 251, 245, 0.7) 45%, rgba(252, 251, 245, 0) 72%);
+}
+.or-open-names { display: flex; flex-direction: column; align-items: center; font-family: var(--ei-names-font); font-weight: 400; line-height: 1.05; color: var(--or-ink); font-size: clamp(44px, calc(12.5 * var(--ei-vw, 1vw)), 64px); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.or-open-names .or-amp { font-size: 0.6em; line-height: 1.2; }
+.or-open-names:lang(si), .or-open-names:lang(ta) { font-size: clamp(28px, calc(8 * var(--ei-vw, 1vw)), 42px); line-height: 1.3; }
+.or-open-date { font-family: var(--ei-heading-font); font-size: 13px; font-weight: 600; letter-spacing: 0.28em; text-transform: uppercase; color: var(--ei-accent-text); }
+.or-open-date.is-local { letter-spacing: normal; text-transform: none; font-size: 15px; }
+
+/* the misted glass (a canvas); it takes the guest's finger or mouse */
+.or-mist { position: absolute; inset: 0; z-index: 2; touch-action: none; cursor: grab; opacity: 0; transition: opacity 1s ease; }
+.is-ready .or-mist { opacity: 1; transition-duration: 0.5s; }
+.is-opening .or-mist { opacity: 0; transition-duration: 0.9s; }
+
+/* the window's white iron frame */
+.or-panes { position: absolute; inset: 0; z-index: 3; pointer-events: none; border: 10px solid var(--or-iron); box-shadow: inset 0 0 0 1px rgba(120, 130, 110, 0.25); }
+.or-panes::before, .or-panes::after { content: ''; position: absolute; background: var(--or-iron); box-shadow: 0 0 0 1px rgba(120, 130, 110, 0.18); }
+.or-panes::before { left: 0; right: 0; top: 13%; height: 6px; } /* the transom */
+.or-panes::after { left: calc(50% - 3px); top: 0; height: 13%; width: 6px; }
+.or-opening .or-panes { border-width: 12px; }
+
+.or-open-bar { position: absolute; left: 0; right: 0; bottom: 9%; z-index: 4; display: flex; justify-content: center; opacity: 0; }
+.is-ready .or-open-bar { animation: or-step 1s cubic-bezier(0.2, 0.7, 0.2, 1) 3.3s forwards; }
+.is-ready:not(.is-misted) .or-open-bar { animation-delay: 0.6s; }
+@keyframes or-step { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.or-open-btn { padding: 12px 32px; border-radius: 9999px; border: 1px solid var(--ei-accent); background: var(--ei-accent); color: var(--ei-on-accent, #fff); font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; box-shadow: 0 12px 26px -14px rgba(40, 50, 30, 0.7); transition: filter 0.3s; }
+.or-open-btn:hover, .or-open-btn:focus-visible { filter: brightness(1.12); }
+.or-open-btn:disabled { cursor: default; }
+.is-opening .or-open-bar, .is-opening .or-words { animation: or-out 0.6s ease forwards; opacity: 1; }
+@keyframes or-out { to { opacity: 0; transform: translateY(-8px); } }
+
+/* ================================================================ invitation */
+.or-invite { position: relative; overflow-x: clip; background-color: var(--ei-page); background-size: 480px auto; }
+.or-invite.is-entering { animation: or-enter 1s ease both; }
+@keyframes or-enter { from { opacity: 0; } to { opacity: 1; } }
+
+/* sunlight through the glass roof: leaf shadows across the page, drifting as you scroll */
+.or-shadows {
+  position: fixed;
+  inset: -12% -20%;
+  z-index: 0;
+  pointer-events: none;
+  background-size: cover;
+  background-position: center;
+  mix-blend-mode: multiply;
+  opacity: 0.32;
+  --s: 0;
+  transform: translate3d(calc(var(--s) * -0.03px), calc(var(--s) * -0.06px), 0) rotate(calc(var(--s) * 0.004deg));
+  animation: or-breeze 14s ease-in-out infinite alternate;
+}
+@keyframes or-breeze { to { background-position: 54% 46%; } }
+
+.or-hero { position: relative; z-index: 1; max-width: 600px; margin: 0 auto; padding: 22px 18px 20px; }
+/* the glasshouse in a tall window with a white iron frame */
+.or-window { position: relative; aspect-ratio: 4 / 5; background-size: cover; background-position: 50% 60%; box-shadow: 0 30px 60px -40px rgba(40, 50, 30, 0.6); animation: or-window 1.6s ease both; }
+@keyframes or-window { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: none; } }
+.or-card { position: relative; margin: -14% 18px 0; padding: 30px 22px 34px; text-align: center; background: rgba(252, 251, 245, 0.94); box-shadow: 0 24px 50px -34px rgba(40, 50, 30, 0.55); }
+.or-card::before { content: ''; position: absolute; inset: 7px; border: 1px solid var(--or-line); pointer-events: none; }
+
+.or-greeting { display: inline-block; margin-bottom: 12px; padding: 5px 16px; border-radius: 9999px; border: 1px solid var(--or-line); color: var(--ei-accent-text); font-size: 13px; font-weight: 600; }
+.or-blessing, .or-hostline { margin: 12px auto 0; max-width: 26rem; font-family: var(--ei-heading-font); font-size: 17px; color: var(--ei-accent-text); }
+.or-hostline { color: var(--ei-muted); font-style: italic; }
+.or-names { margin-top: 8px; font-family: var(--ei-names-font); font-weight: 400; line-height: 1.06; color: var(--or-ink); overflow-wrap: anywhere; }
+.or-names > span { display: block; }
+.or-name { font-size: clamp(40px, 11vw, 58px); letter-spacing: 0.02em; animation: or-name 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.or-names .or-amp { font-size: clamp(28px, 7vw, 36px); line-height: 1.3; }
+.or-name .ei-parents { font-family: var(--ei-heading-font); font-size: 15px; letter-spacing: 0; line-height: 1.5; color: var(--ei-muted); }
+.or-names:lang(si) .or-name, .or-names:lang(ta) .or-name { font-size: clamp(28px, 8.5vw, 42px); line-height: 1.3; }
+@keyframes or-name { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.or-message { max-width: 25rem; margin: 0 auto; font-family: var(--ei-heading-font); font-size: 19px; line-height: 1.6; color: var(--ei-muted); }
+
+.or-section { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; padding: 26px 24px 40px; }
+.or-last { padding-bottom: 80px; }
+
+.or-photos { display: grid; gap: 14px; grid-template-columns: repeat(2, 1fr); }
+.or-photo { padding: 6px; background: #fdfcf7; box-shadow: 0 14px 28px -20px rgba(40, 50, 30, 0.6); }
+.or-photo img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.or-photos.count-1 { grid-template-columns: 1fr; }
+.or-photos.count-1 .or-photo { max-width: 360px; width: 100%; margin: 0 auto; }
+.or-photos.count-3 .or-photo:last-child,
+.or-photos.count-5 .or-photo:last-child { grid-column: 1 / -1; }
+.or-photos.count-3 .or-photo:last-child img,
+.or-photos.count-5 .or-photo:last-child img { aspect-ratio: 16 / 9; }
+@media (min-width: 640px) {
+  .or-photos.count-3, .or-photos.count-6 { grid-template-columns: repeat(3, 1fr); }
+  .or-photos.count-3 .or-photo:last-child { grid-column: auto; }
+  .or-photos.count-3 .or-photo:last-child img { aspect-ratio: 3 / 4; }
+}
+
+.or-closing { margin-top: 36px; text-align: center; }
+.or-sign { font-family: var(--ei-names-font); font-size: 34px; color: var(--or-ink); }
+.or-sign .or-amp { font-size: 0.8em; }
+.or-invite:not(:lang(en)) .or-sign { font-size: 24px; }
+
+/* ================================================================ thumbnails & reduced motion */
+.is-poster .or-opening { position: absolute; inset: 0; }
+.is-poster .or-opening *, .is-poster .or-opening { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .or-opening *, .or-opening { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .or-shadows { animation: none; transform: none; }
+  .or-name, .or-window, .or-invite.is-entering { animation: none; }
+}

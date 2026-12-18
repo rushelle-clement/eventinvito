@@ -108,7 +108,7 @@ const NoAutoSend = ({ physical = false }) => (
 // ---------- row helpers ----------
 
 // The boxes in "Fix here"
-const EDIT_LABELS = { name: 'Guest name', displayName: 'Name on invitation', phone: 'Phone number', email: 'Email address', group: 'Group', cardType: 'Card type (Online or Physical)' }
+const EDIT_LABELS = { name: 'Guest name', displayName: 'Name on invitation', guestCount: 'Number of guests', phone: 'Phone number', email: 'Email address', group: 'Group', cardType: 'Card type (Online or Physical)' }
 
 // Each row's status comes from the server, in the couple's terms:
 // new · same (already on your list) · changed (on your list, with different details)
@@ -138,6 +138,7 @@ function issueText(r) {
     if (r.errors.notes) return { tone: 'error', title: 'Needs fixing: notes too long', text: r.errors.notes }
     if (r.errors.displayName)
       return { tone: 'error', title: r.errors.displayName.includes('100') ? 'Needs fixing: name on invitation too long' : 'Needs fixing: no name on invitation', text: r.errors.displayName }
+    if (r.errors.guestCount) return { tone: 'error', title: 'Needs fixing: number of guests', text: `${r.errors.guestCount} Leave the cell empty for 1.` }
     return { tone: 'error', title: 'Needs fixing', text: Object.values(r.errors).join(' ') }
   }
   if (r.status === 'shared') {
@@ -166,7 +167,8 @@ function issueText(r) {
   const w = Object.values(r.warnings)
   return {
     tone: 'new',
-    title: w.length ? 'New guest — with a small fix' : 'New guest',
+    // More than 10 guests on one invitation: imported as it is, unless the couple fixes it
+    title: r.warnings.guestCount ? 'New guest — check the number of guests' : w.length ? 'New guest — with a small fix' : 'New guest',
     text: w.join(' '),
     note: noPhone(r) ? 'No phone number. That’s fine — when you share their link, you’ll pick their WhatsApp chat yourself. Have a number? Add it with “Fix here”.' : '',
   }
@@ -566,7 +568,8 @@ export default function ImportGuests() {
             <p className="mt-3 text-body-sm text-on-surface-variant">
               {cardMode === 'printed'
                 ? 'One card per row. “Name on invitation” is the name written on the card — it’s required, because guests type it on the QR page to find themselves. No phone numbers needed.'
-                : 'One person per row. Plus-ones can’t be added. Add a phone number to share by WhatsApp.'}
+                : 'One invitation per row: a person, a couple or a family. Add a phone number to share by WhatsApp.'}{' '}
+              “Number of guests” is how many people each invitation is for (e.g. 4 for a family of four); an empty cell means 1. When they accept, they choose how many are coming.
             </p>
             {cardMode === 'mixed' && (
               <div className="mt-3 rounded-lg border border-gold/30 bg-blush-tint px-4 py-3 text-body-sm text-espresso">
@@ -922,12 +925,18 @@ export default function ImportGuests() {
                     <div className="min-w-0">
                       {isEditing ? (
                         <div className="space-y-2">
-                          {[...(r.values.cardType === 'physical' ? ['name', 'displayName'] : ['name', 'displayName', 'phone']), ...(r.warnings.group ? ['group'] : []), ...(r.warnings.cardType ? ['cardType'] : [])].map((k) => (
+                          {[
+                            ...(r.values.cardType === 'physical' ? ['name', 'displayName'] : ['name', 'displayName', 'phone']),
+                            ...(r.errors.guestCount || r.warnings.guestCount ? ['guestCount'] : []),
+                            ...(r.warnings.group ? ['group'] : []),
+                            ...(r.warnings.cardType ? ['cardType'] : []),
+                          ].map((k) => (
                             <label key={k} className="block">
                               <span className="text-label-sm text-on-surface-variant uppercase">{EDIT_LABELS[k] || k}</span>
                               <input
                                 value={draft[k] ?? ''}
                                 onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))}
+                                {...(k === 'guestCount' && { type: 'number', min: 1, step: 1, inputMode: 'numeric' })}
                                 className="mt-0.5 w-full rounded-lg border border-bone bg-white px-3 py-2 text-body-sm outline-none focus:border-gold"
                               />
                             </label>
@@ -945,6 +954,10 @@ export default function ImportGuests() {
                         <>
                           <p className={`truncate text-title-md ${r.values.name ? 'text-espresso' : 'text-error italic'}`}>{r.values.name || raw.name || '[No name]'}</p>
                           {raw.displayName && <p className="truncate text-body-sm text-espresso">{raw.displayName}</p>}
+                          {/* Number of guests (an empty cell is 1) */}
+                          <p className={`truncate text-body-sm ${r.errors.guestCount ? 'text-error line-through' : r.warnings.guestCount ? 'font-semibold text-gold-text' : 'text-on-surface-variant'}`}>
+                            {r.errors.guestCount ? `Number of guests: ${raw.guestCount}` : `${r.values.guestCount || 1} ${(r.values.guestCount || 1) === 1 ? 'guest' : 'guests'}`}
+                          </p>
                           {cardMode === 'mixed' && (
                             <p className={`mt-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-label-sm ${r.values.cardType === 'physical' ? 'bg-[#f1ebf8] text-[#5b3d86]' : 'bg-surface-container text-on-surface-variant'}`}>
                               {r.values.cardType === 'physical' ? <Printer size={12} aria-hidden="true" /> : <Link2 size={12} aria-hidden="true" />}
@@ -992,7 +1005,15 @@ export default function ImportGuests() {
                           className="mt-2 inline-flex items-center gap-1 text-body-sm font-semibold text-gold-text underline underline-offset-4"
                           onClick={() => {
                             setEditing(r.index)
-                            setDraft({ name: raw.name, displayName: raw.displayName ?? '', phone: raw.phone, email: raw.email, ...(r.warnings.group && { group: raw.group }), ...(r.warnings.cardType && { cardType: raw.cardType }) })
+                            setDraft({
+                              name: raw.name,
+                              displayName: raw.displayName ?? '',
+                              phone: raw.phone,
+                              email: raw.email,
+                              ...((r.errors.guestCount || r.warnings.guestCount) && { guestCount: raw.guestCount ?? '' }),
+                              ...(r.warnings.group && { group: raw.group }),
+                              ...(r.warnings.cardType && { cardType: raw.cardType }),
+                            })
                           }}
                         >
                           <PencilLine size={14} aria-hidden="true" /> Fix here

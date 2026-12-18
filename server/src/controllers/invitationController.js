@@ -2,6 +2,7 @@ const crypto = require("node:crypto");
 const mongoose = require("mongoose");
 const Invitation = require("../models/Invitation");
 const Template = require("../models/Template");
+const { guestCountOf, peopleAttending } = require("../utils/guestCount");
 const Guest = require("../models/Guest");
 const { LOGGED_FIELDS, checkPublishedLocks, recordPublishedChanges, rememberPublishedNames } = require("../utils/publishedLocks");
 const User = require("../models/User");
@@ -239,13 +240,16 @@ async function listInvitations(req, res) {
         Invitation.find({ owner: req.user._id, status: { $ne: "archived" } })
             .populate("template", "name tier custom reservedFor releasedAt")
             .sort({ updatedAt: -1 }),
-        Guest.find({ owner: req.user._id }).select("invitation rsvpStatus openedAt rsvpVia"),
+        Guest.find({ owner: req.user._id }).select("invitation rsvpStatus openedAt rsvpVia guestCount attendingCount"),
     ]);
 
     const counts = {};
     for (const g of guests) {
-        const c = (counts[String(g.invitation)] ??= { total: 0, attending: 0, not_attending: 0, pending: 0, opened: 0, openedNoReply: 0, viaQr: 0 });
+        const c = (counts[String(g.invitation)] ??= { total: 0, attending: 0, not_attending: 0, pending: 0, opened: 0, openedNoReply: 0, viaQr: 0, peopleAttending: 0, peopleInvited: 0 });
         c.total += 1;
+        // People, by each guest's Number of guests: invited, and coming
+        c.peopleInvited += guestCountOf(g);
+        c.peopleAttending += peopleAttending(g);
         c[g.rsvpStatus] += 1;
         if (g.rsvpVia === "qr" && g.rsvpStatus !== "pending") c.viaQr += 1;
         if (g.openedAt) {
@@ -258,7 +262,7 @@ async function listInvitations(req, res) {
         success: true,
         invitations: invitations.map((i) => ({
             ...i.toOwnerJSON(req.user),
-            guestCounts: counts[String(i._id)] || { total: 0, attending: 0, not_attending: 0, pending: 0, opened: 0, openedNoReply: 0, viaQr: 0 },
+            guestCounts: counts[String(i._id)] || { total: 0, attending: 0, not_attending: 0, pending: 0, opened: 0, openedNoReply: 0, viaQr: 0, peopleAttending: 0, peopleInvited: 0 },
         })),
     });
 }

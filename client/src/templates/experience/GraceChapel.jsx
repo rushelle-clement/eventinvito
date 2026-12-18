@@ -14,7 +14,7 @@ import Reveal from './Reveal'
 import MusicButton from './MusicButton'
 import { ceremonyList, galleryClass, names, runTimeline, timeRange } from './shared'
 import { formatDate } from '../strings'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 import './graceChapel.css'
 
@@ -180,15 +180,13 @@ export default function GraceChapel({ invitation, guestName, rsvp, music, t, lan
                 {invitation.hostLine && <p className="gc-hostline">{invitation.hostLine}</p>}
                 <h1 ref={headingRef} tabIndex={-1} className="gc-names outline-none">
                   <span className="gc-name" style={{ animationDelay: '0.2s' }}>
-                    <Parents text={invitation.partnerOneParents} />
-                    {one}
+                    <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                   </span>
                   <span className="gc-amp" style={{ animationDelay: '0.45s' }}>
                     {t.and}
                   </span>
                   <span className="gc-name" style={{ animationDelay: '0.65s' }}>
-                    <Parents text={invitation.partnerTwoParents} />
-                    {two}
+                    <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                   </span>
                 </h1>
               </div>

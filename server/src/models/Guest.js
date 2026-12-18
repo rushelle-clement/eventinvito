@@ -53,6 +53,14 @@ const guestSchema = new mongoose.Schema(
         // the invitation's QR code (see controllers/qrController.js).
         cardType: { type: String, enum: CARD_TYPES, default: "online" },
 
+        // "Number of guests": how many people this invitation is for (a family of 4…), and how many
+        // of them are coming when the guest accepts (0 when they decline or haven't replied).
+        // See utils/guestCount.js. attendingReducedFrom: the couple lowered the number below what
+        // the guest had said, so the reply came down from this (0 = not changed).
+        guestCount: { type: Number, default: 1, min: 1 },
+        attendingCount: { type: Number, default: 0, min: 0 },
+        attendingReducedFrom: { type: Number, default: 0, min: 0 },
+
         rsvpStatus: { type: String, enum: RSVP_STATUSES, default: "pending" },
         respondedAt: { type: Date },
         // Where the current reply came from: their personal link or the printed card's QR code

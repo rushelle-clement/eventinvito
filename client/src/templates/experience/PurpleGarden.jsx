@@ -11,14 +11,14 @@
 // (transparent WebP); the fireflies, light trail and glow are drawn in code.
 
 import { useEffect, useRef, useState } from 'react'
-import { CalendarDays, Clock, MapPin, Shirt, Sparkle } from 'lucide-react'
+import { EventDetails, OpenReply } from './DetailLayouts'
 import Reveal from './Reveal'
 import MusicButton from './MusicButton'
-import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } from './shared'
+import { names, prefersReducedMotion, galleryClass } from './shared'
 import { formatDate } from '../strings'
 import { DriftingPieces, Flyer, Resting } from './floralParts'
 import './purpleGarden.css'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const DONE_AT = 1300
@@ -112,8 +112,6 @@ export default function PurpleGarden({ invitation, guestName, rsvp, music, t, la
   }
 
   const date = formatDate(invitation.eventDate, lang)
-  const time = timeRange(invitation.eventTime, invitation.endTime, lang)
-  const ceremonies = ceremonyList(invitation, lang)
   const photos = invitation.photos || []
   const local = latin ? '' : 'is-local'
 
@@ -191,15 +189,13 @@ export default function PurpleGarden({ invitation, guestName, rsvp, music, t, la
                 </Reveal>
                 <h1 ref={headingRef} tabIndex={-1} className="pg-names outline-none">
                   <span className="pg-name" style={{ animationDelay: '0.3s' }}>
-                    <Parents text={invitation.partnerOneParents} />
-                    {one}
+                    <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                   </span>
                   <span className="pg-amp" style={{ animationDelay: '0.6s' }}>
                     {t.and}
                   </span>
                   <span className="pg-name" style={{ animationDelay: '0.8s' }}>
-                    <Parents text={invitation.partnerTwoParents} />
-                    {two}
+                    <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                   </span>
                 </h1>
                 <Reveal delay={900}>
@@ -213,70 +209,8 @@ export default function PurpleGarden({ invitation, guestName, rsvp, music, t, la
           </section>
 
           <section className="pg-section">
-            <div className="pg-details">
-              <Reveal className="pg-panel">
-                <CalendarDays className="pg-icon" size={20} aria-hidden="true" />
-                <p className={`pg-eyebrow ${local}`}>{t.when}</p>
-                <p className="pg-panel-title">{date || '—'}</p>
-                {time && (
-                  <p className="pg-sub inline-flex items-center gap-2">
-                    <Clock size={15} aria-hidden="true" /> {time}
-                  </p>
-                )}
-              </Reveal>
-              <Reveal className="pg-panel" delay={120}>
-                <MapPin className="pg-icon" size={20} aria-hidden="true" />
-                <p className={`pg-eyebrow ${local}`}>{t.where}</p>
-                <p className="pg-panel-title">{invitation.venueName || '—'}</p>
-                {invitation.address && <p className="pg-sub">{invitation.address}</p>}
-                {invitation.mapUrl && (
-                  <a href={invitation.mapUrl} target="_blank" rel="noopener noreferrer" className="pg-link">
-                    {t.viewMap}
-                  </a>
-                )}
-              </Reveal>
-            </div>
-            {invitation.dressCode && (
-              <Reveal className="mt-6 text-center">
-                <p className="pg-sub inline-flex items-center gap-2">
-                  <Shirt size={15} aria-hidden="true" /> {t.dressCode}: {invitation.dressCode}
-                </p>
-              </Reveal>
-            )}
+            <EventDetails variant="icons" invitation={invitation} t={t} lang={lang} />
           </section>
-
-          {/* Optional: church ceremony, Poruwa ceremony, reception… */}
-          {ceremonies.length > 0 && (
-            <section className="pg-section" aria-labelledby="pg-cer-h">
-              <Reveal className="pg-panel">
-                <Sparkle className="pg-icon" size={18} aria-hidden="true" />
-                <h2 id="pg-cer-h" className={`pg-eyebrow ${local}`}>
-                  {t.programme}
-                </h2>
-                <ol className="pg-ceremonies">
-                  {ceremonies.map((c, i) => (
-                    <li key={`${c.name}-${i}`}>
-                      <p className="pg-cer-name">{c.name}</p>
-                      {(c.dateText || c.timeText) && (
-                        <p className="pg-cer-when">
-                          {c.dateText && <span className="whitespace-nowrap">{c.dateText}</span>}
-                          {c.dateText && c.timeText && ' · '}
-                          {c.timeText && <span className="whitespace-nowrap">{c.timeText}</span>}
-                        </p>
-                      )}
-                      {c.venue && <p className="pg-sub">{c.venue}</p>}
-                      {c.mapUrl && (
-                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="pg-link ei-cer-map">
-                          {t.viewMap}
-                        </a>
-                      )}
-                      {c.note && <p className="pg-sub italic">{c.note}</p>}
-                    </li>
-                  ))}
-                </ol>
-              </Reveal>
-            </section>
-          )}
 
           {photos.length > 0 && (
             <section className="pg-section" aria-label={t.ourMoments}>
@@ -294,16 +228,7 @@ export default function PurpleGarden({ invitation, guestName, rsvp, music, t, la
           )}
 
           <section className="pg-section pg-last" aria-labelledby="pg-rsvp-h">
-            <Reveal className="pg-panel">
-              <p className={`pg-eyebrow ${local}`}>{t.kindlyReply}</p>
-              <h2 id="pg-rsvp-h" className="pg-panel-title big">
-                {t.rsvpPrompt}
-              </h2>
-              {invitation.rsvpDeadline && (
-                <p className="pg-sub">{t.rsvpBy(formatDate(invitation.rsvpDeadline, lang, { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
-              )}
-              <div className="mx-auto max-w-md">{rsvp}</div>
-            </Reveal>
+            <OpenReply invitation={invitation} t={t} lang={lang} rsvp={rsvp} id="pg-rsvp-h" />
             <Reveal className="mt-12 text-center">
               <img className="pg-sign-wisteria" src={img('wisteria-1')} alt="" aria-hidden="true" loading="lazy" decoding="async" />
               <p className="pg-sign">

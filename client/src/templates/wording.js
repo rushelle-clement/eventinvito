@@ -42,6 +42,55 @@ export const NIKAH_WORDING = {
   inviteLine: 'May Allah bless this union and fill their home with love, mercy and barakah.',
 }
 
+// Church wedding wording (Christian designs), in English. Words in [brackets] are for the couple to replace.
+export const CHRISTIAN_WORDING = {
+  blessing: '“Two are better than one… a cord of three strands is not quickly broken.”\nEcclesiastes 4:9–12',
+  partnerOneParents: 'Daughter of Mr. & Mrs. [parents’ names]',
+  partnerTwoParents: 'Son of Mr. & Mrs. [parents’ names]',
+  message: 'request the honour of your presence as they are united in Holy Matrimony',
+  inviteLine: 'Your presence and prayers will make our day complete.',
+}
+
+// Classic English wording for every other design. Its opening line is a tagline (in place of a verse
+// or ශ්‍රී සුබ මංගලම්), and it changes with the occasion.
+export const ENGLISH_WORDING = {
+  blessing: 'Two hearts, one love, a lifetime together',
+  partnerOneParents: 'Daughter of Mr. & Mrs. [parents’ names]',
+  partnerTwoParents: 'Son of Mr. & Mrs. [parents’ names]',
+  message: 'request the pleasure of your company at the celebration of their marriage',
+  inviteLine: 'We would be delighted to have you with us.',
+}
+const ENGLISH_MESSAGE = {
+  engagement: 'request the pleasure of your company at the celebration of their engagement',
+  homecoming: 'request the pleasure of your company at their homecoming celebration',
+}
+const ENGLISH_TAGLINE = {
+  engagement: 'A promise of forever begins here',
+  homecoming: 'Home is wherever we are together',
+}
+const CHRISTIAN_MESSAGE = {
+  engagement: 'request the pleasure of your company as they celebrate their engagement',
+  homecoming: 'request the pleasure of your company at their homecoming celebration',
+}
+
+// Which designs get which wording (the design's own style). Other designs get the English wording.
+const MUSLIM_DESIGNS = new Set(['emerald-arch', 'barakah', 'safa', 'garden-nikah', 'noor'])
+const CHRISTIAN_DESIGNS = new Set(['grace-chapel', 'chapel-sketch'])
+
+// The wording the editor offers for an English invitation: { kind, wording }.
+// Nikah wording only on the Muslim designs (and only for a wedding: a Nikah), church wording on the
+// church designs, classic English on the rest.
+export function englishWordingFor(templateKey, eventType) {
+  if (MUSLIM_DESIGNS.has(templateKey) && eventType === 'wedding') return { kind: 'nikah', wording: NIKAH_WORDING }
+  if (CHRISTIAN_DESIGNS.has(templateKey)) {
+    return { kind: 'christian', wording: CHRISTIAN_MESSAGE[eventType] ? { ...CHRISTIAN_WORDING, message: CHRISTIAN_MESSAGE[eventType] } : CHRISTIAN_WORDING }
+  }
+  return {
+    kind: 'english',
+    wording: ENGLISH_MESSAGE[eventType] ? { ...ENGLISH_WORDING, blessing: ENGLISH_TAGLINE[eventType], message: ENGLISH_MESSAGE[eventType] } : ENGLISH_WORDING,
+  }
+}
+
 // The middle line changes with the occasion
 const SINHALA_MESSAGE = {
   engagement: 'සමඟ විවාහ ගිවිස ගැනීමේ ප්‍රීතිය නිමිත්තෙන්',

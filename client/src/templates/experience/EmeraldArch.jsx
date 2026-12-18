@@ -17,13 +17,13 @@
 // The small stars, the lattice doors and the medallion are drawn here.
 
 import { useEffect, useRef, useState } from 'react'
-import { CalendarDays, Clock, MapPin, Shirt } from 'lucide-react'
+import { EventDetails, OpenReply } from './DetailLayouts'
 import Reveal from './Reveal'
 import MusicButton from './MusicButton'
-import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } from './shared'
+import { names, prefersReducedMotion, galleryClass } from './shared'
 import { formatDate } from '../strings'
 import './emeraldArch.css'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const DONE_AT = 1900
@@ -158,9 +158,6 @@ export default function EmeraldArch({ invitation, guestName, rsvp, music, t, lan
     timers.current = [setTimeout(() => setPhase('open'), DONE_AT)]
   }
 
-  const date = formatDate(invitation.eventDate, lang)
-  const time = timeRange(invitation.eventTime, invitation.endTime, lang)
-  const ceremonies = ceremonyList(invitation, lang)
   const photos = invitation.photos || []
   const local = latin ? '' : 'is-local'
 
@@ -246,15 +243,13 @@ export default function EmeraldArch({ invitation, guestName, rsvp, music, t, lan
                 </Reveal>
                 <h1 ref={headingRef} tabIndex={-1} className="ea-names outline-none">
                   <span className="ea-name" style={{ animationDelay: '0.3s' }}>
-                    <Parents text={invitation.partnerOneParents} />
-                    {one}
+                    <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                   </span>
                   <span className="ea-amp" style={{ animationDelay: '0.6s' }}>
                     {t.and}
                   </span>
                   <span className="ea-name" style={{ animationDelay: '0.8s' }}>
-                    <Parents text={invitation.partnerTwoParents} />
-                    {two}
+                    <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                   </span>
                 </h1>
                 <Reveal delay={900}>
@@ -266,70 +261,8 @@ export default function EmeraldArch({ invitation, guestName, rsvp, music, t, lan
           </section>
 
           <section className="ea-section">
-            <div className="ea-details">
-              <Reveal className="ea-panel">
-                <CalendarDays className="ea-icon" size={20} aria-hidden="true" />
-                <p className={`ea-eyebrow ${local}`}>{t.when}</p>
-                <p className="ea-panel-title">{date || '—'}</p>
-                {time && (
-                  <p className="ea-sub inline-flex items-center gap-2">
-                    <Clock size={15} aria-hidden="true" /> {time}
-                  </p>
-                )}
-              </Reveal>
-              <Reveal className="ea-panel" delay={120}>
-                <MapPin className="ea-icon" size={20} aria-hidden="true" />
-                <p className={`ea-eyebrow ${local}`}>{t.where}</p>
-                <p className="ea-panel-title">{invitation.venueName || '—'}</p>
-                {invitation.address && <p className="ea-sub">{invitation.address}</p>}
-                {invitation.mapUrl && (
-                  <a href={invitation.mapUrl} target="_blank" rel="noopener noreferrer" className="ea-link">
-                    {t.viewMap}
-                  </a>
-                )}
-              </Reveal>
-            </div>
-            {invitation.dressCode && (
-              <Reveal className="mt-6 text-center">
-                <p className="ea-sub inline-flex items-center gap-2">
-                  <Shirt size={15} aria-hidden="true" /> {t.dressCode}: {invitation.dressCode}
-                </p>
-              </Reveal>
-            )}
+            <EventDetails variant="arch" invitation={invitation} t={t} lang={lang} />
           </section>
-
-          {/* Optional: Nikah ceremony, Walima, reception… */}
-          {ceremonies.length > 0 && (
-            <section className="ea-section" aria-labelledby="ea-cer-h">
-              <Reveal className="ea-panel">
-                <span className="ea-star big" aria-hidden="true" />
-                <h2 id="ea-cer-h" className={`ea-eyebrow ${local}`}>
-                  {t.programme}
-                </h2>
-                <ol className="ea-ceremonies">
-                  {ceremonies.map((c, i) => (
-                    <li key={`${c.name}-${i}`}>
-                      <p className="ea-cer-name">{c.name}</p>
-                      {(c.dateText || c.timeText) && (
-                        <p className="ea-cer-when">
-                          {c.dateText && <span className="whitespace-nowrap">{c.dateText}</span>}
-                          {c.dateText && c.timeText && ' · '}
-                          {c.timeText && <span className="whitespace-nowrap">{c.timeText}</span>}
-                        </p>
-                      )}
-                      {c.venue && <p className="ea-sub">{c.venue}</p>}
-                      {c.mapUrl && (
-                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="ea-link ei-cer-map">
-                          {t.viewMap}
-                        </a>
-                      )}
-                      {c.note && <p className="ea-sub italic">{c.note}</p>}
-                    </li>
-                  ))}
-                </ol>
-              </Reveal>
-            </section>
-          )}
 
           {photos.length > 0 && (
             <section className="ea-section" aria-label={t.ourMoments}>
@@ -347,15 +280,7 @@ export default function EmeraldArch({ invitation, guestName, rsvp, music, t, lan
           )}
 
           <section className="ea-section ea-last" aria-labelledby="ea-rsvp-h">
-            <Reveal className="ea-panel ea-rsvp">
-              <img className="ea-spray" src={img('spray')} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-              <p className={`ea-eyebrow ${local}`}>{t.kindlyReply}</p>
-              <h2 id="ea-rsvp-h" className="ea-panel-title big">
-                {t.rsvpPrompt}
-              </h2>
-              {invitation.rsvpDeadline && <p className="ea-sub">{t.rsvpBy(formatDate(invitation.rsvpDeadline, lang, { day: 'numeric', month: 'long', year: 'numeric' }))}</p>}
-              <div className="mx-auto max-w-md">{rsvp}</div>
-            </Reveal>
+            <OpenReply invitation={invitation} t={t} lang={lang} rsvp={rsvp} id="ea-rsvp-h" />
             <Reveal className="mt-12 text-center">
               <span className="ea-star big" aria-hidden="true" />
               <p className="ea-sign">

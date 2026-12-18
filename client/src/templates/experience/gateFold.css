@@ -1,0 +1,180 @@
+/* Laser-Cut Gate-Fold (gf-). Carved ivory gates with rose vines, ivory silk damask woven with
+   the same roses, ivory card stock with dull-gold lace.
+   Opening timeline (seconds, from when the pictures have loaded): 0–0.9 the gates fade in over the
+   whole screen · 1.0–2.2 light runs across them · 1.9–3.4 they swing open · 2.3 the names card
+   appears · 2.9 "To <guest>" (or "You are invited") · 3.1 the names in gold foil · 3.5 the date ·
+   3.9 "Open Invitation".
+   After the tap (is-opening): the card lifts away · 0.7 the screen fades into the invitation. */
+
+.gf-root {
+  --gf-ink: #2f2a22;
+  --gf-gold: #a8823a;
+  --gf-line: rgba(168, 130, 58, 0.5);
+}
+
+.gf-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.34em; text-transform: uppercase; color: var(--ei-accent-text); }
+.gf-eyebrow.is-local { letter-spacing: normal; text-transform: none; font-size: 14px; }
+.gf-amp { font-family: var(--ei-heading-font); font-style: italic; font-weight: 400; color: var(--gf-gold); }
+.gf-rule { display: block; width: 130px; height: 1.5px; margin: 16px auto; background: linear-gradient(90deg, transparent, #b8913f 20%, #f1d896 50%, #b8913f 80%, transparent); }
+
+/* gold foil on the letters, with a slow moving shine */
+.gf-foil {
+  background: linear-gradient(110deg, #8f6a2a 0%, #c9a04e 22%, #f6e3a8 38%, #b88f42 52%, #8a6528 72%, #d8b96c 90%, #9c7630 100%);
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.85));
+  animation: gf-shine 7s ease-in-out infinite alternate;
+}
+@keyframes gf-shine { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+
+/* ================================================================ opening */
+.gf-opening {
+  position: fixed;
+  inset: var(--ei-top, 0px) 0 0 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  padding: 22px 18px 28px;
+  overflow: hidden auto;
+  text-align: center;
+  background-color: #f3ecdf;
+  background-size: cover;
+  background-position: center;
+  container: gf-opening / size;
+}
+.gf-opening::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 42%, rgba(255, 253, 246, 0.35), rgba(120, 95, 55, 0.18) 100%); }
+.gf-opening.is-leaving { animation: gf-leave 0.8s ease forwards; pointer-events: none; }
+@keyframes gf-leave { to { opacity: 0; visibility: hidden; } }
+@keyframes gf-in { to { opacity: 1; } }
+
+.gf-stage { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 22px; width: 100%; }
+
+/* the card with the names, behind the gates */
+.gf-invite-card {
+  position: relative;
+  width: min(70cqi, 400px, calc(60cqh * 1090 / 1268));
+  aspect-ratio: 1090 / 1268;
+  opacity: 0;
+}
+.is-ready .gf-invite-card { animation: gf-set 1s cubic-bezier(0.2, 0.7, 0.2, 1) 2.3s forwards; }
+@keyframes gf-set { from { opacity: 0; transform: translateY(18px) rotate(-1.5deg) scale(0.97); } to { opacity: 1; transform: none; } }
+
+.gf-inner {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12% 10%;
+  background-size: cover;
+  background-color: #fffcf5;
+  box-shadow: 0 2px 3px rgba(90, 65, 25, 0.18), 0 40px 60px -30px rgba(90, 65, 25, 0.55);
+}
+.gf-inner::before { content: ''; position: absolute; inset: 12px; border: 1px solid var(--gf-line); outline: 1px solid rgba(168, 130, 58, 0.28); outline-offset: 4px; pointer-events: none; }
+.gf-open-names { display: flex; flex-direction: column; align-items: center; font-family: var(--ei-names-font); font-weight: 500; line-height: 1.06; font-size: clamp(28px, 15cqi, 56px); letter-spacing: 0.02em; overflow-wrap: break-word; }
+.gf-open-names .gf-amp { font-size: 0.6em; line-height: 1.3; }
+.gf-open-names:lang(si), .gf-open-names:lang(ta) { font-size: clamp(22px, 10cqi, 38px); line-height: 1.35; }
+.gf-open-date { font-family: var(--ei-heading-font); font-size: 13px; font-weight: 600; letter-spacing: 0.28em; text-transform: uppercase; color: var(--ei-accent-text); }
+.gf-open-date.is-local { letter-spacing: normal; text-transform: none; font-size: 15px; }
+.gf-inner .gf-rule { margin: 10px auto 4px; }
+
+/* the gates over the whole screen: hinged at the outer edges, they swing open toward you */
+.gf-gate { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; perspective: 1600px; opacity: 0; }
+.is-ready .gf-gate { animation: gf-in 0.9s ease forwards; }
+.gf-door { position: absolute; top: 0; bottom: 0; width: 50%; background-size: cover; background-repeat: no-repeat; filter: drop-shadow(0 2px 4px rgba(120, 90, 40, 0.22)); backface-visibility: hidden; }
+.gf-door.left { left: 0; background-image: var(--gf-left); background-position: right center; transform-origin: 0 50%; }
+.gf-door.right { right: 0; background-image: var(--gf-right); background-position: left center; transform-origin: 100% 50%; }
+@media (min-aspect-ratio: 1/1) {
+  .gf-door.left { background-image: var(--gf-left-wide); }
+  .gf-door.right { background-image: var(--gf-right-wide); }
+}
+.is-ready .gf-door.left { animation: gf-open-left 1.5s cubic-bezier(0.55, 0.05, 0.3, 1) 1.9s forwards; }
+.is-ready .gf-door.right { animation: gf-open-right 1.5s cubic-bezier(0.55, 0.05, 0.3, 1) 2s forwards; }
+@keyframes gf-open-left { 70% { opacity: 1; } to { transform: rotateY(-100deg); opacity: 0; } }
+@keyframes gf-open-right { 70% { opacity: 1; } to { transform: rotateY(100deg); opacity: 0; } }
+/* light running across the ivory before they open */
+.gf-sheen { position: absolute; inset: 0; pointer-events: none; overflow: hidden; mix-blend-mode: soft-light; }
+.gf-sheen::after { content: ''; position: absolute; inset: -10% -80%; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.9) 50%, transparent 60%); transform: translateX(-60%); }
+.is-ready .gf-sheen::after { animation: gf-sheen 1.2s ease-in-out 1s forwards; }
+.is-ready .gf-sheen { animation: gf-leave 0.4s ease 1.9s forwards; }
+@keyframes gf-sheen { to { transform: translateX(60%); } }
+
+.gf-step { opacity: 0; }
+.is-ready .gf-step { animation: gf-step 1s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.is-ready .gf-step.s1 { animation-delay: 2.9s; }
+.is-ready .gf-step.s2 { animation-delay: 3.1s; }
+.is-ready .gf-step.s3 { animation-delay: 3.5s; }
+.is-ready .gf-step.s4 { animation-delay: 3.9s; }
+@keyframes gf-step { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.gf-open-btn { padding: 12px 34px; border-radius: 9999px; border: 1px solid #e2c98b; background: linear-gradient(135deg, #b8923f, #8c6a2c 50%, #c7a352); color: #fff; font-size: 12px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; text-shadow: 0 1px 1px rgba(60, 40, 10, 0.4); box-shadow: 0 12px 26px -14px rgba(110, 80, 20, 0.6); transition: filter 0.3s; }
+.gf-open-btn:hover, .gf-open-btn:focus-visible { filter: brightness(1.1); }
+.gf-open-btn:disabled { cursor: default; }
+.is-opening .gf-stage { animation: gf-lift 0.7s ease forwards; }
+@keyframes gf-lift { to { opacity: 0; transform: translateY(-14px) scale(0.98); } }
+
+/* ================================================================ invitation */
+.gf-invite { position: relative; overflow-x: clip; padding: 34px 18px 80px; background-color: #f3ecdf; background-size: 1400px auto; color: var(--ei-text); }
+.gf-invite.is-entering { animation: gf-in 1s ease both; }
+
+/* a thick ivory card, crowned with a band of the gold filigree */
+.gf-card {
+  position: relative;
+  max-width: 560px;
+  margin: 0 auto 40px;
+  padding: 66px 28px 66px;
+  text-align: center;
+  background-size: cover;
+  background-color: #fffcf5;
+  box-shadow: 0 1px 2px rgba(90, 65, 25, 0.18), 0 10px 24px -10px rgba(90, 65, 25, 0.3), 0 36px 60px -32px rgba(90, 65, 25, 0.45);
+}
+.gf-card::before { content: ''; position: absolute; inset: 12px; border: 1px solid var(--gf-line); outline: 1px solid rgba(168, 130, 58, 0.25); outline-offset: 4px; pointer-events: none; }
+.gf-card > * { position: relative; }
+/* laser-cut gold lace along the top and bottom edges, fading out at the ends */
+.gf-lace { position: absolute !important; left: 22px; right: 22px; height: 32px; pointer-events: none; background-repeat: repeat-x; background-position: center; background-size: auto 100%; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.7)) drop-shadow(0 2px 2px rgba(80, 55, 15, 0.3)); -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+.gf-lace.top { top: 20px; }
+.gf-lace.bottom { bottom: 20px; transform: scaleY(-1); }
+
+.gf-greeting { display: inline-block; margin: 0 0 12px; padding: 5px 16px; border-radius: 9999px; border: 1px solid var(--gf-line); color: var(--ei-accent-text); font-size: 13px; font-weight: 600; }
+.gf-blessing, .gf-hostline { margin: 12px auto 0; max-width: 26rem; font-family: var(--ei-heading-font); font-size: 17px; color: var(--ei-accent-text); }
+.gf-hostline { color: var(--ei-muted); font-style: italic; }
+.gf-names { margin-top: 10px; font-family: var(--ei-names-font); font-weight: 500; line-height: 1.06; overflow-wrap: break-word; }
+.gf-names > span { display: block; }
+.gf-name { font-size: clamp(40px, 11vw, 58px); letter-spacing: 0.02em; animation: gf-step 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.gf-names .gf-amp { font-size: clamp(26px, 7vw, 34px); line-height: 1.3; }
+.gf-name .ei-parents { font-family: var(--ei-heading-font); font-size: 15px; font-weight: 400; letter-spacing: 0; line-height: 1.5; color: var(--ei-muted); }
+.gf-names:lang(si) .gf-name, .gf-names:lang(ta) .gf-name { font-size: clamp(28px, 8.5vw, 42px); line-height: 1.3; }
+.gf-message { max-width: 25rem; margin: 0 auto; font-family: var(--ei-heading-font); font-size: 19px; line-height: 1.6; color: var(--ei-muted); }
+
+.gf-photos { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); }
+.gf-photo img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; box-shadow: 0 0 0 1px rgba(168, 130, 58, 0.35), 0 0 0 5px #fffcf5, 0 0 0 6px rgba(168, 130, 58, 0.3); }
+.gf-photos.count-1 { grid-template-columns: 1fr; }
+.gf-photos.count-1 .gf-photo { max-width: 340px; width: 100%; margin: 0 auto; }
+.gf-photos.count-3 .gf-photo:last-child,
+.gf-photos.count-5 .gf-photo:last-child { grid-column: 1 / -1; }
+.gf-photos.count-3 .gf-photo:last-child img,
+.gf-photos.count-5 .gf-photo:last-child img { aspect-ratio: 16 / 9; }
+
+.gf-closing { margin-top: 30px; }
+.gf-sign { font-family: var(--ei-names-font); font-size: 32px; font-weight: 500; }
+.gf-sign .gf-amp { font-size: 0.8em; }
+.gf-invite:not(:lang(en)) .gf-sign { font-size: 24px; }
+.gf-card .dl-cel-label:not(.is-local) { white-space: nowrap; gap: 10px; }
+.gf-card .dl-cel-label span { min-width: 14px; }
+
+/* ================================================================ thumbnails & reduced motion */
+.is-poster .gf-opening { position: absolute; inset: 0; }
+.is-poster .gf-opening *, .is-poster .gf-opening { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gf-opening *, .gf-opening { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .gf-foil { animation: none; }
+  .gf-name, .gf-invite.is-entering { animation: none; }
+}

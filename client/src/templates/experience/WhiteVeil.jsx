@@ -16,7 +16,7 @@ import MusicButton from './MusicButton'
 import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } from './shared'
 import { formatDate } from '../strings'
 import './whiteVeil.css'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const DONE_AT = 1300
@@ -174,15 +174,13 @@ export default function WhiteVeil({ invitation, guestName, rsvp, music, t, lang,
                 </Reveal>
                 <h1 ref={headingRef} tabIndex={-1} className="wv-names outline-none">
                   <span className="wv-name" style={{ animationDelay: '0.3s' }}>
-                    <Parents text={invitation.partnerOneParents} />
-                    {one}
+                    <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                   </span>
                   <span className="wv-amp" style={{ animationDelay: '0.6s' }}>
                     {t.and}
                   </span>
                   <span className="wv-name" style={{ animationDelay: '0.8s' }}>
-                    <Parents text={invitation.partnerTwoParents} />
-                    {two}
+                    <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                   </span>
                 </h1>
                 <Reveal delay={900}>

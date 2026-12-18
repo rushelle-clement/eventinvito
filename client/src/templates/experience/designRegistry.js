@@ -45,6 +45,21 @@ const PoruwaSketch = design(loadSketchWedding, (m) => ({ default: m.PoruwaSketch
 const ChapelSketch = design(loadSketchWedding, (m) => ({ default: m.ChapelSketch }))
 const GardenNikah = design(loadSketchWedding, (m) => ({ default: m.GardenNikah }))
 const RingCeremony = design(loadSketchWedding, (m) => ({ default: m.RingCeremony }))
+const WatercolourGarden = design(() => import('./WatercolourGarden'))
+const BotanicalJournal = design(() => import('./BotanicalJournal'))
+const MidnightGarden = design(() => import('./MidnightGarden'))
+const Orangery = design(() => import('./Orangery'))
+const ReflectionPool = design(() => import('./ReflectionPool'))
+const Ambekke = design(() => import('./Ambekke'))
+const Kanjeevaram = design(() => import('./Kanjeevaram'))
+const OldCeylon = design(() => import('./OldCeylon'))
+const GateFold = design(() => import('./GateFold'))
+const MirrorPampas = design(() => import('./MirrorPampas'))
+const BlushArch = design(() => import('./BlushArch'))
+const RosePath = design(() => import('./RosePath'))
+const loadFirstBirthday = () => import('./FirstBirthday')
+const FirstBirthdayPink = design(loadFirstBirthday, (m) => ({ default: m.FirstBirthdayPink }))
+const FirstBirthdayBlue = design(loadFirstBirthday, (m) => ({ default: m.FirstBirthdayBlue }))
 const BirthdayParty = design(() => import('./BirthdayParty'))
 const loadCorporateEvent = () => import('./CorporateEvent')
 const BlackTieGala = design(loadCorporateEvent, (m) => ({ default: m.BlackTieGala }))
@@ -82,6 +97,18 @@ export const EXPERIENCES = {
   'chapel-sketch': ChapelSketch,
   'garden-nikah': GardenNikah,
   'ring-ceremony': RingCeremony,
+  'watercolour-garden': WatercolourGarden,
+  'botanical-journal': BotanicalJournal,
+  'midnight-garden': MidnightGarden,
+  orangery: Orangery,
+  'reflection-pool': ReflectionPool,
+  ambekke: Ambekke,
+  kanjeevaram: Kanjeevaram,
+  'old-ceylon': OldCeylon,
+  'gate-fold': GateFold,
+  'mirror-pampas': MirrorPampas,
+  'blush-arch': BlushArch,
+  'rose-path': RosePath,
   // Free designs: one static card each (no animation, music, photos or RSVP)
   'ivory-classic': StaticCard,
   'modern-monochrome': StaticCard,
@@ -99,6 +126,9 @@ export const EXPERIENCES = {
   'disco-fever': BirthdayParty,
   'tropical-paradise': BirthdayParty,
   'flower-wall': BirthdayParty,
+  // First birthday, hand-painted (FirstBirthday.jsx): the same design in pink and in blue
+  'first-birthday-pink': FirstBirthdayPink,
+  'first-birthday-blue': FirstBirthdayBlue,
   // Free birthday cards
   'confetti-pop': BirthdayCard,
   'little-star': BirthdayCard,

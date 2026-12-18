@@ -5,7 +5,7 @@
 //   PATCH /api/invitations/:id/qr   { enabled }       – the couple switches it on or off
 //   GET   /api/qr/:code                               – names, date and venue for the reply page
 //   POST  /api/qr/:code/find        { name }          – up to 5 physical-card guests matching the name
-//   POST  /api/qr/:code/rsvp        { guestId, response }
+//   POST  /api/qr/:code/rsvp        { guestId, response, count? }   count: how many are coming (1 … their Number of guests)
 //
 // A QR reply can't be changed: everyone has the same code, so anyone who knows a guest's name could
 // otherwise change their answer. Once a guest has replied (or the couple entered their reply),
@@ -22,6 +22,7 @@ const { limitsFor } = require("../utils/packages");
 const { nameTokens, nameMatches } = require("../utils/qrNames");
 const { findOwned } = require("./invitationController");
 const { requireFeature } = require("./guestController");
+const { attendingCountFor, guestCountOf } = require("../utils/guestCount");
 
 const MAX_MATCHES = 5;
 const UNAVAILABLE = "Replies by QR code aren't open yet. Please contact the person who invited you.";
@@ -73,7 +74,8 @@ const eventJSON = (invitation) => ({
     rsvpOpen: invitation.isRsvpOpen(),
 });
 
-const guestJSON = (g) => ({ id: g._id.toString(), name: g.displayName || g.name, status: g.rsvpStatus });
+// guestCount: the reply's "Number of guests attending" dropdown goes from 1 to this
+const guestJSON = (g) => ({ id: g._id.toString(), name: g.displayName || g.name, status: g.rsvpStatus, guestCount: guestCountOf(g) });
 
 async function viewQr(req, res) {
     const invitation = await loadByCode(req.params.code);
@@ -85,7 +87,7 @@ async function findGuest(req, res) {
     const typed = nameTokens(typeof req.body?.name === "string" ? req.body.name.slice(0, 100) : "");
     if (typed.join("").length < 3) throw new AppError(400, "Please type your name.", undefined, "name_too_short");
 
-    const guests = await Guest.find({ invitation: invitation._id, cardType: "physical" }).select("name displayName rsvpStatus").lean();
+    const guests = await Guest.find({ invitation: invitation._id, cardType: "physical" }).select("name displayName rsvpStatus guestCount").lean();
     // Guests type the name written on their card (Name on invitation); the guest name only when a
     // guest has no card name (older lists)
     const matches = guests.filter((g) => nameMatches(typed, (g.displayName || "").trim() || g.name));
@@ -101,15 +103,18 @@ async function submitQrRsvp(req, res) {
     if (typeof guestId !== "string" || !mongoose.isValidObjectId(guestId)) throw new AppError(404, "We couldn't find you on the guest list. Please contact the couple.", undefined, "guest_not_found");
     if (!invitation.isRsvpOpen()) throw new AppError(403, "Replies are closed for this invitation. Please contact the couple.", undefined, "rsvp_closed");
 
+    const existing = await Guest.findOne({ _id: guestId, invitation: invitation._id, cardType: "physical" }).select("name displayName rsvpStatus guestCount");
+    if (!existing) throw new AppError(404, "We couldn't find you on the guest list. Please contact the couple.", undefined, "guest_not_found");
+    // How many are coming: 1 … their Number of guests
+    const attendingCount = response === "attending" && existing.rsvpStatus === "pending" ? attendingCountFor(existing, req.body?.count) : 0;
+
     // Only a guest who hasn't replied yet (checked in the same step, so two taps can't both win)
     const guest = await Guest.findOneAndUpdate(
         { _id: guestId, invitation: invitation._id, cardType: "physical", rsvpStatus: "pending" },
-        { $set: { rsvpStatus: response, respondedAt: new Date(), rsvpVia: "qr" } },
+        { $set: { rsvpStatus: response, attendingCount, attendingReducedFrom: 0, respondedAt: new Date(), rsvpVia: "qr" } },
         { new: true }
     );
     if (!guest) {
-        const existing = await Guest.findOne({ _id: guestId, invitation: invitation._id, cardType: "physical" }).select("name displayName rsvpStatus");
-        if (!existing) throw new AppError(404, "We couldn't find you on the guest list. Please contact the couple.", undefined, "guest_not_found");
         throw new AppError(409, "This guest has already replied. To change the answer, please contact the couple.", undefined, "already_replied", { guest: guestJSON(existing) });
     }
     res.json({ success: true, guest: guestJSON(guest), respondedAt: guest.respondedAt });

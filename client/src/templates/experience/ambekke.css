@@ -1,0 +1,192 @@
+/* Ambekke (ak-). Teak, carving and gold leaf, inspired by the Ambekke Devalaya's pillars.
+   Opening timeline (seconds, from when the pictures have loaded): 0.3 "To <guest>" (or "You are
+   invited") · 0.6–2.2 the chisel carves the first name, shavings curling off · 2.3 "&" ·
+   2.5–3.9 the second name · 4.1–4.9 a sheet of gold leaf is laid across the names ·
+   4.5–5.2 the letters turn to gold · 5.2 the date · 5.4 "Open Invitation".
+   After the tap (is-opening): the words lift away · 0.7 the screen fades into the invitation. */
+
+.ak-root {
+  --ak-teak: #6b3a1c;
+  --ak-ink: #3a1e0e;
+  --ak-gold: #b8862b;
+  --ak-cream: #f7ecd8;
+  --ak-line: rgba(160, 112, 40, 0.55);
+}
+
+.ak-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ei-accent-text); }
+.ak-eyebrow.is-local { letter-spacing: normal; text-transform: none; font-size: 15px; }
+.ak-amp { font-family: var(--ei-heading-font); font-style: italic; font-weight: 400; color: var(--ak-gold); }
+
+/* gold lettering (the invitation): a deep gold, polished */
+.ak-gold-text {
+  background: linear-gradient(175deg, #c99a3e 0%, #8d5f17 42%, #d6ac52 58%, #7a4e10 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(255, 240, 210, 0.6));
+}
+
+/* ================================================================ opening */
+.ak-opening {
+  position: fixed;
+  inset: var(--ei-top, 0px) 0 0 0;
+  z-index: 50;
+  overflow: hidden auto;
+  text-align: center;
+  background-color: var(--ak-teak);
+  background-size: cover;
+  background-position: center;
+  container: ak-opening / size;
+}
+/* a soft light on the board */
+.ak-opening::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 42%, rgba(255, 220, 170, 0.18), rgba(30, 12, 4, 0.5) 85%); }
+.ak-opening.is-leaving { animation: ak-leave 0.8s ease forwards; pointer-events: none; }
+@keyframes ak-leave { to { opacity: 0; visibility: hidden; } }
+
+.ak-stage { position: relative; z-index: 1; min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 40px 22px; }
+.ak-opening .ak-eyebrow { color: #f3d9a4; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+
+.ak-open-names { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: var(--ei-names-font); font-weight: 600; line-height: 1.15; font-size: clamp(44px, calc(13 * var(--ei-vw, 1vw)), 76px); }
+.ak-open-names:lang(si), .ak-open-names:lang(ta) { font-size: clamp(34px, calc(10 * var(--ei-vw, 1vw)), 56px); line-height: 1.4; }
+.ak-open-names .ak-amp { font-size: 0.55em; color: #e3bf73; }
+
+/* one carved line: the letters cut into the wood, appearing behind the chisel */
+.ak-line { position: relative; display: inline-block; padding: 0 0.08em; white-space: nowrap; }
+.ak-carved {
+  display: block;
+  color: #3b1c0b;
+  text-shadow: 0 1px 0 rgba(255, 214, 160, 0.42), 0 -1px 0 rgba(0, 0, 0, 0.55), 0 2px 3px rgba(255, 200, 140, 0.12);
+  clip-path: inset(-30% 100% -30% 0);
+}
+.ak-gilt {
+  position: absolute;
+  inset: 0;
+  padding: 0 0.08em;
+  background: linear-gradient(175deg, #f5d98b 0%, #c99a3e 38%, #fff1c2 52%, #b88426 70%, #e8c46e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0;
+  filter: drop-shadow(0 1px 1px rgba(40, 15, 0, 0.6));
+}
+.is-ready .l1 .ak-carved { animation: ak-carve 1.6s linear 0.6s forwards; }
+.is-ready .l2 .ak-carved { animation: ak-carve 1.4s linear 2.5s forwards; }
+@keyframes ak-carve { to { clip-path: inset(-30% -4% -30% 0); } }
+.is-ready .ak-gilt { animation: ak-gild 0.9s ease 4.5s forwards; }
+@keyframes ak-gild { to { opacity: 1; } }
+
+/* the chisel: its blade tip runs along the line */
+.ak-chisel { position: absolute; left: 0; bottom: 18%; width: 0; height: 0; opacity: 0; pointer-events: none; }
+.ak-chisel img { position: absolute; left: -2px; bottom: -4px; width: clamp(78px, 22cqi, 120px); max-width: none; height: auto; transform-origin: 0 100%; filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.45)); }
+.is-ready .l1 .ak-chisel { animation: ak-chisel-run 1.6s linear 0.6s forwards; }
+.is-ready .l2 .ak-chisel { animation: ak-chisel-run 1.4s linear 2.5s forwards; }
+@keyframes ak-chisel-run {
+  0% { left: 0; opacity: 0; }
+  6% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+.is-ready .ak-chisel img { animation: ak-tap 0.16s ease-in-out infinite alternate; }
+@keyframes ak-tap { to { transform: translate(1px, 2px) rotate(-2deg); } }
+/* wood shavings curling away from the blade */
+.ak-chisel i { position: absolute; left: 0; bottom: 0; width: 7px; height: 7px; border: 2px solid #d9a868; border-left-color: transparent; border-bottom-color: transparent; border-radius: 50%; opacity: 0; }
+.is-ready .ak-chisel i { animation: ak-shaving 0.6s ease-out infinite; }
+.ak-chisel i:nth-child(3) { animation-delay: 0.2s !important; border-color: #c48a4e transparent transparent #c48a4e; }
+.ak-chisel i:nth-child(4) { animation-delay: 0.4s !important; width: 5px; height: 5px; }
+@keyframes ak-shaving {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  100% { opacity: 0; transform: translate(-18px, 34px) rotate(220deg); }
+}
+
+/* the gold leaf, laid across the names */
+.ak-leaf { position: absolute; left: 50%; top: 50%; width: 70%; max-width: none; height: auto; translate: -50% -50%; opacity: 0; pointer-events: none; mix-blend-mode: screen; }
+.is-ready .ak-leaf { animation: ak-leaf 1.1s ease-in-out 4s forwards; }
+@keyframes ak-leaf {
+  0% { opacity: 0; transform: translateX(-60%) rotate(-8deg) scale(0.9); }
+  40% { opacity: 0.85; }
+  100% { opacity: 0; transform: translateX(60%) rotate(6deg) scale(1.05); }
+}
+
+.ak-step { opacity: 0; }
+.is-ready .ak-step { animation: ak-step 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.is-ready .ak-step.s1 { animation-delay: 0.3s; }
+.is-ready .ak-step.s2 { animation-delay: 2.3s; }
+.is-ready .ak-step.s3 { animation-delay: 5.2s; }
+.is-ready .ak-step.s4 { animation-delay: 5.4s; }
+@keyframes ak-step { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ak-open-date { font-family: var(--ei-heading-font); font-size: 13px; font-weight: 600; letter-spacing: 0.28em; text-transform: uppercase; color: #f3d9a4; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+.ak-open-date.is-local { letter-spacing: normal; text-transform: none; font-size: 15px; }
+.ak-open-btn { margin-top: 8px; padding: 12px 32px; border-radius: 9999px; border: 1px solid #e3bf73; background: linear-gradient(180deg, #c99a3e, #9a6a1c); color: #fff8e8; font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.7); transition: filter 0.3s; }
+.ak-open-btn:hover, .ak-open-btn:focus-visible { filter: brightness(1.1); }
+.ak-open-btn:disabled { cursor: default; }
+.is-opening .ak-stage > * { animation: ak-lift 0.6s ease forwards !important; opacity: 1; }
+@keyframes ak-lift { to { opacity: 0; transform: translateY(-10px); } }
+
+/* ================================================================ invitation */
+/* the teak repeats down the page, every other copy upside down, so there's no seam */
+.ak-invite { position: relative; overflow-x: clip; background-color: var(--ak-teak); background-size: max(100%, 900px) auto; background-repeat: repeat-y; background-position: 50% 0; padding-bottom: 60px; }
+.ak-invite.is-entering { animation: ak-enter 0.9s ease both; }
+@keyframes ak-enter { from { opacity: 0; } to { opacity: 1; } }
+
+/* a cream panel set into the wood, with a fine gold double line */
+.ak-inset {
+  position: relative;
+  padding: 26px 22px 30px;
+  text-align: center;
+  background: var(--ak-cream);
+  box-shadow: inset 0 0 0 1px rgba(120, 70, 20, 0.25), inset 0 3px 14px rgba(90, 45, 10, 0.28), 0 24px 40px -28px rgba(0, 0, 0, 0.7);
+}
+.ak-inset::before, .ak-inset::after { content: ''; position: absolute; pointer-events: none; }
+.ak-inset::before { inset: 8px; border: 1px solid var(--ak-line); }
+.ak-inset::after { inset: 12px; border: 0.6px solid var(--ak-line); opacity: 0.6; }
+.ak-inset > * { position: relative; z-index: 1; }
+
+/* a carved panel from the pillar, at the top of a section */
+.ak-panel { width: clamp(96px, 30%, 140px); margin: -60px auto 14px; padding: 5px; background: #4a2511; box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.7); }
+.ak-panel img { display: block; width: 100%; height: auto; }
+
+/* the top: two carved pillars, and the names between them */
+.ak-hero { position: relative; max-width: 720px; margin: 0 auto; padding: 84px clamp(34px, 12vw, 150px) 30px; }
+.ak-pillar { position: absolute; top: 0; bottom: 0; width: clamp(46px, 13vw, 150px); height: 100%; object-fit: cover; object-position: 50% 0; filter: drop-shadow(0 18px 20px rgba(0, 0, 0, 0.55)); }
+.ak-pillar.left { left: 0; }
+.ak-pillar.right { right: 0; }
+.ak-hero-card { padding-top: 30px; }
+
+.ak-greeting { display: inline-block; margin-bottom: 12px; padding: 5px 16px; border-radius: 9999px; border: 1px solid var(--ak-line); color: var(--ei-accent-text); font-size: 13px; font-weight: 600; }
+.ak-blessing, .ak-hostline { margin: 10px auto 0; max-width: 26rem; font-family: var(--ei-heading-font); font-size: 17px; color: var(--ei-accent-text); }
+.ak-hostline { color: var(--ei-muted); font-style: italic; }
+.ak-names { margin-top: 8px; font-family: var(--ei-names-font); font-weight: 600; line-height: 1.12; overflow-wrap: anywhere; }
+.ak-names > span { display: block; }
+.ak-name { font-size: clamp(30px, 8.5vw, 46px); animation: ak-name 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.ak-names .ak-amp { font-size: clamp(24px, 6vw, 30px); }
+.ak-name .ei-parents { font-family: var(--ei-heading-font); font-weight: 400; font-size: 15px; line-height: 1.5; color: var(--ei-muted); }
+.ak-names:lang(si) .ak-name, .ak-names:lang(ta) .ak-name { font-size: clamp(26px, 7.5vw, 38px); line-height: 1.4; }
+@keyframes ak-name { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.ak-message { margin: 14px auto 0; max-width: 25rem; font-family: var(--ei-heading-font); font-size: 18px; line-height: 1.6; color: var(--ei-muted); }
+
+.ak-section { position: relative; max-width: 620px; margin: 0 auto; padding: 70px 18px 0; }
+
+.ak-photos { display: grid; gap: 12px; margin-top: 16px; grid-template-columns: repeat(2, 1fr); }
+.ak-photo { padding: 5px; background: #4a2511; }
+.ak-photo img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.ak-photos.count-1 { grid-template-columns: 1fr; }
+.ak-photos.count-1 .ak-photo { max-width: 340px; width: 100%; margin: 0 auto; }
+.ak-photos.count-3 .ak-photo:last-child,
+.ak-photos.count-5 .ak-photo:last-child { grid-column: 1 / -1; }
+.ak-photos.count-3 .ak-photo:last-child img,
+.ak-photos.count-5 .ak-photo:last-child img { aspect-ratio: 16 / 9; }
+
+.ak-closing { margin-top: 34px; text-align: center; }
+.ak-sign { font-family: var(--ei-names-font); font-weight: 600; font-size: 28px; }
+.ak-invite:not(:lang(en)) .ak-sign { font-size: 24px; }
+
+/* ================================================================ thumbnails & reduced motion */
+.is-poster .ak-opening { position: absolute; inset: 0; }
+.is-poster .ak-opening *, .is-poster .ak-opening { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+.is-poster .ak-chisel, .is-poster .ak-leaf { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ak-opening *, .ak-opening { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .ak-chisel, .ak-leaf { display: none; }
+  .ak-name, .ak-invite.is-entering { animation: none; }
+}

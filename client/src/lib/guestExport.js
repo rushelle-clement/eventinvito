@@ -19,7 +19,7 @@ export function exportFileName(invitation) {
 
 export async function downloadGuestList(invitation, guests) {
   const replies = true // every design takes replies online
-  const headers = ['Guest name', 'Name on invitation', 'Phone number', 'Email address', 'Group', 'Notes', 'Card type', ...(replies ? ['Reply', 'Replied on', 'Replied by'] : []), 'Link shared on', 'First opened on', 'Visits', 'Personal link']
+  const headers = ['Guest name', 'Name on invitation', 'Phone number', 'Email address', 'Group', 'Notes', 'Card type', 'Number of guests', ...(replies ? ['Reply', 'Guests attending', 'Replied on', 'Replied by'] : []), 'Link shared on', 'First opened on', 'Visits', 'Personal link']
   const rows = guests.map((g) => [
     text(g.name),
     text(g.displayName),
@@ -28,13 +28,14 @@ export async function downloadGuestList(invitation, guests) {
     text(g.group),
     text(g.notes),
     text(CARD[g.cardType] || CARD.online),
-    ...(replies ? [text(REPLY[g.rsvpStatus] || ''), date(g.respondedAt), text(g.rsvpStatus !== 'pending' ? VIA[g.rsvpVia] || '' : '')] : []),
+    { value: g.guestCount || 1, type: Number },
+    ...(replies ? [text(REPLY[g.rsvpStatus] || ''), g.rsvpStatus === 'attending' ? { value: g.attendingCount || 1, type: Number } : text(''), date(g.respondedAt), text(g.rsvpStatus !== 'pending' ? VIA[g.rsvpVia] || '' : '')] : []),
     date(g.sharedAt),
     date(g.openedAt),
     g.openCount ? { value: g.openCount, type: Number } : text(''),
     text(g.cardType === 'physical' ? '' : g.link),
   ])
-  const widths = [28, 28, 18, 28, 20, 30, 14, ...(replies ? [16, 14, 14] : []), 16, 16, 8, 48]
+  const widths = [28, 28, 18, 28, 20, 30, 14, 10, ...(replies ? [16, 10, 14, 14] : []), 16, 16, 8, 48]
   const blob = await writeExcelFile([headers.map((value) => ({ value, fontWeight: 'bold' })), ...rows], {
     columns: widths.map((width) => ({ width })),
     stickyRowsCount: 1,

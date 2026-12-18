@@ -1,7 +1,7 @@
 // Visual settings for each template. The `key` must match the server's template key
 // (server/src/data/templates.js). To add a design: add a theme here and a template there.
 
-import { NIKAH_WORDING, SINHALA_WORDING, sinhalaWording } from './wording'
+import { NIKAH_WORDING, SINHALA_WORDING, englishWordingFor, sinhalaWording } from './wording'
 
 // Fallback fonts make Sinhala and Tamil text render properly in every design.
 const SI_TA = '"Noto Serif Sinhala", "Noto Serif Tamil"'
@@ -443,6 +443,210 @@ export const THEMES = {
     border: '#e3e0cc',
     headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
     namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'watercolour-garden': {
+    // Watercolour Secret Garden: hand-painted garden scenes on cream watercolour paper; sage and dusty rose
+    layout: 'classic',
+    page: '#fbf3e5',
+    card: '#fffaf1',
+    text: '#3a3f2f',
+    muted: '#66675a',
+    accent: '#9c5a64', // dusty rose, dark enough for white button text
+    accentText: '#8a4a55',
+    onAccent: '#ffffff',
+    soft: '#f3e6df',
+    border: '#eadccd',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Great Vibes", "Cormorant Garamond", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'botanical-journal': {
+    // Watercolour Botanical Journal: a painter's flower journal; ivory pages, sage linen, plum ink
+    layout: 'classic',
+    page: '#eee8dc',
+    card: '#fbf7ee',
+    text: '#3e3a33',
+    muted: '#6a6255',
+    accent: '#7d4f6a', // soft plum, dark enough for white button text
+    accentText: '#764a63',
+    onAccent: '#ffffff',
+    soft: '#f1e8e6',
+    border: '#e3d9c8',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Great Vibes", "Cormorant Garamond", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'midnight-garden': {
+    // Midnight Garden: a garden at night in deep navy; white roses, jasmine and firefly gold
+    layout: 'classic',
+    page: '#0a1426',
+    card: '#101d35',
+    text: '#eef0f5',
+    muted: '#a9b3c7',
+    accent: '#f0dc95', // firefly gold, with dark button text
+    accentText: '#efd98e',
+    onAccent: '#1b1f2a',
+    soft: '#14223c',
+    border: '#24365a',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'italic',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  orangery: {
+    // The Orangery: a Victorian glasshouse; white, sage and soft gold on sage linen
+    layout: 'classic',
+    page: '#e9eddb',
+    card: '#fbfaf3',
+    text: '#2c3529',
+    muted: '#5b6656',
+    accent: '#56694a', // deep sage, dark enough for white button text
+    accentText: '#4c5e41',
+    onAccent: '#ffffff',
+    soft: '#e2e7d2',
+    border: '#d3d9bf',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Italiana", "Cormorant Garamond", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'reflection-pool': {
+    // Reflection Pool: a still, dark pool at dusk with rose petals; deep green-black, blush and ivory
+    layout: 'classic',
+    page: '#0e1614',
+    card: '#16201d',
+    text: '#f1ece4',
+    muted: '#b3bcb5',
+    accent: '#e8bfc0', // blush, with dark button text
+    accentText: '#efc9c9',
+    onAccent: '#2a1d1f',
+    soft: '#1a2522',
+    border: '#2b3a35',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'italic',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  ambekke: {
+    // Ambekke: carved teak and gold leaf, inspired by the Ambekke Devalaya's pillars; cream panels
+    layout: 'classic',
+    page: '#6b3a1c',
+    card: '#f7ecd8',
+    text: '#3a1e0e',
+    muted: '#6b5240',
+    accent: '#7b3f12', // carved teak brown, dark enough for white button text
+    accentText: '#86561a',
+    onAccent: '#ffffff',
+    soft: '#efe0c4',
+    border: '#dcc6a0',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cinzel", "Noto Serif Sinhala", "Noto Serif Tamil", serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  kanjeevaram: {
+    // Kanjeevaram: temple red silk with zari gold, a peacock green temple border; ivory panels
+    layout: 'classic',
+    page: '#6e0f16',
+    card: '#fbf4e6',
+    text: '#3a1a12',
+    muted: '#6a4b3c',
+    accent: '#0f4d3a', // peacock green, dark enough for white button text
+    accentText: '#8a5a12',
+    onAccent: '#ffffff',
+    soft: '#f3e5cc',
+    border: '#e3cfa6',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cinzel", "Noto Serif Tamil", "Noto Serif Sinhala", serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'old-ceylon': {
+    // Old Ceylon Romance: a 1920s Ceylon love letter in ivory and dull gold, on a pale linen desk
+    layout: 'classic',
+    page: '#f1e7d1',
+    card: '#fffcf4',
+    text: '#3f3020',
+    muted: '#6d5b40',
+    accent: '#93712f', // old gold, dark enough for white button text
+    accentText: '#8a6a2c',
+    onAccent: '#ffffff',
+    soft: '#f6ecd6',
+    border: '#e4d1a6',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Pinyon Script", "Great Vibes", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'gate-fold': {
+    // Laser-Cut Gate-Fold: ivory card stock behind gold laser-cut filigree doors, on ivory linen
+    layout: 'classic',
+    page: '#f3ecdf',
+    card: '#fffcf5',
+    text: '#2f2a22',
+    muted: '#6b6254',
+    soft: '#f4ecdb',
+    border: '#e6d9bb',
+    accent: '#8a6b2f', // gold, dark enough for white button text
+    accentText: '#8a6b2f',
+    onAccent: '#ffffff',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'mirror-pampas': {
+    // Gold Mirror & Pampas: a gold mirror card, champagne linen, twine, dried pampas and a wax seal
+    layout: 'classic',
+    page: '#e9e1d4',
+    card: '#fffcf6',
+    text: '#2f2a22',
+    muted: '#6b6150',
+    soft: '#f3ead9',
+    border: '#e3d5b9',
+    accent: '#8a6b2f', // gold, dark enough for white button text
+    accentText: '#8a6b2f',
+    onAccent: '#ffffff',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Pinyon Script", "Great Vibes", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'blush-arch': {
+    // Blush Arch: a watercolour stone arch hung with blush roses and sage, the couple beneath it
+    layout: 'classic',
+    page: '#fbf3f1',
+    card: '#fffbfa',
+    text: '#4a3a3c',
+    muted: '#76626a',
+    accent: '#9c4f63', // dusty rose, dark enough for white button text
+    accentText: '#93495d',
+    onAccent: '#ffffff',
+    soft: '#f7e6e6',
+    border: '#efd9d6',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Pinyon Script", "Great Vibes", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'rose-path': {
+    // Crimson Rose Path: a rose garden path at golden hour; deep red roses, burgundy velvet and gold
+    layout: 'classic',
+    page: '#fbf5ec',
+    card: '#fffaf1',
+    text: '#3a2224',
+    muted: '#6e5552',
+    accent: '#8b1424', // crimson, dark enough for white button text
+    accentText: '#8b1424',
+    onAccent: '#ffffff',
+    soft: '#f6e9dc',
+    border: '#e8d6bd',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Great Vibes", "Cormorant Garamond", ${SI_TA}, serif`,
     namesStyle: 'normal',
     bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
   },
@@ -917,6 +1121,42 @@ Object.assign(THEMES, {
     namesStyle: 'italic',
     bodyFont: BODY_FONT,
   },
+  'first-birthday-pink': {
+    // First Birthday (Pink): a hand-painted first birthday, a baby with a teddy; blush pink and gold
+    birthday: true,
+    layout: 'classic',
+    page: '#fdf6f0',
+    card: '#fffaf6',
+    text: '#4a3236',
+    muted: '#7a6266',
+    accent: '#a85d72', // dusty rose, dark enough for white button text
+    accentText: '#a1566b',
+    onAccent: '#ffffff',
+    soft: '#f8e8e6',
+    border: '#efdcd6',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Playfair Display", "Cormorant Garamond", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'first-birthday-blue': {
+    // First Birthday (Blue): the same design in baby blue and gold
+    birthday: true,
+    layout: 'classic',
+    page: '#fbf7f0',
+    card: '#fffcf7',
+    text: '#2f3a4a',
+    muted: '#5f6b7a',
+    accent: '#4f7299', // dusty blue, dark enough for white button text
+    accentText: '#4a6c92',
+    onAccent: '#ffffff',
+    soft: '#e9eff5',
+    border: '#dfe3e6',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Playfair Display", "Cormorant Garamond", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
   'rose-wish': {
     // Rosé Wish: her birthday, blush and rose gold; "Make a wish" blows the candles out
     birthday: true,
@@ -991,6 +1231,36 @@ const BIRTHDAY_SAMPLES = {
     dressCode: 'Navy, black & gold',
     eventTime: '19:30',
     endTime: '23:30',
+  },
+  'first-birthday-pink': {
+    celebrant: 'Senuli',
+    age: 1,
+    hostLine: 'Mr. & Mrs. Perera invite you to celebrate',
+    message: 'Our little one is turning one! Join us for cake, smiles and sweet memories.',
+    venueName: 'The Kingsbury, Colombo',
+    address: '48 Janadhipathi Mawatha, Colombo 01',
+    dressCode: 'Soft pastels',
+    eventTime: '16:00',
+    endTime: '19:00',
+    ceremonies: [
+      { name: 'Welcome & games', date: '', time: '16:00', venue: '', note: '' },
+      { name: 'Cake cutting', date: '', time: '17:30', venue: '', note: '' },
+    ],
+  },
+  'first-birthday-blue': {
+    celebrant: 'Thenuk',
+    age: 1,
+    hostLine: 'Mr. & Mrs. Perera invite you to celebrate',
+    message: 'Our little one is turning one! Join us for cake, smiles and sweet memories.',
+    venueName: 'The Kingsbury, Colombo',
+    address: '48 Janadhipathi Mawatha, Colombo 01',
+    dressCode: 'Soft pastels',
+    eventTime: '16:00',
+    endTime: '19:00',
+    ceremonies: [
+      { name: 'Welcome & games', date: '', time: '16:00', venue: '', note: '' },
+      { name: 'Cake cutting', date: '', time: '17:30', venue: '', note: '' },
+    ],
   },
   'rose-wish': {
     celebrant: 'Nadeesha',
@@ -1232,7 +1502,23 @@ export function sampleInvitation(templateKey, occasion = 'wedding') {
     extras?.language === 'si'
       ? sinhalaWording(eventType).message
       : (eventType === 'wedding' && extras?.message) || SAMPLE_MESSAGE[eventType]
-  return { ...SAMPLE_INVITATION, photos, ...extras, templateKey, eventType, message }
+  const sample = { ...SAMPLE_INVITATION, photos, ...extras, templateKey, eventType, message }
+  // English samples show the wording the editor offers for the design (classic, church or Nikah),
+  // with the parents' lines under the names, unless the design's sample has its own
+  if (sample.language !== 'si' && !sample.partnerOneParents && !sample.partnerTwoParents) {
+    const { wording } = englishWordingFor(templateKey, eventType)
+    const ownWords = extras?.message && !extras?.hostLine // a sample message written for the parents' lines
+    return {
+      ...sample,
+      hostLine: '',
+      blessing: sample.blessing || wording.blessing || '',
+      partnerOneParents: extras?.sampleParents?.[0] || 'Daughter of Mr. & Mrs. Sunil Perera',
+      partnerTwoParents: extras?.sampleParents?.[1] || 'Son of Mr. & Mrs. Ranjith Silva',
+      message: ownWords && eventType === 'wedding' ? extras.message : wording.message,
+      inviteLine: sample.inviteLine || wording.inviteLine || '',
+    }
+  }
+  return sample
 }
 
 // Extra sample content for the gallery demos, so each design shows what it can do.
@@ -1255,6 +1541,7 @@ export const SAMPLE_EXTRAS = {
   'poruwa-sketch': {
     partnerOne: 'Nethmi',
     partnerTwo: 'Kavindu',
+    sampleParents: ['Daughter of Mr. & Mrs. Jayasinghe', 'Son of Mr. & Mrs. Wickramasinghe'],
     hostLine: 'Mr. & Mrs. Jayasinghe and Mr. & Mrs. Wickramasinghe request the pleasure of your company',
     message: 'at the wedding of their beloved children',
     venueName: 'Earl’s Regency, Kandy',
@@ -1294,6 +1581,181 @@ export const SAMPLE_EXTRAS = {
     ceremonies: [
       { name: 'Nikah ceremony', date: '', time: '16:30', venue: 'Kollupitiya Jumma Mosque, Colombo', note: '' },
       { name: 'Walima', date: '', time: '19:30', venue: 'The Garden Courtyard, Cinnamon Lakeside', note: '' },
+    ],
+  },
+  'watercolour-garden': {
+    partnerOne: 'Nethmi',
+    partnerTwo: 'Ravindu',
+    hostLine: '',
+    partnerOneParents: 'Daughter of Mr. & Mrs. Senanayake',
+    partnerTwoParents: 'Son of Mr. & Mrs. Rodrigo',
+    venueName: 'The Rose Garden, Tintagel Colombo',
+    address: '65 Rosmead Place, Colombo 07',
+    dressCode: 'Garden formal, pastels',
+    ceremonies: [
+      { name: 'Garden ceremony', date: '', time: '16:00', venue: 'The Rose Garden, Tintagel Colombo', note: '' },
+      { name: 'Dinner under the stars', date: '', time: '19:00', venue: 'The Lawn, Tintagel Colombo', note: '' },
+    ],
+  },
+  'botanical-journal': {
+    partnerOne: 'Tharushi',
+    partnerTwo: 'Kavinda',
+    hostLine: '',
+    partnerOneParents: 'Daughter of Mr. & Mrs. Wijesinghe',
+    partnerTwoParents: 'Son of Mr. & Mrs. Fonseka',
+    venueName: 'The Conservatory, Hill Club Nuwara Eliya',
+    address: 'Grand Hotel Road, Nuwara Eliya',
+    dressCode: 'Garden formal',
+    ceremonies: [
+      { name: 'Wedding ceremony', date: '', time: '15:30', venue: 'The Rose Garden, Hill Club', note: '' },
+      { name: 'Evening reception', date: '', time: '18:30', venue: 'The Conservatory, Hill Club', note: '' },
+    ],
+  },
+  'midnight-garden': {
+    partnerOne: 'Sanduni',
+    partnerTwo: 'Ashen',
+    hostLine: '',
+    partnerOneParents: 'Daughter of Mr. & Mrs. Karunaratne',
+    partnerTwoParents: 'Son of Mr. & Mrs. de Alwis',
+    venueName: 'The Garden Terrace, Cinnamon Bentota Beach',
+    address: 'Bentota',
+    dressCode: 'Evening formal',
+    eventTime: '18:30',
+    endTime: '23:30',
+    ceremonies: [
+      { name: 'Wedding ceremony', date: '', time: '18:30', venue: 'The Garden Terrace', note: 'At sunset' },
+      { name: 'Dinner under the stars', date: '', time: '20:00', venue: 'The Lawn', note: '' },
+    ],
+  },
+  orangery: {
+    partnerOne: 'Hiruni',
+    partnerTwo: 'Dineth',
+    hostLine: '',
+    partnerOneParents: 'Daughter of Mr. & Mrs. Gunasekara',
+    partnerTwoParents: 'Son of Mr. & Mrs. Jayawardena',
+    venueName: 'The Glasshouse, Kandy Royal Botanic Gardens',
+    address: 'Peradeniya, Kandy',
+    dressCode: 'Garden formal',
+    ceremonies: [
+      { name: 'Wedding ceremony', date: '', time: '10:30', venue: 'The Glasshouse', note: '' },
+      { name: 'Garden luncheon', date: '', time: '12:30', venue: 'The Orchid Lawn', note: '' },
+    ],
+  },
+  'reflection-pool': {
+    partnerOne: 'Ishani',
+    partnerTwo: 'Malith',
+    hostLine: '',
+    partnerOneParents: 'Daughter of Mr. & Mrs. Ranasinghe',
+    partnerTwoParents: 'Son of Mr. & Mrs. Herath',
+    venueName: 'The Lake Pavilion, Cinnamon Lodge Habarana',
+    address: 'Habarana',
+    dressCode: 'Evening formal',
+    eventTime: '17:30',
+    endTime: '23:00',
+    ceremonies: [
+      { name: 'Wedding ceremony', date: '', time: '17:30', venue: 'By the lake', note: 'At sunset' },
+      { name: 'Dinner', date: '', time: '19:30', venue: 'The Lake Pavilion', note: '' },
+    ],
+  },
+  ambekke: {
+    language: 'si',
+    partnerOne: 'සචිනි',
+    partnerTwo: 'දිලාන්',
+    hostLine: '',
+    blessing: SINHALA_WORDING.blessing,
+    partnerOneParents: 'ලලිත් බණ්ඩාර මහතා සහ චන්ද්‍රා බණ්ඩාර මැතිනියගේ ආදරණීය දියණිය',
+    partnerTwoParents: 'සුනිල් දිසානායක මහතා සහ ශ්‍රියානි දිසානායක මැතිනියගේ ආදරණීය පුත්',
+    inviteLine: SINHALA_WORDING.inviteLine,
+    venueName: 'අර්ල්ස් රීජන්සි හෝටලය, මහනුවර',
+    address: 'තැන්නෙකුඹුර, මහනුවර',
+    dressCode: 'සාම්ප්‍රදායික ඇඳුම්',
+  },
+  kanjeevaram: {
+    partnerOne: 'Priyanka',
+    partnerTwo: 'Karthik',
+    hostLine: '',
+    partnerOneParents: 'Daughter of Mr. & Mrs. Sivakumar',
+    partnerTwoParents: 'Son of Mr. & Mrs. Rajendran',
+    venueName: 'Ramakrishna Mission Hall, Colombo',
+    address: '40 Ramakrishna Road, Colombo 06',
+    dressCode: 'Traditional silk',
+    ceremonies: [
+      { name: 'Muhurtham', date: '', time: '09:15', venue: 'Ramakrishna Mission Hall', note: 'At the auspicious time' },
+      { name: 'Wedding lunch', date: '', time: '12:00', venue: 'Ramakrishna Mission Hall', note: '' },
+    ],
+  },
+  'old-ceylon': {
+    language: 'si',
+    partnerOne: 'දිනූෂා',
+    partnerTwo: 'කසුන්',
+    hostLine: '',
+    blessing: SINHALA_WORDING.blessing,
+    partnerOneParents: 'ප්‍රසන්න ද සිල්වා මහතා සහ රේණුකා ද සිල්වා මැතිනියගේ ආදරණීය දියණිය',
+    partnerTwoParents: 'මහින්ද ජයසූරිය මහතා සහ චමිලා ජයසූරිය මැතිනියගේ ආදරණීය පුත්',
+    inviteLine: SINHALA_WORDING.inviteLine,
+    venueName: 'ගෝල් ෆේස් හෝටලය',
+    address: 'ගාලු පාර, කොළඹ 03',
+    dressCode: 'විධිමත් ඇඳුම්',
+    ceremonies: [
+      { name: 'පෝරුව චාරිත්‍රය', date: '', time: '09:30', venue: 'වෙරැන්ඩාව', note: '' },
+      { name: 'මංගල භෝජන සංග්‍රහය', date: '', time: '12:30', venue: 'රීජන්සි ශාලාව', note: '' },
+    ],
+  },
+
+  'gate-fold': {
+    partnerOne: 'Amaya',
+    partnerTwo: 'Sahan',
+    hostLine: '',
+    partnerOneParents: 'Daughter of Mr. & Mrs. Rajapaksha',
+    partnerTwoParents: 'Son of Mr. & Mrs. Weerasinghe',
+    venueName: 'The Grand Ballroom, Cinnamon Grand',
+    address: '77 Galle Road, Colombo 03',
+    dressCode: 'Black tie',
+    ceremonies: [
+      { name: 'Wedding ceremony', date: '', time: '18:00', venue: 'The Grand Ballroom', note: '' },
+      { name: 'Reception', date: '', time: '19:30', venue: 'The Grand Ballroom', note: '' },
+    ],
+  },
+  'mirror-pampas': {
+    partnerOne: 'Senuri',
+    partnerTwo: 'Yohan',
+    hostLine: '',
+    partnerOneParents: 'Daughter of Mr. & Mrs. Jayatilleke',
+    partnerTwoParents: 'Son of Mr. & Mrs. Mendis',
+    venueName: 'The Courtyard, Tintagel Colombo',
+    address: '65 Rosmead Place, Colombo 07',
+    dressCode: 'Neutrals and champagne',
+    ceremonies: [
+      { name: 'Wedding ceremony', date: '', time: '16:30', venue: 'The Courtyard', note: '' },
+      { name: 'Dinner', date: '', time: '19:00', venue: 'The Dining Room', note: '' },
+    ],
+  },
+  'blush-arch': {
+    partnerOne: 'Dinithi',
+    partnerTwo: 'Malith',
+    hostLine: '',
+    partnerOneParents: 'Daughter of Mr. & Mrs. Gunawardena',
+    partnerTwoParents: 'Son of Mr. & Mrs. Peiris',
+    venueName: 'The Garden Pavilion, Mount Lavinia Hotel',
+    address: '100 Hotel Road, Mount Lavinia',
+    dressCode: 'Garden formal, pastels',
+    ceremonies: [
+      { name: 'Wedding ceremony', date: '', time: '16:00', venue: 'The Rose Garden', note: '' },
+      { name: 'Reception', date: '', time: '19:00', venue: 'The Garden Pavilion', note: '' },
+    ],
+  },
+  'rose-path': {
+    partnerOne: 'Hiruni',
+    partnerTwo: 'Dilan',
+    hostLine: '',
+    partnerOneParents: 'Daughter of Mr. & Mrs. Abeysekera',
+    partnerTwoParents: 'Son of Mr. & Mrs. Silva',
+    venueName: 'The Rose Garden, Kingsbury Colombo',
+    address: '48 Janadhipathi Mawatha, Colombo 01',
+    dressCode: 'Formal, a touch of red',
+    ceremonies: [
+      { name: 'Wedding ceremony', date: '', time: '17:00', venue: 'The Rose Garden', note: '' },
+      { name: 'Reception', date: '', time: '19:30', venue: 'The Grand Ballroom', note: '' },
     ],
   },
   'ring-ceremony': {

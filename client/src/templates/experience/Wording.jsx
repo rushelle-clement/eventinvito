@@ -2,9 +2,28 @@
 import { inviteLineText, isArabic } from '../wording'
 
 // The parents' line, shown above a partner's name (inside the names heading)
-export function Parents({ text }) {
+export function Parents({ text, below = false }) {
   const s = (text || '').trim()
-  return s ? <span className="ei-parents">{s}</span> : null
+  return s ? <span className={`ei-parents ${below ? 'is-below' : ''}`}>{s}</span> : null
+}
+
+// A partner's name with their parents' line ("Daughter of Mr. & Mrs. …"): under the name, except in
+// Sinhala, where the line is written to come before the name ("…ගේ ආදරණීය දියණිය අමායා")
+export function NameWithParents({ parents, lang, children }) {
+  if (lang === 'si') {
+    return (
+      <>
+        <Parents text={parents} />
+        {children}
+      </>
+    )
+  }
+  return (
+    <>
+      {children}
+      <Parents text={parents} below />
+    </>
+  )
 }
 
 // The opening blessing: one or more lines (e.g. the Bismillah in Arabic, then in English), each

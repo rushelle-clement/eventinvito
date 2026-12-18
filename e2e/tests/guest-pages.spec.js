@@ -16,6 +16,41 @@ async function reply(page, answer) {
 }
 
 test.describe('Guest invitation page', () => {
+  test('INV-20 a family chooses how many are coming before accepting; declining needs no number', async ({ page }) => {
+    const c = await couple()
+    const id = await liveInvitation(c)
+    const guest = await addGuest(c, id, { name: 'Perera Family', guestCount: 4 })
+    await openInvite(page, guest)
+    await page.getByRole('radio', { name: 'Joyfully accept' }).check({ force: true })
+    await page.getByRole('button', { name: 'Send my reply' }).click()
+    await expect(page.getByText('Please choose the number of guests attending.')).toBeVisible()
+    // Our own dropdown (styled for each design): 1 to 4
+    await page.locator('#rsvp-guest-count').click()
+    await expect(page.getByRole('option')).toHaveCount(4)
+    await page.getByRole('option', { name: '3 guests' }).click()
+    await page.getByRole('button', { name: 'Send my reply' }).click()
+    await expect(page.getByText('Your reply: Joyfully accept · 3 guests').first()).toBeVisible()
+    let g = (await ok(`/invitations/${id}/guests`, { token: c.token })).guests[0]
+    expect(g.attendingCount).toBe(3)
+
+    await page.getByRole('button', { name: 'Change my answer' }).click()
+    await expect(page.locator('#rsvp-guest-count')).toHaveAttribute('data-value', '3')
+    await reply(page, 'Regretfully decline')
+    g = (await ok(`/invitations/${id}/guests`, { token: c.token })).guests[0]
+    expect(g.rsvpStatus).toBe('not_attending')
+    expect(g.attendingCount).toBe(0)
+  })
+
+  test('INV-21 a guest invited alone sees “1 guest” and just accepts', async ({ page }) => {
+    const c = await couple()
+    const id = await liveInvitation(c)
+    const guest = await addGuest(c, id, { name: 'Solo Guest' })
+    await openInvite(page, guest)
+    await expect(page.getByText('1 guest', { exact: false }).first()).toBeVisible()
+    await reply(page, 'Joyfully accept')
+    await expect(page.getByText('Thank you! We’re delighted you’ll be joining us.')).toBeVisible()
+  })
+
   test('INV-01 / INV-02 / INV-03 a guest opens their link, replies, and changes their reply', async ({ page }) => {
     const c = await couple()
     const id = await liveInvitation(c)

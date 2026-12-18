@@ -19,7 +19,7 @@ import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } fr
 import { formatDate } from '../strings'
 import { LiyawelBorder, LiyawelDivider, LotusMark } from './kandyanArt'
 import './nelumLotus.css'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const DONE_AT = 1300
@@ -166,15 +166,13 @@ export default function NelumLotus({ invitation, guestName, rsvp, music, t, lang
                   </Reveal>
                   <h1 ref={headingRef} tabIndex={-1} className="nl-names outline-none">
                     <span className="nl-name" style={{ animationDelay: '0.3s' }}>
-                      <Parents text={invitation.partnerOneParents} />
-                      {one}
+                      <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                     </span>
                     <span className="nl-amp" style={{ animationDelay: '0.6s' }}>
                       {t.and}
                     </span>
                     <span className="nl-name" style={{ animationDelay: '0.8s' }}>
-                      <Parents text={invitation.partnerTwoParents} />
-                      {two}
+                      <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                     </span>
                   </h1>
                   <Reveal delay={900}>

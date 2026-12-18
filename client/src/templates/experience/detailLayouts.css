@@ -1,0 +1,139 @@
+/* Event details and the reply without boxes (DetailLayouts.jsx), in the design's own colours and
+   fonts (--ei-*). A design can tune them with its own variables:
+     --dl-line   lines and rings   (default: the accent, softened)
+     --dl-gold   small accents     (default: the accent text colour)
+     --dl-value  the size of the main lines */
+
+.dl, .dl-reply {
+  --dl-line: color-mix(in srgb, var(--ei-accent) 55%, transparent);
+  --dl-gold: var(--ei-accent-text);
+  color: var(--ei-text);
+  max-width: 34rem;
+  margin: 0 auto;
+}
+.dl-label { font-size: 11px; font-weight: 600; letter-spacing: 0.28em; text-transform: uppercase; color: var(--ei-accent-text); }
+.dl-label.is-local { letter-spacing: normal; text-transform: none; font-size: 14px; }
+.dl-value { margin-top: 4px; font-family: var(--ei-heading-font); font-size: var(--dl-value, 24px); line-height: 1.25; color: var(--ei-text); }
+.dl-value.small { font-size: 20px; }
+.dl-sub { margin-top: 3px; font-size: 14.5px; line-height: 1.55; color: var(--ei-muted); }
+.dl-map { display: inline-block; margin-top: 8px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ei-accent-text); border-bottom: 1px solid currentColor; padding-bottom: 1px; }
+.dl-map:hover { opacity: 0.8; }
+
+/* ---------------- the celebrations (programme) ---------------- */
+.dl-cel { margin-top: 38px; }
+.dl-cel-label { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 22px; }
+.dl-cel-label span { flex: 0 1 56px; height: 1px; background: var(--dl-line); }
+.dl-cel ol { list-style: none; }
+.dl-cel-name { display: block; font-family: var(--ei-heading-font); font-size: 22px; line-height: 1.25; color: var(--ei-text); }
+.dl-cel-sub { display: block; margin-top: 2px; font-size: 14px; line-height: 1.5; color: color-mix(in srgb, var(--ei-text) 68%, transparent); }
+.dl-cel-note { font-style: italic; }
+.dl-cel .dl-map { margin-top: 6px; }
+
+/* schedule: the time large on the left, a short line, then the name and place */
+.dl-cel-schedule ol { display: grid; gap: 22px; text-align: left; }
+.dl-cel-schedule li { display: grid; grid-template-columns: 92px 26px minmax(0, 1fr); align-items: start; }
+.dl-cel-time { font-family: var(--ei-names-font); font-size: 30px; line-height: 1; font-variant-numeric: lining-nums tabular-nums; color: var(--ei-accent-text); text-align: right; white-space: nowrap; }
+.dl-cel-time small { display: block; margin-top: 4px; font-family: var(--ei-body-font); font-size: 11px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: color-mix(in srgb, var(--ei-text) 60%, transparent); }
+.dl-cel-dash { height: 1px; margin: 15px 6px 0; background: var(--dl-line); }
+.dl-cel-date { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ei-accent-text); margin-bottom: 2px; }
+
+/* columns: side by side with thin dividers; stacked on phones */
+.dl-cel-columns ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); text-align: center; }
+.dl-cel-columns li { padding: 6px 18px 18px; }
+.dl-cel-columns li + li { border-left: 1px solid var(--dl-line); }
+.dl-cel-columns .dl-cel-when, .dl-cel-centred .dl-cel-when { display: block; margin-top: 4px; font-family: var(--ei-heading-font); font-style: italic; font-size: 17px; color: var(--ei-accent-text); }
+@media (max-width: 520px) {
+  .dl-cel-columns ol { grid-template-columns: 1fr; }
+  .dl-cel-columns li { padding: 16px 8px; }
+  .dl-cel-columns li + li { border-left: 0; border-top: 1px solid var(--dl-line); }
+}
+
+/* centred: one under another with a small ornament between */
+.dl-cel-centred ol { text-align: center; }
+.dl-cel-orn { display: block; margin: 16px 0; font-size: 12px; color: var(--ei-accent); }
+
+/* ---------------- timeline ---------------- */
+.dl-timeline > ol { list-style: none; position: relative; padding-left: 34px; text-align: left; }
+.dl-timeline > ol::before { content: ''; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 1px; background: var(--dl-line); }
+.dl-timeline > ol > li { position: relative; padding-bottom: 26px; }
+.dl-timeline > ol > li:last-child { padding-bottom: 0; }
+.dl-timeline > ol > li::before { content: ''; position: absolute; left: -33px; top: 3px; width: 11px; height: 11px; border-radius: 50%; background: var(--ei-page); border: 1.5px solid var(--ei-accent); }
+.dl-timeline > ol > li.is-first::before { background: var(--ei-accent); }
+
+/* ---------------- printed card text ---------------- */
+.dl-printed { text-align: center; }
+.dl-orn { color: var(--dl-gold); font-size: 20px; line-height: 1; margin-bottom: 10px; }
+.dl-orn.small { font-size: 16px; letter-spacing: 0.4em; margin: 26px 0 12px; }
+.dl-small { font-family: var(--ei-heading-font); font-style: italic; font-size: 19px; color: var(--ei-muted); margin-top: 4px; }
+.dl-small.dl-gap { margin-top: 14px; }
+.dl-date { text-wrap: balance; margin-top: 4px; font-family: var(--ei-heading-font); font-size: clamp(26px, calc(7.4 * var(--ei-vw, 1vw)), 32px); line-height: 1.2; color: var(--ei-text); }
+.dl-venue { margin-top: 2px; font-family: var(--ei-heading-font); font-size: clamp(24px, calc(6.6 * var(--ei-vw, 1vw)), 30px); font-weight: 600; letter-spacing: 0.01em; color: var(--ei-text); }
+
+/* ---------------- big date ---------------- */
+.dl-bigdate { display: grid; gap: 26px; text-align: center; }
+.dl-bd-date { padding-bottom: 24px; border-bottom: 1px solid var(--dl-line); }
+.dl-bd-day {
+  font-family: var(--ei-names-font);
+  font-size: clamp(104px, calc(30 * var(--ei-vw, 1vw)), 150px);
+  line-height: 0.9;
+  font-variant-numeric: lining-nums;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ei-accent) 55%, #fff), var(--ei-accent) 60%, color-mix(in srgb, var(--ei-accent) 70%, #000));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.dl-bd-month { margin-top: 10px; font-size: 13px; font-weight: 600; letter-spacing: 0.42em; text-transform: uppercase; color: var(--ei-accent-text); }
+.dl-bd-month.is-local { letter-spacing: normal; text-transform: none; font-size: 16px; }
+.dl-bd-weekday { margin-top: 6px; font-family: var(--ei-heading-font); font-style: italic; font-size: 18px; color: var(--ei-muted); }
+.dl-bd-rest .dl-label + .dl-value { margin-top: 4px; }
+.dl-bd-rest .dl-label:not(:first-child) { margin-top: 20px; }
+.dl-bd-programme .dl-cel { margin-top: 0; }
+@media (min-width: 760px) {
+  .dl-bigdate { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; text-align: left; max-width: 44rem; }
+  .dl-bd-date { border-bottom: 0; border-right: 1px solid var(--dl-line); padding: 6px 28px 6px 0; text-align: center; }
+  .dl-bd-programme { grid-column: 1 / -1; }
+}
+
+/* ---------------- arch ---------------- */
+.dl-arch { text-align: center; }
+.dl-arch-frame {
+  position: relative;
+  margin: 0 auto;
+  max-width: 330px;
+  padding: 76px 26px 32px;
+  background: var(--ei-card);
+  border: 1.5px solid var(--ei-accent);
+  border-radius: 170px 170px 16px 16px;
+  box-shadow: inset 0 0 0 6px var(--ei-card), inset 0 0 0 7px var(--dl-line), 0 30px 60px -48px rgba(0, 0, 0, 0.5);
+}
+.dl-crest { position: absolute; top: 26px; left: 50%; width: 24px; height: 24px; transform: translateX(-50%); fill: var(--ei-accent); }
+.dl-crest[viewBox='0 0 40 24'] { width: 40px; }
+.dl-rule { display: block; width: 46px; height: 1px; margin: 16px auto; background: var(--ei-accent); opacity: 0.7; }
+.dl-arch .dl-value { font-size: 22px; }
+
+/* ---------------- icons ---------------- */
+/* Bold marks: a solid disc in the design's main colour with a white line icon, inside a thin gold
+   ring; a soft glow behind the list lifts it off patterned or coloured backgrounds */
+.dl-icons-wrap {
+  --dl-ring: color-mix(in srgb, #c5a253 75%, var(--ei-accent));
+  padding: 22px 18px;
+  border-radius: 28px;
+  background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--ei-card) 80%, transparent) 45%, transparent 80%);
+}
+.dl-icons { list-style: none; display: grid; gap: 24px; text-align: left; }
+.dl-icons > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; align-items: start; }
+.dl-icons > li > div { padding-top: 4px; }
+.dl-icons .dl-value { font-size: 25px; font-weight: 500; }
+.dl-icons .dl-sub { color: color-mix(in srgb, var(--ei-text) 72%, transparent); }
+.dl-seal { width: 56px; height: 56px; filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--ei-accent) 30%, transparent)); }
+.dl-seal .ring { fill: none; stroke: var(--dl-ring); stroke-width: 1.2; }
+.dl-seal .disc { fill: var(--ei-accent); }
+.dl-seal .ink { fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.dl-seal .gold { stroke: color-mix(in srgb, #f3dca0 85%, #fff); }
+
+/* ---------------- the reply, without a box ---------------- */
+.dl-reply { text-align: center; }
+.dl-reply-orn { display: flex; align-items: center; gap: 12px; margin: 0 auto 18px; max-width: 220px; color: var(--ei-accent); font-size: 13px; }
+.dl-reply-orn span { flex: 1; height: 1px; background: var(--dl-line); }
+.dl-reply-title { text-wrap: balance; margin-top: 8px; font-family: var(--ei-heading-font); font-size: clamp(28px, calc(7.4 * var(--ei-vw, 1vw)), 36px); line-height: 1.2; color: var(--ei-text); }
+.dl-reply-form { max-width: 28rem; margin: 0 auto; }

@@ -22,7 +22,7 @@ import MusicButton from './MusicButton'
 import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } from './shared'
 import { formatDate } from '../strings'
 import './barakah.css'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 // Timeline after the tap (ms): seal lifts, the flap folds up, the card slides out, then the scene dissolves
@@ -219,15 +219,13 @@ export default function Barakah({ invitation, guestName, rsvp, music, t, lang, s
                 </Reveal>
                 <h1 ref={headingRef} tabIndex={-1} className="bk-names outline-none">
                   <span className="bk-name" style={{ animationDelay: '0.3s' }}>
-                    <Parents text={invitation.partnerOneParents} />
-                    {one}
+                    <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                   </span>
                   <span className="bk-amp" style={{ animationDelay: '0.6s' }}>
                     {t.and}
                   </span>
                   <span className="bk-name" style={{ animationDelay: '0.8s' }}>
-                    <Parents text={invitation.partnerTwoParents} />
-                    {two}
+                    <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                   </span>
                 </h1>
                 <Reveal delay={900}>

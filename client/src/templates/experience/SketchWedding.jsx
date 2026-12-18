@@ -24,12 +24,13 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { CalendarDays, Clock, MapPin, Shirt } from 'lucide-react'
+import { EventDetails, OpenReply } from './DetailLayouts'
 import Reveal from './Reveal'
 import MusicButton from './MusicButton'
 import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } from './shared'
 import { formatDate } from '../strings'
 import './sketchWedding.css'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 // After the tap (ms): the painting settles, then the screen fades into the invitation
@@ -39,9 +40,10 @@ const DONE_AT = 1500
 const START_ANYWAY = 2500
 
 const VARIANTS = {
-  poruwa: { folder: 'poruwa-sketch', mirrorCorners: true, opening: 'sketch' },
-  chapel: { folder: 'chapel-sketch', mirrorCorners: false, opening: 'sketch' },
-  garden: { folder: 'garden-nikah', mirrorCorners: true, opening: 'arch' },
+  // details: how the When / Where and the reply are laid out (DetailLayouts.jsx); none = boxes
+  poruwa: { folder: 'poruwa-sketch', mirrorCorners: true, opening: 'sketch', details: 'icons' },
+  chapel: { folder: 'chapel-sketch', mirrorCorners: false, opening: 'sketch', details: 'icons' },
+  garden: { folder: 'garden-nikah', mirrorCorners: true, opening: 'arch', details: 'arch' },
   rings: { folder: 'ring-ceremony', mirrorCorners: false, opening: 'sketch' },
 }
 
@@ -191,15 +193,13 @@ function SketchWedding({ variant, invitation, guestName, rsvp, music, t, lang, s
                 </Reveal>
                 <h1 ref={headingRef} tabIndex={-1} className="sk-names outline-none">
                   <span className="sk-name" style={{ animationDelay: '0.3s' }}>
-                    <Parents text={invitation.partnerOneParents} />
-                    {one}
+                    <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                   </span>
                   <span className="sk-amp" style={{ animationDelay: '0.6s' }}>
                     {t.and}
                   </span>
                   <span className="sk-name" style={{ animationDelay: '0.8s' }}>
-                    <Parents text={invitation.partnerTwoParents} />
-                    {two}
+                    <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                   </span>
                 </h1>
                 <Reveal delay={700}>
@@ -213,70 +213,78 @@ function SketchWedding({ variant, invitation, guestName, rsvp, music, t, lang, s
             </div>
           </section>
 
-          <section className="sk-section">
-            <div className="sk-details">
-              <Reveal className="sk-panel">
-                <CalendarDays className="sk-icon" size={20} aria-hidden="true" />
-                <p className={`sk-eyebrow ${local}`}>{t.when}</p>
-                <p className="sk-panel-title">{date || '—'}</p>
-                {time && (
-                  <p className="sk-sub inline-flex items-center gap-2">
-                    <Clock size={15} aria-hidden="true" /> {time}
-                  </p>
-                )}
-              </Reveal>
-              <Reveal className="sk-panel" delay={120}>
-                <MapPin className="sk-icon" size={20} aria-hidden="true" />
-                <p className={`sk-eyebrow ${local}`}>{t.where}</p>
-                <p className="sk-panel-title">{invitation.venueName || '—'}</p>
-                {invitation.address && <p className="sk-sub">{invitation.address}</p>}
-                {invitation.mapUrl && (
-                  <a href={invitation.mapUrl} target="_blank" rel="noopener noreferrer" className="sk-link">
-                    {t.viewMap}
-                  </a>
-                )}
-              </Reveal>
-            </div>
-            {invitation.dressCode && (
-              <Reveal className="mt-6 text-center">
-                <p className="sk-sub inline-flex items-center gap-2">
-                  <Shirt size={15} aria-hidden="true" /> {t.dressCode}: {invitation.dressCode}
-                </p>
-              </Reveal>
-            )}
-          </section>
-
-          {/* Optional: Poruwa ceremony, church service, Nikah, Walima, ring ceremony, reception… */}
-          {ceremonies.length > 0 && (
-            <section className="sk-section" aria-labelledby="sk-cer-h">
-              <Reveal className="sk-panel">
-                <h2 id="sk-cer-h" className={`sk-eyebrow ${local}`}>
-                  {t.programme}
-                </h2>
-                <Flourish className="small" />
-                <ol className="sk-ceremonies">
-                  {ceremonies.map((c, i) => (
-                    <li key={`${c.name}-${i}`}>
-                      <p className="sk-cer-name">{c.name}</p>
-                      {(c.dateText || c.timeText) && (
-                        <p className="sk-cer-when">
-                          {c.dateText && <span className="whitespace-nowrap">{c.dateText}</span>}
-                          {c.dateText && c.timeText && ' · '}
-                          {c.timeText && <span className="whitespace-nowrap">{c.timeText}</span>}
-                        </p>
-                      )}
-                      {c.venue && <p className="sk-sub">{c.venue}</p>}
-                      {c.mapUrl && (
-                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="sk-link ei-cer-map">
-                          {t.viewMap}
-                        </a>
-                      )}
-                      {c.note && <p className="sk-sub italic">{c.note}</p>}
-                    </li>
-                  ))}
-                </ol>
-              </Reveal>
+          {v.details ? (
+            <section className="sk-section">
+              <EventDetails variant={v.details} invitation={invitation} t={t} lang={lang} />
             </section>
+          ) : (
+            <>
+              <section className="sk-section">
+                <div className="sk-details">
+                  <Reveal className="sk-panel">
+                    <CalendarDays className="sk-icon" size={20} aria-hidden="true" />
+                    <p className={`sk-eyebrow ${local}`}>{t.when}</p>
+                    <p className="sk-panel-title">{date || '—'}</p>
+                    {time && (
+                      <p className="sk-sub inline-flex items-center gap-2">
+                        <Clock size={15} aria-hidden="true" /> {time}
+                      </p>
+                    )}
+                  </Reveal>
+                  <Reveal className="sk-panel" delay={120}>
+                    <MapPin className="sk-icon" size={20} aria-hidden="true" />
+                    <p className={`sk-eyebrow ${local}`}>{t.where}</p>
+                    <p className="sk-panel-title">{invitation.venueName || '—'}</p>
+                    {invitation.address && <p className="sk-sub">{invitation.address}</p>}
+                    {invitation.mapUrl && (
+                      <a href={invitation.mapUrl} target="_blank" rel="noopener noreferrer" className="sk-link">
+                        {t.viewMap}
+                      </a>
+                    )}
+                  </Reveal>
+                </div>
+                {invitation.dressCode && (
+                  <Reveal className="mt-6 text-center">
+                    <p className="sk-sub inline-flex items-center gap-2">
+                      <Shirt size={15} aria-hidden="true" /> {t.dressCode}: {invitation.dressCode}
+                    </p>
+                  </Reveal>
+                )}
+              </section>
+
+              {/* Optional: Poruwa ceremony, church service, Nikah, Walima, ring ceremony, reception… */}
+              {ceremonies.length > 0 && (
+                <section className="sk-section" aria-labelledby="sk-cer-h">
+                  <Reveal className="sk-panel">
+                    <h2 id="sk-cer-h" className={`sk-eyebrow ${local}`}>
+                      {t.programme}
+                    </h2>
+                    <Flourish className="small" />
+                    <ol className="sk-ceremonies">
+                      {ceremonies.map((c, i) => (
+                        <li key={`${c.name}-${i}`}>
+                          <p className="sk-cer-name">{c.name}</p>
+                          {(c.dateText || c.timeText) && (
+                            <p className="sk-cer-when">
+                              {c.dateText && <span className="whitespace-nowrap">{c.dateText}</span>}
+                              {c.dateText && c.timeText && ' · '}
+                              {c.timeText && <span className="whitespace-nowrap">{c.timeText}</span>}
+                            </p>
+                          )}
+                          {c.venue && <p className="sk-sub">{c.venue}</p>}
+                          {c.mapUrl && (
+                            <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="sk-link ei-cer-map">
+                              {t.viewMap}
+                            </a>
+                          )}
+                          {c.note && <p className="sk-sub italic">{c.note}</p>}
+                        </li>
+                      ))}
+                    </ol>
+                  </Reveal>
+                </section>
+              )}
+            </>
           )}
 
           {photos.length > 0 && (
@@ -296,24 +304,28 @@ function SketchWedding({ variant, invitation, guestName, rsvp, music, t, lang, s
           )}
 
           <section className="sk-section sk-last" aria-labelledby="sk-rsvp-h">
-            <Reveal className="sk-panel sk-rsvp">
-              <p className={`sk-eyebrow ${local}`}>{t.kindlyReply}</p>
-              <h2 id="sk-rsvp-h" className="sk-panel-title big">
-                {t.rsvpPrompt}
-              </h2>
-              {invitation.rsvpDeadline && (
-                <p className="sk-sub">
-                  {t.rsvpBy(
-                    formatDate(invitation.rsvpDeadline, lang, {
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
-                    }),
-                  )}
-                </p>
-              )}
-              <div className="mx-auto max-w-md">{rsvp}</div>
-            </Reveal>
+            {v.details ? (
+              <OpenReply invitation={invitation} t={t} lang={lang} rsvp={rsvp} id="sk-rsvp-h" />
+            ) : (
+              <Reveal className="sk-panel sk-rsvp">
+                <p className={`sk-eyebrow ${local}`}>{t.kindlyReply}</p>
+                <h2 id="sk-rsvp-h" className="sk-panel-title big">
+                  {t.rsvpPrompt}
+                </h2>
+                {invitation.rsvpDeadline && (
+                  <p className="sk-sub">
+                    {t.rsvpBy(
+                      formatDate(invitation.rsvpDeadline, lang, {
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                      }),
+                    )}
+                  </p>
+                )}
+                <div className="mx-auto max-w-md">{rsvp}</div>
+              </Reveal>
+            )}
             <Reveal className="sk-closing">
               <Flourish className="small" />
               <p className="sk-sign">

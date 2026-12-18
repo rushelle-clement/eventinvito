@@ -6,12 +6,12 @@
 // The velvet, roses and petals are illustrations (/public/crimson-love).
 
 import { useEffect, useRef, useState } from 'react'
-import { CalendarDays, Clock, MapPin, Shirt } from 'lucide-react'
+import { EventDetails, OpenReply } from './DetailLayouts'
 import Reveal from './Reveal'
 import MusicButton from './MusicButton'
-import { ceremonyList, names, numericDate, runTimeline, timeRange, galleryClass } from './shared'
+import { names, numericDate, runTimeline, galleryClass } from './shared'
 import { formatDate } from '../strings'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const REVEAL_AT = 1150
@@ -91,8 +91,6 @@ export default function CrimsonLove({ invitation, guestName, rsvp, music, t, lan
   }
 
   const date = formatDate(invitation.eventDate, lang)
-  const time = timeRange(invitation.eventTime, invitation.endTime, lang)
-  const ceremonies = ceremonyList(invitation, lang)
   const photos = invitation.photos || []
   const eyebrow = latin ? 'cl-eyebrow' : 'cl-eyebrow is-local'
 
@@ -140,15 +138,13 @@ export default function CrimsonLove({ invitation, guestName, rsvp, music, t, lan
               </Reveal>
               <h1 ref={headingRef} tabIndex={-1} className="cl-names outline-none">
                 <span className="cl-name" style={{ animationDelay: '0.4s' }}>
-                  <Parents text={invitation.partnerOneParents} />
-                  {one}
+                  <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                 </span>
                 <span className="cl-amp" style={{ animationDelay: '0.8s' }}>
                   {t.and}
                 </span>
                 <span className="cl-name" style={{ animationDelay: '1.1s' }}>
-                  <Parents text={invitation.partnerTwoParents} />
-                  {two}
+                  <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                 </span>
               </h1>
               <Reveal delay={1300}>
@@ -179,77 +175,11 @@ export default function CrimsonLove({ invitation, guestName, rsvp, music, t, lan
           )}
 
           <section className="cl-section">
-            <div className="cl-details">
-              <Reveal className="cl-card">
-                <p className={eyebrow}>{t.when}</p>
-                <CalendarDays className="cl-icon" size={22} aria-hidden="true" />
-                <p className="cl-card-title">{date || '—'}</p>
-                {time && (
-                  <p className="cl-card-text inline-flex items-center gap-2">
-                    <Clock size={15} aria-hidden="true" /> {time}
-                  </p>
-                )}
-              </Reveal>
-              <Reveal className="cl-card" delay={120}>
-                <p className={eyebrow}>{t.where}</p>
-                <MapPin className="cl-icon" size={22} aria-hidden="true" />
-                <p className="cl-card-title">{invitation.venueName || '—'}</p>
-                {invitation.address && <p className="cl-card-text">{invitation.address}</p>}
-                {invitation.mapUrl && (
-                  <a href={invitation.mapUrl} target="_blank" rel="noopener noreferrer" className="cl-link">
-                    {t.viewMap}
-                  </a>
-                )}
-              </Reveal>
-            </div>
-            {invitation.dressCode && (
-              <Reveal className="mt-6 text-center">
-                <p className="cl-card-text inline-flex items-center gap-2">
-                  <Shirt size={16} aria-hidden="true" /> {t.dressCode}: {invitation.dressCode}
-                </p>
-              </Reveal>
-            )}
+            <EventDetails variant="timeline" invitation={invitation} t={t} lang={lang} />
           </section>
 
-          {ceremonies.length > 0 && (
-            <section className="cl-section" aria-labelledby="cl-cer-h">
-              <Reveal>
-                <h2 id="cl-cer-h" className={`cl-section-title ${latin ? '' : 'is-local'}`}>
-                  {t.programme}
-                </h2>
-              </Reveal>
-              <ol className="cl-timeline">
-                {ceremonies.map((c, i) => (
-                  <Reveal as="li" key={`${c.name}-${i}`} delay={i * 100}>
-                    <span className="cl-dot" aria-hidden="true" />
-                    <p className="cl-tl-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>
-                    <h3 className="cl-tl-name">{c.name}</h3>
-                    {c.venue && <p className="cl-card-text">{c.venue}</p>}
-                    {c.mapUrl && (
-                      <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="cl-link ei-cer-map">
-                        {t.viewMap}
-                      </a>
-                    )}
-                    {c.note && <p className="cl-card-text italic">{c.note}</p>}
-                  </Reveal>
-                ))}
-              </ol>
-            </section>
-          )}
-
           <section className="cl-section pb-16" aria-labelledby="cl-rsvp-h">
-            <Reveal className="cl-rsvp">
-              <p className={eyebrow}>{t.kindlyReply}</p>
-              <h2 id="cl-rsvp-h" className="cl-rsvp-title">
-                {t.rsvpPrompt}
-              </h2>
-              {invitation.rsvpDeadline && (
-                <p className="mt-1 text-[14px]" style={{ color: 'var(--ei-muted)' }}>
-                  {t.rsvpBy(formatDate(invitation.rsvpDeadline, lang, { day: 'numeric', month: 'long', year: 'numeric' }))}
-                </p>
-              )}
-              <div className="cl-rsvp-form mx-auto max-w-md">{rsvp}</div>
-            </Reveal>
+            <OpenReply invitation={invitation} t={t} lang={lang} rsvp={rsvp} id="cl-rsvp-h" />
             <Reveal className="mt-12 text-center">
               <img className="cl-sign-petal" src={img('petal-1')} alt="" aria-hidden="true" loading="lazy" decoding="async" />
               <p className="cl-sign">

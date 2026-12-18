@@ -26,6 +26,9 @@ function requireFeature(limits, feature, message) {
     if (!limits[feature]) throw new AppError(403, `${message} Your package is ${limits.planName}.`, undefined, "needs_plan");
 }
 const { checkPhone, checkEmail } = require("../utils/contactChecks");
+const { parseGuestCount, attendingCountFor, applyGuestCount, peopleAttending, guestCountOf } = require("../utils/guestCount");
+
+const PHONE_LOCKED = "The phone number can't be changed after the guest has replied.";
 
 function readGuest(body = {}, { partial = false } = {}) {
     const out = {};
@@ -74,6 +77,11 @@ function readGuest(body = {}, { partial = false } = {}) {
         if (!CARD_TYPES.includes(body.cardType)) errors.cardType = "Choose online or physical card.";
         else out.cardType = body.cardType;
     }
+    if ("guestCount" in body) {
+        const count = parseGuestCount(body.guestCount);
+        if (count.error) errors.guestCount = count.error;
+        else out.guestCount = count.value;
+    }
     if ("group" in body) {
         const group = text(body.group);
         if (group === null) errors.group = "Must be text.";
@@ -115,6 +123,9 @@ function toOwnerJSON(guest, limits = FULL) {
         notes: guest.notes,
         group: guest.group || "",
         cardType: guest.cardType || "online",
+        guestCount: guestCountOf(guest),
+        attendingCount: guest.rsvpStatus === "attending" ? peopleAttending(guest) : 0,
+        attendingReducedFrom: guest.rsvpStatus === "attending" ? guest.attendingReducedFrom || 0 : 0,
         link: token ? guestLink(token) : null, // null → the couple should reset the link
         rsvpStatus: guest.rsvpStatus,
         respondedAt: guest.respondedAt,
@@ -141,7 +152,8 @@ async function listGuests(req, res) {
     const invitation = await findOwned(req);
     const limits = limitsFor(invitation, req.user);
     const guests = await Guest.find({ invitation: invitation._id, owner: req.user._id }).sort({ name: 1 });
-    const summary = { total: guests.length, attending: 0, not_attending: 0, pending: 0, shared: 0, opened: 0, openedNoReply: 0 };
+    // people: how many are invited (everyone's Number of guests) and how many are coming
+    const summary = { total: guests.length, attending: 0, not_attending: 0, pending: 0, shared: 0, opened: 0, openedNoReply: 0, people: { invited: 0, attending: 0 } };
     // The same counts for online-card and printed-card guests, and how many replied by QR
     const card = () => ({ total: 0, attending: 0, not_attending: 0, pending: 0 });
     summary.byCard = { online: card(), physical: card() };
@@ -156,6 +168,8 @@ async function listGuests(req, res) {
         if (g.openedAt) row.opened += 1;
 
         summary[g.rsvpStatus] += 1;
+        summary.people.invited += guestCountOf(g);
+        summary.people.attending += peopleAttending(g);
         const byCard = summary.byCard[g.cardType === "physical" ? "physical" : "online"];
         byCard.total += 1;
         byCard[g.rsvpStatus] += 1;
@@ -243,6 +257,8 @@ async function updateGuest(req, res) {
     const guest = await findOwnedGuest(req, invitation);
     const limits = limitsFor(invitation, req.user);
     const { values, errors } = readGuest(req.body, { partial: true });
+    // Once the guest has replied, their phone number stays as it is
+    if ("phone" in values && !errors.phone && guest.rsvpStatus !== "pending" && values.phone !== (guest.phone || "")) errors.phone = PHONE_LOCKED;
     if (Object.keys(errors).length) throw new AppError(400, "Please fix the highlighted fields.", errors);
     if (values.group) requireFeature(limits, "groups", "Guest groups are part of Premium and above.");
     if (values.group) values.group = canonicalGroup(values.group, await groupsOf(invitation._id, req.user._id));
@@ -256,7 +272,10 @@ async function updateGuest(req, res) {
         const name = card || values.name || guest.name;
         if ((values.name || "displayName" in values || values.cardType) && (await physicalNameClash(invitation._id, name, guest._id))) throw clashError(name);
     }
-    Object.assign(guest, values);
+    const { guestCount, ...rest } = values;
+    Object.assign(guest, rest);
+    // Lowering it below what the guest said is coming brings their reply down with it
+    if (guestCount !== undefined) applyGuestCount(guest, guestCount);
     await guest.save();
     res.json({ success: true, guest: toOwnerJSON(guest, limits) });
 }
@@ -300,7 +319,8 @@ async function removeGuests(req, res) {
     res.json({ success: true, removed: result.deletedCount ?? 0 });
 }
 
-// POST /api/invitations/:id/guests/:guestId/reply  { response: "attending" | "not_attending" | "pending" }
+// POST /api/invitations/:id/guests/:guestId/reply  { response: "attending" | "not_attending" | "pending", count? }
+// count: how many are coming (1 … the guest's Number of guests), needed with "attending".
 // The couple enters a guest's reply themselves, e.g. when the guest phoned instead of scanning the
 // QR code or opening their link. Works any time (also after the reply-by date): it's their list.
 async function setGuestReply(req, res) {
@@ -308,6 +328,8 @@ async function setGuestReply(req, res) {
     const guest = await findOwnedGuest(req, invitation);
     const response = req.body?.response;
     if (!["attending", "not_attending", "pending"].includes(response)) throw new AppError(400, "Choose attending, not attending or awaiting reply.");
+    guest.attendingCount = response === "attending" ? attendingCountFor(guest, req.body?.count) : 0;
+    guest.attendingReducedFrom = 0;
     guest.rsvpStatus = response;
     if (response === "pending") {
         guest.respondedAt = undefined;

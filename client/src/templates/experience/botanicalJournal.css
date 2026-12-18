@@ -1,0 +1,216 @@
+/* Watercolour Botanical Journal (bj-). A painter's flower journal: a sage linen cover with a
+   paper label, ivory pages with watercolour flower studies.
+   Opening timeline (seconds, from when the pictures have loaded): 0–1.1 the journal settles onto
+   the table · 1.0 "To <guest>" (or "You are invited") on the label · 1.4 the first name is
+   written · 2.1 "&" · 2.3 the second name · 3.0 the date · 3.3 "Open Invitation".
+   After the tap (is-opening): the cover swings open to the left, the rose study washes in on the
+   first page · 1.5 the screen fades into the invitation (is-leaving). */
+
+.bj-root {
+  --bj-ink: #3e3a33; /* warm sepia-brown ink */
+  --bj-plum: #7d4f6a;
+  --bj-rose: #c07f86;
+  --bj-sage: #7f906b;
+  --bj-line: rgba(110, 95, 75, 0.4);
+  --bj-desk: #eee8dc;
+}
+
+.bj-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ei-accent-text); }
+.bj-eyebrow.is-local { letter-spacing: normal; text-transform: none; font-size: 14px; }
+.bj-amp { font-family: 'Great Vibes', var(--ei-heading-font); font-weight: 400; color: var(--bj-rose); }
+
+/* names written in by hand: the ink appears from left to right */
+.bj-write { display: block; clip-path: inset(-30% 106% -30% -6%); }
+.is-ready .bj-write, .bj-invite .bj-write { animation: bj-write 1.2s cubic-bezier(0.45, 0.05, 0.35, 1) forwards; }
+.is-ready .bj-write.w1 { animation-delay: 1.4s; }
+.is-ready .bj-write.w2 { animation-delay: 2.3s; }
+@keyframes bj-write { to { clip-path: inset(-30% -10% -30% -6%); } }
+.bj-fadein { animation: bj-fade 1s ease both; }
+@keyframes bj-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ================================================================ opening */
+.bj-opening {
+  position: fixed;
+  inset: var(--ei-top, 0px) 0 0 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  padding: 22px 20px 28px;
+  overflow: hidden auto;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 40%, #faf6ee 0%, var(--bj-desk) 70%);
+  container: bj-opening / size;
+}
+.bj-opening.is-leaving { animation: bj-leave 0.8s ease forwards; pointer-events: none; }
+@keyframes bj-leave { to { opacity: 0; visibility: hidden; } }
+
+.bj-stage { display: flex; flex-direction: column; align-items: center; gap: 22px; width: 100%; }
+.bj-book {
+  position: relative;
+  height: min(calc(68 * var(--ei-vh, 1svh)), 660px, calc((100cqi - 40px) * 1076 / 780));
+  aspect-ratio: 780 / 1076; /* the cover picture, with its ribbon hanging below */
+  perspective: 2200px;
+  opacity: 0;
+}
+.is-ready .bj-book { animation: bj-settle 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+@keyframes bj-settle { from { opacity: 0; transform: translateY(18px) rotate(-1.5deg); } to { opacity: 1; transform: none; } }
+
+/* the first page, waiting under the cover */
+.bj-first { position: absolute; inset: 0.6% 1% 8.6% 0.4%; background-size: 100% 100%; display: grid; place-items: center; filter: drop-shadow(0 16px 18px rgba(50, 40, 25, 0.25)); }
+.bj-first img { width: 58%; height: auto; opacity: 0; }
+.is-opening .bj-first img {
+  opacity: 1;
+  -webkit-mask: radial-gradient(closest-side, #000 55%, transparent 100%) 50% 50% / 1% 1% no-repeat;
+  mask: radial-gradient(closest-side, #000 55%, transparent 100%) 50% 50% / 1% 1% no-repeat;
+  animation: bj-wash 1.2s cubic-bezier(0.3, 0, 0.3, 1) 0.6s forwards;
+}
+@keyframes bj-wash { to { -webkit-mask-size: 290% 290%; mask-size: 290% 290%; } }
+
+/* the cover: it swings open to the left like a real book */
+.bj-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+}
+.bj-cover-front {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+  backface-visibility: hidden;
+  filter: drop-shadow(0 20px 22px rgba(40, 35, 20, 0.32));
+}
+.bj-cover-back { position: absolute; inset: 0 0 8.2% 0; background: linear-gradient(90deg, #e9e2cf, #f3eee1); border-radius: 3px; transform: rotateY(180deg); backface-visibility: hidden; }
+.is-opening .bj-cover { animation: bj-cover-open 1.4s cubic-bezier(0.55, 0.05, 0.3, 1) forwards; }
+@keyframes bj-cover-open {
+  0% { transform: none; }
+  100% { transform: rotateY(-172deg); }
+}
+
+/* the paper label on the cover */
+.bj-label {
+  position: absolute;
+  left: 14%;
+  right: 12%;
+  top: 19%;
+  padding: 22px 16px 20px;
+  background: #fbf7ee;
+  box-shadow: 0 2px 6px rgba(40, 35, 20, 0.25), inset 0 0 18px rgba(150, 130, 100, 0.18);
+}
+.bj-label::before, .bj-label::after { content: ''; position: absolute; pointer-events: none; }
+.bj-label::before { inset: 6px; border: 1px solid var(--bj-line); }
+.bj-label::after { inset: 9px; border: 0.6px solid var(--bj-line); opacity: 0.6; }
+.bj-label > * { position: relative; z-index: 1; }
+.bj-label-names { display: flex; flex-direction: column; align-items: center; margin-top: 6px; font-family: var(--ei-names-font); font-weight: 400; line-height: 1.05; color: var(--bj-ink); font-size: clamp(32px, 9cqi, 46px); overflow-wrap: anywhere; }
+.bj-label-names .bj-amp { font-size: 0.62em; line-height: 1.1; }
+.bj-label-names:lang(si), .bj-label-names:lang(ta) { font-size: clamp(22px, 6cqi, 32px); line-height: 1.3; }
+.bj-label-date { margin-top: 8px; font-family: var(--ei-heading-font); font-size: 12px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ei-accent-text); }
+.bj-label-date.is-local { letter-spacing: normal; text-transform: none; font-size: 14px; }
+
+.bj-step { opacity: 0; }
+.is-ready .bj-step { animation: bj-step 1s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.is-ready .bj-step.s1 { animation-delay: 1s; }
+.is-ready .bj-step.s2 { animation-delay: 2.1s; }
+.is-ready .bj-step.s3 { animation-delay: 3s; }
+.is-ready .bj-step.s4 { animation-delay: 3.3s; }
+@keyframes bj-step { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.is-opening .bj-open-btn { animation: bj-lift 0.5s ease forwards; opacity: 1; }
+@keyframes bj-lift { to { opacity: 0; transform: translateY(8px); } }
+
+.bj-open-btn { padding: 12px 32px; border-radius: 9999px; border: 1px solid var(--ei-accent); background: var(--ei-accent); color: var(--ei-on-accent, #fff); font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; box-shadow: 0 10px 22px -14px rgba(50, 40, 25, 0.6); transition: filter 0.3s; }
+.bj-open-btn:hover, .bj-open-btn:focus-visible { filter: brightness(1.12); }
+.bj-open-btn:disabled { cursor: default; }
+
+/* ================================================================ invitation: the pages */
+.bj-invite { position: relative; overflow-x: clip; background: radial-gradient(ellipse at 50% 0%, #faf6ee, var(--bj-desk) 60%); min-height: 100%; }
+.bj-invite.is-entering { animation: bj-enter 0.9s ease both; }
+@keyframes bj-enter { from { opacity: 0; } to { opacity: 1; } }
+
+.bj-pages { max-width: 560px; margin: 0 auto; padding: 26px 14px 72px; display: flex; flex-direction: column; gap: 30px; }
+.bj-turn { perspective: 1800px; }
+.bj-page {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 3 / 4;
+  background-size: 100% 100%;
+  padding: 11cqi 10cqi 13cqi; /* the same margin on both sides, so everything sits in the middle of the paper */
+  text-align: center;
+  color: var(--bj-ink);
+  filter: drop-shadow(0 18px 20px rgba(50, 40, 25, 0.22));
+  transform-origin: 0 50%;
+  transform: rotateY(-75deg);
+  opacity: 0;
+  transition: transform 1.1s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.45s ease;
+}
+/* a shadow sweeps off the page as it lies flat */
+.bj-page::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(60, 45, 25, 0.28), transparent 70%); opacity: 1; transition: opacity 1.1s ease 0.2s; }
+.is-turned .bj-page { transform: none; opacity: 1; }
+.is-turned .bj-page::after { opacity: 0; }
+.bj-page-body { position: relative; z-index: 1; }
+
+/* the flower study: it washes in once the page has turned */
+.bj-study { margin: 0 auto 6px; width: 50%; }
+.bj-study img { display: block; width: 100%; height: auto; opacity: 0; }
+.is-turned .bj-study img {
+  opacity: 1;
+  -webkit-mask: radial-gradient(closest-side, #000 55%, transparent 100%) 50% 50% / 1% 1% no-repeat;
+  mask: radial-gradient(closest-side, #000 55%, transparent 100%) 50% 50% / 1% 1% no-repeat;
+  animation: bj-wash 1.3s cubic-bezier(0.3, 0, 0.3, 1) 0.7s forwards;
+}
+.bj-study figcaption { margin-top: 4px; font-family: var(--ei-heading-font); font-style: italic; font-size: 13px; letter-spacing: 0.04em; color: var(--bj-sage); }
+
+.bj-greeting { display: inline-block; margin: 6px 0 12px; padding: 4px 14px; border-radius: 9999px; border: 1px solid var(--bj-line); color: var(--ei-accent-text); font-size: 12px; font-weight: 600; }
+.bj-blessing, .bj-hostline { margin: 12px auto 0; max-width: 24rem; font-family: var(--ei-heading-font); font-size: 16px; color: var(--ei-accent-text); }
+.bj-hostline { color: var(--ei-muted); font-style: italic; }
+.bj-names { margin-top: 8px; font-family: var(--ei-names-font); font-weight: 400; line-height: 1.02; color: var(--bj-ink); overflow-wrap: anywhere; }
+.bj-names > span { display: block; }
+.bj-name { font-size: clamp(40px, 12cqi, 60px); }
+.bj-name .ei-parents { font-family: var(--ei-heading-font); font-size: 14px; line-height: 1.45; color: var(--ei-muted); }
+.bj-names .bj-amp { font-size: clamp(26px, 7cqi, 36px); line-height: 1.15; }
+.bj-names:lang(si) .bj-name, .bj-names:lang(ta) .bj-name { font-size: clamp(26px, 8cqi, 40px); line-height: 1.3; }
+.bj-message { margin: 12px auto 0; max-width: 24rem; font-family: var(--ei-heading-font); font-size: 18px; line-height: 1.55; color: var(--ei-muted); }
+
+/* the details and the reply sit on the page, so they size to the page, not the screen */
+.bj-page .dl { margin-top: 4px; }
+.bj-page .dl-date { font-size: clamp(22px, 7.4cqi, 30px); }
+.bj-page .dl-venue { font-size: clamp(20px, 6.6cqi, 27px); }
+.bj-page .dl-reply-title { font-size: clamp(24px, 7.6cqi, 32px); }
+/* the reply buttons stay one under the other: the page is narrower than the screen */
+.bj-page .dl-reply-form .grid { grid-template-columns: 1fr; }
+.bj-page .dl-cel-label:not(.is-local) { white-space: nowrap; gap: 10px; }
+.bj-page .dl-cel-label span { min-width: 14px; }
+
+/* photos: taped onto a page */
+.bj-photo-page { aspect-ratio: auto; }
+.bj-photos { display: grid; gap: 18px 14px; margin-top: 18px; grid-template-columns: repeat(2, 1fr); }
+.bj-photo { position: relative; padding: 6px 6px 18px; background: #fff; box-shadow: 0 10px 18px -14px rgba(50, 40, 25, 0.6); }
+.bj-photo:nth-child(odd) { rotate: -1.6deg; }
+.bj-photo:nth-child(even) { rotate: 1.4deg; }
+.bj-photo img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.bj-tape { position: absolute; top: -9px; left: 50%; width: 54px; height: 18px; translate: -50% 0; rotate: -4deg; background: rgba(226, 190, 190, 0.62); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+.bj-photo:nth-child(even) .bj-tape { rotate: 5deg; background: rgba(190, 205, 170, 0.62); }
+.bj-photos.count-1 { grid-template-columns: 1fr; }
+.bj-photos.count-1 .bj-photo { max-width: 300px; width: 100%; margin: 0 auto; }
+.bj-photos.count-3 .bj-photo:last-child,
+.bj-photos.count-5 .bj-photo:last-child { grid-column: 1 / -1; max-width: 70%; margin: 0 auto; }
+
+.bj-closing { margin-top: 30px; text-align: center; }
+.bj-sign { font-family: var(--ei-names-font); font-size: 34px; color: var(--bj-ink); }
+.bj-sign .bj-amp { font-size: 0.8em; }
+.bj-invite:not(:lang(en)) .bj-sign { font-size: 24px; }
+
+/* ================================================================ thumbnails & reduced motion */
+.is-poster .bj-opening { position: absolute; inset: 0; }
+.is-poster .bj-opening *, .is-poster .bj-opening { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bj-opening *, .bj-opening { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .bj-write { clip-path: none; animation: none !important; }
+  .bj-invite.is-entering, .bj-fadein { animation: none; }
+  .bj-page { transform: none; opacity: 1; transition: none; }
+  .bj-page::after { display: none; }
+  .bj-study img { opacity: 1; -webkit-mask: none; mask: none; animation: none !important; }
+}

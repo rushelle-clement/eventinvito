@@ -14,7 +14,7 @@ import Petals from './Petals'
 import { ArchTop, Finial, Mandala, OrnamentDivider, Paisley } from './ornaments'
 import { ceremonyList, names, runTimeline, timeRange, galleryClass } from './shared'
 import { formatDate } from '../strings'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const REVEAL_AT = 2900
@@ -130,15 +130,13 @@ export default function RoyalIndian({ invitation, guestName, rsvp, music, t, lan
 
                 <h1 ref={headingRef} tabIndex={-1} className="ri-names outline-none">
                   <span className="ri-name" style={{ animationDelay: '0.5s' }}>
-                    <Parents text={invitation.partnerOneParents} />
-                    {one}
+                    <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                   </span>
                   <span className="ri-amp" style={{ animationDelay: '0.9s' }}>
                     {t.and}
                   </span>
                   <span className="ri-name" style={{ animationDelay: '1.2s' }}>
-                    <Parents text={invitation.partnerTwoParents} />
-                    {two}
+                    <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                   </span>
                 </h1>
 

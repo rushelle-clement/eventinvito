@@ -6,12 +6,12 @@
 // The brocade, liyawel, lotus, lamp and flame are illustrations (/public/ran-pahana).
 
 import { useEffect, useRef, useState } from 'react'
-import { CalendarDays, Clock, MapPin, Shirt } from 'lucide-react'
+import { EventDetails, OpenReply } from './DetailLayouts'
 import Reveal from './Reveal'
 import MusicButton from './MusicButton'
-import { ceremonyList, names, numericDate, runTimeline, timeRange, galleryClass } from './shared'
+import { names, numericDate, runTimeline, galleryClass } from './shared'
 import { formatDate } from '../strings'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 import './ranPahana.css'
 
@@ -80,8 +80,6 @@ export default function RanPahana({ invitation, guestName, rsvp, music, t, lang,
   }
 
   const date = formatDate(invitation.eventDate, lang)
-  const time = timeRange(invitation.eventTime, invitation.endTime, lang)
-  const ceremonies = ceremonyList(invitation, lang)
   const photos = invitation.photos || []
 
   return (
@@ -145,15 +143,13 @@ export default function RanPahana({ invitation, guestName, rsvp, music, t, lang,
 
               <h1 ref={headingRef} tabIndex={-1} className="rp-names outline-none">
                 <span className="rp-name" style={{ animationDelay: '0.3s' }}>
-                  <Parents text={invitation.partnerOneParents} />
-                  {one}
+                  <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                 </span>
                 <span className="rp-amp" style={{ animationDelay: '0.6s' }}>
                   {t.and}
                 </span>
                 <span className="rp-name" style={{ animationDelay: '0.85s' }}>
-                  <Parents text={invitation.partnerTwoParents} />
-                  {two}
+                  <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                 </span>
               </h1>
 
@@ -181,78 +177,11 @@ export default function RanPahana({ invitation, guestName, rsvp, music, t, lang,
           )}
 
           <section className="rp-section">
-            <div className="rp-details">
-              <Reveal className="rp-panel">
-                <Corners className="is-small" />
-                <CalendarDays className="rp-icon" size={20} aria-hidden="true" />
-                <p className={`rp-eyebrow ${local}`}>{t.when}</p>
-                <p className="rp-panel-title">{date || '—'}</p>
-                {time && (
-                  <p className="rp-sub">
-                    <Clock size={14} aria-hidden="true" /> {time}
-                  </p>
-                )}
-              </Reveal>
-              <Reveal className="rp-panel" delay={120}>
-                <Corners className="is-small" />
-                <MapPin className="rp-icon" size={20} aria-hidden="true" />
-                <p className={`rp-eyebrow ${local}`}>{t.where}</p>
-                <p className="rp-panel-title">{invitation.venueName || '—'}</p>
-                {invitation.address && <p className="rp-sub">{invitation.address}</p>}
-                {invitation.mapUrl && (
-                  <a href={invitation.mapUrl} target="_blank" rel="noopener noreferrer" className="rp-link">
-                    {t.viewMap}
-                  </a>
-                )}
-              </Reveal>
-            </div>
-            {invitation.dressCode && (
-              <Reveal className="mt-6 text-center">
-                <p className="rp-sub">
-                  <Shirt size={15} aria-hidden="true" /> {t.dressCode}: {invitation.dressCode}
-                </p>
-              </Reveal>
-            )}
+            <EventDetails variant="printed" invitation={invitation} t={t} lang={lang} />
           </section>
 
-          {ceremonies.length > 0 && (
-            <section className="rp-section" aria-labelledby="rp-cer-h">
-              <Reveal className="rp-panel">
-                <Corners className="is-small" />
-                <h2 id="rp-cer-h" className={`rp-eyebrow ${local}`}>
-                  {t.programme}
-                </h2>
-                <ol className="rp-ceremonies">
-                  {ceremonies.map((c, i) => (
-                    <li key={`${c.name}-${i}`}>
-                      <p className="rp-cer-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>
-                      <p className="rp-cer-name">{c.name}</p>
-                      {c.venue && <p className="rp-sub">{c.venue}</p>}
-                      {c.mapUrl && (
-                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="rp-link ei-cer-map">
-                          {t.viewMap}
-                        </a>
-                      )}
-                      {c.note && <p className="rp-sub italic">{c.note}</p>}
-                    </li>
-                  ))}
-                </ol>
-              </Reveal>
-            </section>
-          )}
-
           <section className="rp-section pb-16" aria-labelledby="rp-rsvp-h">
-            <Reveal className="rp-panel rp-rsvp">
-              <Corners className="is-small" />
-              <p className={`rp-eyebrow ${local}`}>{t.kindlyReply}</p>
-              <h2 id="rp-rsvp-h" className="rp-panel-title big">
-                {t.rsvpPrompt}
-              </h2>
-              {invitation.rsvpDeadline && (
-                <p className="rp-sub">{t.rsvpBy(formatDate(invitation.rsvpDeadline, lang, { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
-              )}
-              <div className="mx-auto max-w-md">{rsvp}</div>
-            </Reveal>
+            <OpenReply invitation={invitation} t={t} lang={lang} rsvp={rsvp} id="rp-rsvp-h" />
             <Reveal className="mt-14 text-center">
               <Lamp lit className="rp-sign-lamp" />
               <p className="rp-sign">

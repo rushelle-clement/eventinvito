@@ -10,6 +10,7 @@ import { qrStringsFor } from '../lib/qrStrings'
 import { formatDate, formatTime, hostsOf, invitationTitle, isBirthday, isChristmas, isCorporate, stringsFor } from '../templates/strings'
 import Loader from '../components/Loader'
 import { siteHost, siteUrl } from '../lib/siteUrl'
+import GuestCountSelect from '../templates/GuestCountSelect'
 
 // The page frame: soft ivory, the card in the middle, and who made it at the bottom
 function Shell({ lang, children }) {
@@ -76,6 +77,9 @@ export default function QrReply() {
   const [guest, setGuest] = useState(null) // the guest they chose
   const [sending, setSending] = useState('')
   const [sent, setSent] = useState(false)
+  const [count, setCount] = useState('') // Number of guests attending (1 … the guest's number)
+  const [countMissing, setCountMissing] = useState(false)
+  const countRef = useRef(null)
   const [confirming, setConfirming] = useState('') // the answer they tapped, waiting for "Yes, send"
   const inputRef = useRef(null)
   const confirmRef = useRef(null)
@@ -161,12 +165,16 @@ export default function QrReply() {
   const t = stringsFor(lang, invitation.eventType)
   const q = qrStringsFor(lang, invitation.eventType)
   const deadline = formatDate(invitation.rsvpDeadline, lang, { day: 'numeric', month: 'long', year: 'numeric' })
-  const answerLabel = (st) => (st === 'attending' ? t.accept : t.decline)
+  const maxGuests = Math.max(1, Number(guest?.guestCount) || 1)
+  // "Joyfully accept · 3 guests" when they're bringing others
+  const answerLabel = (st) => (st === 'attending' ? (maxGuests > 1 && count ? `${t.accept} · ${t.guestsN(count)}` : t.accept) : t.decline)
   const matches = search?.matches || []
   const showList = open && lettersTyped >= 3 && search && !searching
 
   function choose(m) {
     setGuest(m)
+    setCount('')
+    setCountMissing(false)
     setConfirming('')
     setOpen(false)
     setMessage('')
@@ -192,22 +200,40 @@ export default function QrReply() {
     setSending(response)
     setMessage('')
     try {
-      const data = await api(`/qr/${encodeURIComponent(code)}/rsvp`, { method: 'POST', body: { guestId: guest.id, response }, auth: false })
+      const body = { guestId: guest.id, response, ...(response === 'attending' && { count: maxGuests > 1 ? count : 1 }) }
+      const data = await api(`/qr/${encodeURIComponent(code)}/rsvp`, { method: 'POST', body, auth: false })
       setGuest(data.guest)
       setSent(true)
     } catch (err) {
       if (err.code === 'rsvp_closed') setState({ ...state, invitation: { ...invitation, rsvpOpen: false } })
       // Someone already answered for this guest: show that answer, locked
       if (err.code === 'already_replied' && err.data?.guest) setGuest(err.data.guest)
-      else setMessage(err.status === 403 || err.status === 404 ? err.message : t.tryAgain)
+      else if (err.code === 'count_needed') {
+        setCountMissing(true)
+        setMessage(t.needGuests)
+      } else setMessage(err.status === 403 || err.status === 404 ? err.message : t.tryAgain)
     } finally {
       setSending('')
       setConfirming('')
     }
   }
 
+  // Accepting needs the number of guests attending; declining doesn't
+  function accept() {
+    if (maxGuests > 1 && !count) {
+      setCountMissing(true)
+      setMessage(t.needGuests)
+      countRef.current?.focus()
+      return
+    }
+    setMessage('')
+    setConfirming('attending')
+  }
+
   function startOver() {
     setGuest(null)
+    setCount('')
+    setCountMissing(false)
     setConfirming('')
     setSent(false)
     setSearch(null)
@@ -368,11 +394,35 @@ export default function QrReply() {
               <Lock size={15} className="mt-0.5 shrink-0 text-gold-text" aria-hidden="true" />
               {q.lockNote}
             </p>
+            <GuestCountSelect
+              ref={countRef}
+              id="qr-guest-count"
+              max={maxGuests}
+              value={count}
+              onChange={(v) => {
+                setCount(v)
+                if (v) {
+                  setCountMissing(false)
+                  if (message === t.needGuests) setMessage('')
+                }
+              }}
+              t={t}
+              invalid={countMissing}
+              className="mx-auto mt-4 max-w-sm text-left text-body-md text-espresso"
+              buttonClassName="mt-1.5 rounded-xl border border-bone bg-white px-4 py-3 text-body-md text-espresso outline-none focus:border-gold aria-[invalid=true]:border-error"
+            />
             <div className="mt-4 grid gap-3">
-              <button type="button" className="btn-primary w-full justify-center py-3" onClick={() => setConfirming('attending')}>
+              <button type="button" className="btn-primary w-full justify-center py-3" onClick={accept}>
                 {t.accept}
               </button>
-              <button type="button" className="btn-secondary w-full justify-center py-3" onClick={() => setConfirming('not_attending')}>
+              <button
+                type="button"
+                className="btn-secondary w-full justify-center py-3"
+                onClick={() => {
+                  setMessage('')
+                  setConfirming('not_attending')
+                }}
+              >
                 {t.decline}
               </button>
             </div>

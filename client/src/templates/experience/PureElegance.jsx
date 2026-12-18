@@ -17,7 +17,7 @@ import Reveal from './Reveal'
 import MusicButton from './MusicButton'
 import { ceremonyList, galleryClass, names, prefersReducedMotion, timeRange } from './shared'
 import { formatDate } from '../strings'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 import './pureElegance.css'
 
@@ -172,15 +172,13 @@ export default function PureElegance({ invitation, guestName, rsvp, music, t, la
 
                 <h1 ref={headingRef} tabIndex={-1} className="pl-names outline-none">
                   <span className="pl-name" style={{ animationDelay: '0.4s' }}>
-                    <Parents text={invitation.partnerOneParents} />
-                    {one}
+                    <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                   </span>
                   <span className="pl-amp" style={{ animationDelay: '0.7s' }}>
                     {t.and}
                   </span>
                   <span className="pl-name" style={{ animationDelay: '0.9s' }}>
-                    <Parents text={invitation.partnerTwoParents} />
-                    {two}
+                    <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                   </span>
                 </h1>
 

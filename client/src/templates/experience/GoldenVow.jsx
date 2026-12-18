@@ -8,12 +8,12 @@
 // Without photos the arch holds the couple's monogram on gold and ivory. All drawn in code.
 
 import { useEffect, useRef, useState } from 'react'
-import { MapPin, Shirt } from 'lucide-react'
+import { EventDetails, OpenReply } from './DetailLayouts'
 import Reveal from './Reveal'
 import MusicButton from './MusicButton'
-import { ceremonyList, galleryClass, names, runTimeline, timeRange } from './shared'
+import { galleryClass, names, runTimeline } from './shared'
 import { formatDate } from '../strings'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 import './goldenVow.css'
 
@@ -68,8 +68,6 @@ export default function GoldenVow({ invitation, guestName, rsvp, music, t, lang,
   }
 
   const date = formatDate(invitation.eventDate, lang)
-  const time = timeRange(invitation.eventTime, invitation.endTime, lang)
-  const ceremonies = ceremonyList(invitation, lang)
 
   return (
     <>
@@ -124,15 +122,13 @@ export default function GoldenVow({ invitation, guestName, rsvp, music, t, lang,
 
                 <h1 ref={headingRef} tabIndex={-1} className="gv-names outline-none">
                   <span className="gv-name" style={{ animationDelay: '0.2s' }}>
-                    <Parents text={invitation.partnerOneParents} />
-                    {one}
+                    <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                   </span>
                   <span className="gv-amp" style={{ animationDelay: '0.45s' }}>
                     {t.and}
                   </span>
                   <span className="gv-name" style={{ animationDelay: '0.65s' }}>
-                    <Parents text={invitation.partnerTwoParents} />
-                    {two}
+                    <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                   </span>
                 </h1>
 
@@ -165,74 +161,11 @@ export default function GoldenVow({ invitation, guestName, rsvp, music, t, lang,
           )}
 
           <section className="gv-section" aria-label={`${t.when} · ${t.where}`}>
-            <div className="gv-details">
-              <Reveal className="gv-card">
-                <span className="gv-card-num" aria-hidden="true">
-                  01
-                </span>
-                <p className={`gv-eyebrow ${local}`}>{t.when}</p>
-                <p className="gv-card-title">{date || '—'}</p>
-                {time && <p className="gv-sub">{time}</p>}
-              </Reveal>
-              <Reveal className="gv-card" delay={120}>
-                <span className="gv-card-num" aria-hidden="true">
-                  02
-                </span>
-                <p className={`gv-eyebrow ${local}`}>{t.where}</p>
-                <p className="gv-card-title">{invitation.venueName || '—'}</p>
-                {invitation.address && <p className="gv-sub">{invitation.address}</p>}
-                {invitation.mapUrl && (
-                  <a href={invitation.mapUrl} target="_blank" rel="noopener noreferrer" className="gv-link">
-                    <MapPin size={14} aria-hidden="true" /> {t.viewMap}
-                  </a>
-                )}
-              </Reveal>
-            </div>
-            {invitation.dressCode && (
-              <Reveal className="gv-dress">
-                <Shirt size={15} aria-hidden="true" /> {t.dressCode}: {invitation.dressCode}
-              </Reveal>
-            )}
+            <EventDetails variant="timeline" invitation={invitation} t={t} lang={lang} />
           </section>
 
-          {ceremonies.length > 0 && (
-            <section className="gv-section" aria-labelledby="gv-cer-h">
-              <Reveal className="gv-heading">
-                <span className="gv-hair" aria-hidden="true" />
-                <h2 id="gv-cer-h" className={`gv-eyebrow ${local}`}>
-                  {t.programme}
-                </h2>
-                <span className="gv-hair" aria-hidden="true" />
-              </Reveal>
-              <ol className="gv-timeline">
-                {ceremonies.map((c, i) => (
-                  <Reveal as="li" key={`${c.name}-${i}`} delay={i * 100}>
-                    <p className="gv-cer-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>
-                    <p className="gv-cer-name">{c.name}</p>
-                    {c.venue && <p className="gv-sub">{c.venue}</p>}
-                    {c.mapUrl && (
-                      <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="gv-link ei-cer-map">
-                        {t.viewMap}
-                      </a>
-                    )}
-                    {c.note && <p className="gv-sub italic">{c.note}</p>}
-                  </Reveal>
-                ))}
-              </ol>
-            </section>
-          )}
-
           <section className="gv-section pb-16" aria-labelledby="gv-rsvp-h">
-            <Reveal className="gv-card gv-rsvp">
-              <p className={`gv-eyebrow ${local}`}>{t.kindlyReply}</p>
-              <h2 id="gv-rsvp-h" className="gv-card-title big">
-                {t.rsvpPrompt}
-              </h2>
-              {invitation.rsvpDeadline && (
-                <p className="gv-sub">{t.rsvpBy(formatDate(invitation.rsvpDeadline, lang, { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
-              )}
-              <div className="mx-auto max-w-md">{rsvp}</div>
-            </Reveal>
+            <OpenReply invitation={invitation} t={t} lang={lang} rsvp={rsvp} id="gv-rsvp-h" />
             <Reveal className="gv-sign-off">
               <span className="gv-seal" aria-hidden="true">
                 {first(invitation.partnerOne) || '·'}

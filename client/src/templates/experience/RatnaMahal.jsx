@@ -16,7 +16,7 @@ import Reveal from './Reveal'
 import MusicButton from './MusicButton'
 import { ceremonyList, galleryClass, names, runTimeline, timeRange } from './shared'
 import { formatDate } from '../strings'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 import './ratnaMahal.css'
 
@@ -231,8 +231,7 @@ export default function RatnaMahal({ invitation, guestName, rsvp, music, t, lang
 
                 <h1 ref={headingRef} tabIndex={-1} className="rm-names outline-none">
                   <span className="rm-name" style={{ animationDelay: '0.2s' }}>
-                    <Parents text={invitation.partnerOneParents} />
-                    {one}
+                    <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                   </span>
                   <span className="rm-amp-row" style={{ animationDelay: '0.45s' }}>
                     <span className="rm-amp-line" aria-hidden="true" />
@@ -240,8 +239,7 @@ export default function RatnaMahal({ invitation, guestName, rsvp, music, t, lang
                     <span className="rm-amp-line" aria-hidden="true" />
                   </span>
                   <span className="rm-name" style={{ animationDelay: '0.65s' }}>
-                    <Parents text={invitation.partnerTwoParents} />
-                    {two}
+                    <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                   </span>
                 </h1>
 

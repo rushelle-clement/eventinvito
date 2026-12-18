@@ -8,12 +8,12 @@
 // The lilies and papers are images in /public/white-lily; everything else is drawn in code.
 
 import { useEffect, useRef, useState } from 'react'
-import { MapPin, Shirt } from 'lucide-react'
+import { EventDetails, OpenReply } from './DetailLayouts'
 import Reveal from './Reveal'
 import MusicButton from './MusicButton'
-import { ceremonyList, galleryClass, names, runTimeline, timeRange } from './shared'
+import { galleryClass, names, runTimeline } from './shared'
 import { formatDate } from '../strings'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 import './whiteLily.css'
 
@@ -78,8 +78,6 @@ export default function WhiteLily({ invitation, guestName, rsvp, music, t, lang,
   }
 
   const date = formatDate(invitation.eventDate, lang)
-  const time = timeRange(invitation.eventTime, invitation.endTime, lang)
-  const ceremonies = ceremonyList(invitation, lang)
 
   return (
     <>
@@ -145,15 +143,13 @@ export default function WhiteLily({ invitation, guestName, rsvp, music, t, lang,
 
               <h1 ref={headingRef} tabIndex={-1} className="wl-names outline-none">
                 <span className="wl-name" style={{ animationDelay: '0.2s' }}>
-                  <Parents text={invitation.partnerOneParents} />
-                  {one}
+                  <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                 </span>
                 <span className="wl-amp" style={{ animationDelay: '0.45s' }}>
                   {t.and}
                 </span>
                 <span className="wl-name" style={{ animationDelay: '0.65s' }}>
-                  <Parents text={invitation.partnerTwoParents} />
-                  {two}
+                  <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                 </span>
               </h1>
 
@@ -189,69 +185,12 @@ export default function WhiteLily({ invitation, guestName, rsvp, music, t, lang,
           )}
 
           <section className="wl-band wl-light" aria-label={`${t.when} · ${t.where}`}>
-            <div className="wl-section">
-              <div className="wl-details">
-                <Reveal className="wl-card">
-                  <p className={`wl-eyebrow ${local}`}>{t.when}</p>
-                  <p className="wl-card-title">{date || '—'}</p>
-                  {time && <p className="wl-sub">{time}</p>}
-                </Reveal>
-                <Reveal className="wl-card" delay={120}>
-                  <p className={`wl-eyebrow ${local}`}>{t.where}</p>
-                  <p className="wl-card-title">{invitation.venueName || '—'}</p>
-                  {invitation.address && <p className="wl-sub">{invitation.address}</p>}
-                  {invitation.mapUrl && (
-                    <a href={invitation.mapUrl} target="_blank" rel="noopener noreferrer" className="wl-link">
-                      <MapPin size={14} aria-hidden="true" /> {t.viewMap}
-                    </a>
-                  )}
-                </Reveal>
-              </div>
-              {invitation.dressCode && (
-                <Reveal className="wl-dress">
-                  <Shirt size={15} aria-hidden="true" /> {t.dressCode}: {invitation.dressCode}
-                </Reveal>
-              )}
-            </div>
+            <EventDetails variant="printed" invitation={invitation} t={t} lang={lang} />
           </section>
-
-          {ceremonies.length > 0 && (
-            <section className="wl-band wl-dark" aria-labelledby="wl-cer-h">
-              <div className="wl-section">
-                <Heading id="wl-cer-h" local={local}>
-                  {t.programme}
-                </Heading>
-                <ol className="wl-timeline">
-                  {ceremonies.map((c, i) => (
-                    <Reveal as="li" key={`${c.name}-${i}`} delay={i * 100}>
-                      <p className="wl-cer-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>
-                      <p className="wl-cer-name">{c.name}</p>
-                      {c.venue && <p className="wl-sub">{c.venue}</p>}
-                      {c.mapUrl && (
-                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="wl-link ei-cer-map">
-                          {t.viewMap}
-                        </a>
-                      )}
-                      {c.note && <p className="wl-sub italic">{c.note}</p>}
-                    </Reveal>
-                  ))}
-                </ol>
-              </div>
-            </section>
-          )}
 
           <section className="wl-band wl-light wl-end" aria-labelledby="wl-rsvp-h">
             <div className="wl-section">
-              <Reveal className="wl-card wl-rsvp">
-                <p className={`wl-eyebrow ${local}`}>{t.kindlyReply}</p>
-                <h2 id="wl-rsvp-h" className="wl-card-title big">
-                  {t.rsvpPrompt}
-                </h2>
-                {invitation.rsvpDeadline && (
-                  <p className="wl-sub">{t.rsvpBy(formatDate(invitation.rsvpDeadline, lang, { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
-                )}
-                <div className="mx-auto max-w-md">{rsvp}</div>
-              </Reveal>
+              <OpenReply invitation={invitation} t={t} lang={lang} rsvp={rsvp} id="wl-rsvp-h" />
               <Reveal className="wl-sign-off">
                 <img className="wl-sign-lily" src={img('bloom')} alt="" aria-hidden="true" loading="lazy" />
                 <p className="wl-monogram" aria-hidden="true">

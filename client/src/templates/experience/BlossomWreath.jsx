@@ -18,7 +18,7 @@ import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } fr
 import { formatDate } from '../strings'
 import { DriftingPieces } from './floralParts'
 import './blossomWreath.css'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const DONE_AT = 1300
@@ -153,15 +153,13 @@ export default function BlossomWreath({ invitation, guestName, rsvp, music, t, l
                 </Reveal>
                 <h1 ref={headingRef} tabIndex={-1} className="bw-names outline-none">
                   <span className="bw-name" style={{ animationDelay: '0.3s' }}>
-                    <Parents text={invitation.partnerOneParents} />
-                    {one}
+                    <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                   </span>
                   <span className="bw-amp" style={{ animationDelay: '0.6s' }}>
                     {t.and}
                   </span>
                   <span className="bw-name" style={{ animationDelay: '0.8s' }}>
-                    <Parents text={invitation.partnerTwoParents} />
-                    {two}
+                    <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                   </span>
                 </h1>
                 <Reveal delay={900}>

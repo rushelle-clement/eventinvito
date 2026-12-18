@@ -11,14 +11,14 @@
 // The artwork is gold line art in /public/swarna-nelum (see swarnaArt.jsx).
 
 import { useEffect, useRef, useState } from 'react'
-import { Clock } from 'lucide-react'
+import { EventDetails, OpenReply } from './DetailLayouts'
 import Reveal from './Reveal'
 import MusicButton from './MusicButton'
-import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } from './shared'
+import { names, prefersReducedMotion, galleryClass } from './shared'
 import { formatDate } from '../strings'
 import { CarvedBand, Corner, Lotus, LotusDivider, Moonstone } from './swarnaArt'
 import './swarnaNelum.css'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const DONE_AT = 1300
@@ -58,8 +58,6 @@ export default function SwarnaNelum({ invitation, guestName, rsvp, music, t, lan
   }
 
   const date = formatDate(invitation.eventDate, lang)
-  const time = timeRange(invitation.eventTime, invitation.endTime, lang)
-  const ceremonies = ceremonyList(invitation, lang)
   const photos = invitation.photos || []
   const local = latin ? '' : 'is-local'
 
@@ -130,15 +128,13 @@ export default function SwarnaNelum({ invitation, guestName, rsvp, music, t, lan
                 </Reveal>
                 <h1 ref={headingRef} tabIndex={-1} className="sn-names outline-none">
                   <span className="sn-name" style={{ animationDelay: '0.3s' }}>
-                    <Parents text={invitation.partnerOneParents} />
-                    {one}
+                    <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                   </span>
                   <span className="sn-amp" style={{ animationDelay: '0.6s' }}>
                     {t.and}
                   </span>
                   <span className="sn-name" style={{ animationDelay: '0.8s' }}>
-                    <Parents text={invitation.partnerTwoParents} />
-                    {two}
+                    <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                   </span>
                 </h1>
                 <Reveal delay={900}>
@@ -152,70 +148,8 @@ export default function SwarnaNelum({ invitation, guestName, rsvp, music, t, lan
           </section>
 
           <section className="sn-section">
-            <div className="sn-details">
-              <Reveal className="sn-panel">
-                <Lotus className="sn-panel-lotus" loading="lazy" />
-                <p className={`sn-eyebrow ${local}`}>{t.when}</p>
-                <p className="sn-panel-title">{date || '—'}</p>
-                {time && (
-                  <p className="sn-sub inline-flex items-center gap-2">
-                    <Clock size={15} aria-hidden="true" /> {time}
-                  </p>
-                )}
-              </Reveal>
-              <Reveal className="sn-panel" delay={120}>
-                <Lotus className="sn-panel-lotus" loading="lazy" />
-                <p className={`sn-eyebrow ${local}`}>{t.where}</p>
-                <p className="sn-panel-title">{invitation.venueName || '—'}</p>
-                {invitation.address && <p className="sn-sub">{invitation.address}</p>}
-                {invitation.mapUrl && (
-                  <a href={invitation.mapUrl} target="_blank" rel="noopener noreferrer" className="sn-link">
-                    {t.viewMap}
-                  </a>
-                )}
-              </Reveal>
-            </div>
-            {invitation.dressCode && (
-              <Reveal className="mt-6 text-center">
-                <p className="sn-sub">
-                  {t.dressCode}: {invitation.dressCode}
-                </p>
-              </Reveal>
-            )}
+            <EventDetails variant="arch" invitation={invitation} t={t} lang={lang} crest="lotus" />
           </section>
-
-          {/* Optional: Poruwa ceremony, church ceremony, homecoming… */}
-          {ceremonies.length > 0 && (
-            <section className="sn-section" aria-labelledby="sn-cer-h">
-              <Reveal className="sn-panel">
-                <Lotus className="sn-panel-lotus" loading="lazy" />
-                <h2 id="sn-cer-h" className={`sn-eyebrow ${local}`}>
-                  {t.programme}
-                </h2>
-                <ol className="sn-ceremonies">
-                  {ceremonies.map((c, i) => (
-                    <li key={`${c.name}-${i}`}>
-                      <p className="sn-cer-name">{c.name}</p>
-                      {(c.dateText || c.timeText) && (
-                        <p className="sn-cer-when">
-                          {c.dateText && <span className="whitespace-nowrap">{c.dateText}</span>}
-                          {c.dateText && c.timeText && ' · '}
-                          {c.timeText && <span className="whitespace-nowrap">{c.timeText}</span>}
-                        </p>
-                      )}
-                      {c.venue && <p className="sn-sub">{c.venue}</p>}
-                      {c.mapUrl && (
-                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="sn-link ei-cer-map">
-                          {t.viewMap}
-                        </a>
-                      )}
-                      {c.note && <p className="sn-sub italic">{c.note}</p>}
-                    </li>
-                  ))}
-                </ol>
-              </Reveal>
-            </section>
-          )}
 
           {photos.length > 0 && (
             <section className="sn-section" aria-label={t.ourMoments}>
@@ -234,16 +168,7 @@ export default function SwarnaNelum({ invitation, guestName, rsvp, music, t, lan
           )}
 
           <section className="sn-section sn-last" aria-labelledby="sn-rsvp-h">
-            <Reveal className="sn-panel">
-              <p className={`sn-eyebrow ${local}`}>{t.kindlyReply}</p>
-              <h2 id="sn-rsvp-h" className="sn-panel-title big">
-                {t.rsvpPrompt}
-              </h2>
-              {invitation.rsvpDeadline && (
-                <p className="sn-sub">{t.rsvpBy(formatDate(invitation.rsvpDeadline, lang, { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
-              )}
-              <div className="mx-auto max-w-md">{rsvp}</div>
-            </Reveal>
+            <OpenReply invitation={invitation} t={t} lang={lang} rsvp={rsvp} id="sn-rsvp-h" />
             <Reveal className="mt-12 text-center">
               <Moonstone className="sn-sign-stone" loading="lazy" />
               <p className="sn-sign">

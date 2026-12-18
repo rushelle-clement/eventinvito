@@ -10,14 +10,14 @@
 // The artwork is watercolour illustration in /public/pink-floral (transparent WebP).
 
 import { useEffect, useRef, useState } from 'react'
-import { CalendarDays, Clock, MapPin, Shirt } from 'lucide-react'
+import { EventDetails, OpenReply } from './DetailLayouts'
 import Reveal from './Reveal'
 import MusicButton from './MusicButton'
-import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } from './shared'
+import { names, prefersReducedMotion, galleryClass } from './shared'
 import { formatDate } from '../strings'
 import { DriftingPieces, Flyer, Resting } from './floralParts'
 import './pinkFloral.css'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const DONE_AT = 1300
@@ -77,8 +77,6 @@ export default function PinkFloral({ invitation, guestName, rsvp, music, t, lang
   }
 
   const date = formatDate(invitation.eventDate, lang)
-  const time = timeRange(invitation.eventTime, invitation.endTime, lang)
-  const ceremonies = ceremonyList(invitation, lang)
   const photos = invitation.photos || []
   const local = latin ? '' : 'is-local'
 
@@ -147,15 +145,13 @@ export default function PinkFloral({ invitation, guestName, rsvp, music, t, lang
                 </Reveal>
                 <h1 ref={headingRef} tabIndex={-1} className="pf-names outline-none">
                   <span className="pf-name" style={{ animationDelay: '0.3s' }}>
-                    <Parents text={invitation.partnerOneParents} />
-                    {one}
+                    <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                   </span>
                   <span className="pf-amp" style={{ animationDelay: '0.6s' }}>
                     {t.and}
                   </span>
                   <span className="pf-name" style={{ animationDelay: '0.8s' }}>
-                    <Parents text={invitation.partnerTwoParents} />
-                    {two}
+                    <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                   </span>
                 </h1>
                 <Reveal delay={900}>
@@ -168,74 +164,8 @@ export default function PinkFloral({ invitation, guestName, rsvp, music, t, lang
           </section>
 
           <section className="pf-section">
-            <div className="pf-details">
-              <Reveal className="pf-panel">
-                <span className="pf-icon" aria-hidden="true">
-                  <CalendarDays size={20} />
-                </span>
-                <p className={`pf-eyebrow ${local}`}>{t.when}</p>
-                <p className="pf-panel-title">{date || '—'}</p>
-                {time && (
-                  <p className="pf-sub inline-flex items-center gap-2">
-                    <Clock size={15} aria-hidden="true" /> {time}
-                  </p>
-                )}
-              </Reveal>
-              <Reveal className="pf-panel" delay={120}>
-                <span className="pf-icon" aria-hidden="true">
-                  <MapPin size={20} />
-                </span>
-                <p className={`pf-eyebrow ${local}`}>{t.where}</p>
-                <p className="pf-panel-title">{invitation.venueName || '—'}</p>
-                {invitation.address && <p className="pf-sub">{invitation.address}</p>}
-                {invitation.mapUrl && (
-                  <a href={invitation.mapUrl} target="_blank" rel="noopener noreferrer" className="pf-link">
-                    {t.viewMap}
-                  </a>
-                )}
-              </Reveal>
-            </div>
-            {invitation.dressCode && (
-              <Reveal className="mt-6 text-center">
-                <p className="pf-sub inline-flex items-center gap-2">
-                  <Shirt size={15} aria-hidden="true" /> {t.dressCode}: {invitation.dressCode}
-                </p>
-              </Reveal>
-            )}
+            <EventDetails variant="printed" invitation={invitation} t={t} lang={lang} />
           </section>
-
-          {/* Optional: church ceremony, Poruwa ceremony, reception… */}
-          {ceremonies.length > 0 && (
-            <section className="pf-section" aria-labelledby="pf-cer-h">
-              <Reveal className="pf-panel">
-                <img className="pf-panel-sprig" src={img('sprig')} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-                <h2 id="pf-cer-h" className={`pf-eyebrow ${local}`}>
-                  {t.programme}
-                </h2>
-                <ol className="pf-ceremonies">
-                  {ceremonies.map((c, i) => (
-                    <li key={`${c.name}-${i}`}>
-                      <p className="pf-cer-name">{c.name}</p>
-                      {(c.dateText || c.timeText) && (
-                        <p className="pf-cer-when">
-                          {c.dateText && <span className="whitespace-nowrap">{c.dateText}</span>}
-                          {c.dateText && c.timeText && ' · '}
-                          {c.timeText && <span className="whitespace-nowrap">{c.timeText}</span>}
-                        </p>
-                      )}
-                      {c.venue && <p className="pf-sub">{c.venue}</p>}
-                      {c.mapUrl && (
-                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="pf-link ei-cer-map">
-                          {t.viewMap}
-                        </a>
-                      )}
-                      {c.note && <p className="pf-sub italic">{c.note}</p>}
-                    </li>
-                  ))}
-                </ol>
-              </Reveal>
-            </section>
-          )}
 
           {photos.length > 0 && (
             <section className="pf-section" aria-label={t.ourMoments}>
@@ -253,16 +183,7 @@ export default function PinkFloral({ invitation, guestName, rsvp, music, t, lang
           )}
 
           <section className="pf-section pf-last" aria-labelledby="pf-rsvp-h">
-            <Reveal className="pf-panel">
-              <p className={`pf-eyebrow ${local}`}>{t.kindlyReply}</p>
-              <h2 id="pf-rsvp-h" className="pf-panel-title big">
-                {t.rsvpPrompt}
-              </h2>
-              {invitation.rsvpDeadline && (
-                <p className="pf-sub">{t.rsvpBy(formatDate(invitation.rsvpDeadline, lang, { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
-              )}
-              <div className="mx-auto max-w-md">{rsvp}</div>
-            </Reveal>
+            <OpenReply invitation={invitation} t={t} lang={lang} rsvp={rsvp} id="pf-rsvp-h" />
             <Reveal className="mt-12 text-center">
               <img className="pf-sign-garland" src={img('garland')} alt="" aria-hidden="true" loading="lazy" decoding="async" />
               <p className="pf-sign">

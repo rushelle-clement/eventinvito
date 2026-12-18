@@ -14,11 +14,10 @@
 //                        chalked in by hand and red baubles swinging; on the tap they swing and glow
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CalendarDays, Clock, MapPin, Shirt } from 'lucide-react'
+import { EventDetails, OpenReply } from './DetailLayouts'
 import Reveal from './Reveal'
 import MusicButton from './MusicButton'
-import { ceremonyList, galleryClass, runTimeline, timeRange } from './shared'
-import { formatDate } from '../strings'
+import { galleryClass, runTimeline } from './shared'
 import { guestNamedInLine, inviteLineText } from '../wording'
 import './christmasParty.css'
 
@@ -308,9 +307,6 @@ export default function ChristmasParty({ invitation, guestName, rsvp, music, t, 
     timers.current = runTimeline(setPhase, revealAt, doneAt)
   }
 
-  const date = formatDate(invitation.eventDate, lang)
-  const time = timeRange(invitation.eventTime, invitation.endTime, lang)
-  const ceremonies = ceremonyList(invitation, lang)
   const photos = invitation.photos || []
   const opening = phase !== 'closed'
   const invites = invitation.hostLine || (invitation.companyName ? t.xmasInvites?.(invitation.companyName) : t.together)
@@ -372,62 +368,8 @@ export default function ChristmasParty({ invitation, guestName, rsvp, music, t, 
           </section>
 
           <section className="xp-section">
-            <div className="xp-details">
-              <Reveal className="xp-panel">
-                <CalendarDays className="xp-icon" size={22} aria-hidden="true" />
-                <p className={`xp-eyebrow ${local}`}>{t.when}</p>
-                <p className="xp-panel-title">{date || '—'}</p>
-                {time && (
-                  <p className="xp-sub">
-                    <Clock size={14} aria-hidden="true" /> {time}
-                  </p>
-                )}
-              </Reveal>
-              <Reveal className="xp-panel" delay={120}>
-                <MapPin className="xp-icon" size={22} aria-hidden="true" />
-                <p className={`xp-eyebrow ${local}`}>{t.where}</p>
-                <p className="xp-panel-title">{invitation.venueName || '—'}</p>
-                {invitation.address && <p className="xp-sub">{invitation.address}</p>}
-                {invitation.mapUrl && (
-                  <a href={invitation.mapUrl} target="_blank" rel="noopener noreferrer" className="xp-link">
-                    {t.viewMap}
-                  </a>
-                )}
-              </Reveal>
-            </div>
-            {invitation.dressCode && (
-              <Reveal className="mt-6 text-center">
-                <p className="xp-sub xp-dress">
-                  <Shirt size={15} aria-hidden="true" /> {t.dressCode}: {invitation.dressCode}
-                </p>
-              </Reveal>
-            )}
+            <EventDetails variant="icons" invitation={invitation} t={t} lang={lang} />
           </section>
-
-          {ceremonies.length > 0 && (
-            <section className="xp-section" aria-labelledby="xp-cer-h">
-              <Reveal className="xp-panel">
-                <h2 id="xp-cer-h" className={`xp-eyebrow ${local}`}>
-                  {t.programme}
-                </h2>
-                <ol className="xp-programme">
-                  {ceremonies.map((c, i) => (
-                    <li key={`${c.name}-${i}`}>
-                      <p className="xp-cer-when">{[c.dateText, c.timeText].filter(Boolean).join(' · ')}</p>
-                      <p className="xp-cer-name">{c.name}</p>
-                      {c.venue && <p className="xp-sub">{c.venue}</p>}
-                      {c.mapUrl && (
-                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="xp-link ei-cer-map">
-                          {t.viewMap}
-                        </a>
-                      )}
-                      {c.note && <p className="xp-sub italic">{c.note}</p>}
-                    </li>
-                  ))}
-                </ol>
-              </Reveal>
-            </section>
-          )}
 
           {photos.length > 0 && (
             <section className="xp-section" aria-label={t.ourMoments}>
@@ -445,14 +387,7 @@ export default function ChristmasParty({ invitation, guestName, rsvp, music, t, 
           )}
 
           <section className="xp-section pb-16" aria-labelledby="xp-rsvp-h">
-            <Reveal className="xp-panel xp-rsvp">
-              <p className={`xp-eyebrow ${local}`}>{t.kindlyReply}</p>
-              <h2 id="xp-rsvp-h" className="xp-panel-title big">
-                {t.rsvpPrompt}
-              </h2>
-              {invitation.rsvpDeadline && <p className="xp-sub">{t.rsvpBy(formatDate(invitation.rsvpDeadline, lang, { day: 'numeric', month: 'long', year: 'numeric' }))}</p>}
-              <div className="mx-auto max-w-md">{rsvp}</div>
-            </Reveal>
+            <OpenReply invitation={invitation} t={t} lang={lang} rsvp={rsvp} id="xp-rsvp-h" />
             <Reveal className="xp-sign-off">
               <p className="xp-merry">{t.xmasMerry}</p>
               {invitation.companyName && <p className="xp-sign">{invitation.companyName}</p>}

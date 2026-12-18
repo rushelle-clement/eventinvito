@@ -9,6 +9,7 @@ const { limitsFor } = require("../utils/packages");
 const AppError = require("../utils/AppError");
 const { hashToken, looksLikeToken } = require("../utils/guestToken");
 const { shareImageUrl } = require("../utils/cloudinary");
+const { attendingCountFor, guestCountOf, peopleAttending } = require("../utils/guestCount");
 
 const INVALID = "This invitation link is not valid. It may have been mistyped, replaced, or removed. Please contact the couple for a new link.";
 const UNAVAILABLE = "This invitation isn't available right now. Please check back later or contact the couple.";
@@ -60,6 +61,9 @@ async function guestView(guest, invitation) {
             available: true, // every design takes replies; free designs have no deadline
             status: guest.rsvpStatus,
             respondedAt: guest.respondedAt,
+            // Number of guests: the reply's dropdown goes from 1 to this; `count` is what they chose
+            guestCount: guestCountOf(guest),
+            count: peopleAttending(guest),
             open: invitation.isRsvpOpen(),
             deadline: invitation.isFreeDesign() ? "" : invitation.rsvpDeadline, // Simple Card has no deadline
         },
@@ -91,7 +95,8 @@ async function viewInvite(req, res) {
     res.json(await guestView(guest, invitation));
 }
 
-// POST /api/invite/:token/rsvp  { response: "attending" | "not_attending" }
+// POST /api/invite/:token/rsvp  { response: "attending" | "not_attending", count? }
+// count: how many are coming, 1 … the guest's Number of guests (needed when accepting, unless it's 1).
 // The token decides which guest is answering — the body can't name a different guest (BR-007).
 // Answering again before the deadline replaces the earlier answer (FR-056).
 async function submitRsvp(req, res) {
@@ -106,10 +111,21 @@ async function submitRsvp(req, res) {
         throw new AppError(403, "Replies for this invitation have closed. Please contact the couple directly.", undefined, "rsvp_closed");
     }
 
+    const attendingCount = response === "attending" ? attendingCountFor(guest, req.body?.count) : 0;
+
     // Only update if the link is still the current one (it could have been reset a moment ago)
     const updated = await Guest.findOneAndUpdate(
         { _id: guest._id, tokenHash: guest.tokenHash },
-        { $set: { rsvpStatus: response, respondedAt: new Date(), rsvpVia: "link", ...(!guest.openedAt && { openedAt: new Date(), lastOpenedAt: new Date() }) } },
+        {
+            $set: {
+                rsvpStatus: response,
+                attendingCount,
+                attendingReducedFrom: 0,
+                respondedAt: new Date(),
+                rsvpVia: "link",
+                ...(!guest.openedAt && { openedAt: new Date(), lastOpenedAt: new Date() }),
+            },
+        },
         { returnDocument: "after", runValidators: true }
     );
     if (!updated) throw new AppError(404, INVALID, undefined, "invalid_link");

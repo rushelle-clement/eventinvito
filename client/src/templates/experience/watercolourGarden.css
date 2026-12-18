@@ -1,0 +1,187 @@
+/* Watercolour Secret Garden (wg-). Hand-painted garden scenes on cream watercolour paper; the
+   paintings' white paper is multiplied into the page, so they look painted straight onto it.
+   Opening timeline (seconds, from when the pictures have loaded): 0–2.6 the paint blooms in along
+   a brush sweep and fills the gate painting · 2.3 "To <guest>" (or "You are invited") · 2.7 the
+   first name is written · 3.4 "&" · 3.6 the second name · 4.3 the date · 4.6 "Open Invitation".
+   After the tap (is-opening): the words lift away and you walk through the gate (the painting
+   grows toward the opening) · 0.9 the screen fades into the invitation (is-leaving). */
+
+.wg-root {
+  --wg-ink: #3a3f2f; /* deep sage-olive ink */
+  --wg-rose: #b9727c; /* dusty rose */
+  --wg-sage: #8fa27f;
+  --wg-line: rgba(120, 135, 100, 0.45);
+  --wg-paper: #fbf3e5;
+}
+
+.wg-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.32em; text-transform: uppercase; color: var(--ei-accent-text); }
+.wg-eyebrow.is-local { letter-spacing: normal; text-transform: none; font-size: 14px; }
+.wg-amp { font-family: 'Great Vibes', var(--ei-heading-font); font-weight: 400; color: var(--wg-rose); }
+
+/* ---------------------------------------------------------------- the painted scenes */
+.wg-scene { display: block; width: 100%; height: 100%; overflow: visible; mix-blend-mode: multiply; }
+.wg-bloom { fill: #fff; transform-box: fill-box; transform-origin: center; transform: scale(0); }
+.wg-scene.is-painted .wg-bloom { animation: wg-bloom 1.25s cubic-bezier(0.22, 0.7, 0.3, 1) var(--d, 0s) forwards; }
+@keyframes wg-bloom { 0% { transform: scale(0); } 60% { transform: scale(0.9); } 100% { transform: scale(1); } }
+
+/* a brush stroke that paints itself across */
+.wg-stroke { display: block; width: min(60%, 210px); height: auto; margin: 16px auto 0; overflow: visible; }
+.wg-stroke.small { width: min(44%, 150px); margin-top: 8px; }
+.wg-stroke path { fill: none; stroke: var(--wg-sage); stroke-width: 3.2; stroke-linecap: round; opacity: 0.55; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.wg-stroke circle { fill: var(--wg-rose); opacity: 0; }
+.is-shown .wg-stroke path { animation: wg-draw 1.4s cubic-bezier(0.4, 0, 0.2, 1) 0.15s forwards; }
+.is-shown .wg-stroke circle { animation: wg-dot 0.6s ease 1.1s forwards; }
+@keyframes wg-draw { to { stroke-dashoffset: 0; } }
+@keyframes wg-dot { to { opacity: 0.75; } }
+
+/* names written in by hand: the ink appears from left to right */
+.wg-write { display: block; clip-path: inset(-30% 106% -30% -6%); }
+.is-ready .wg-write, .wg-invite .wg-write { animation: wg-write 1.3s cubic-bezier(0.45, 0.05, 0.35, 1) forwards; }
+.is-ready .wg-write.w1 { animation-delay: 2.7s; }
+.is-ready .wg-write.w2 { animation-delay: 3.6s; }
+@keyframes wg-write { to { clip-path: inset(-30% -10% -30% -5%); } }
+.wg-fadein { animation: wg-fade 1s ease both; }
+@keyframes wg-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ================================================================ opening */
+.wg-opening {
+  position: fixed;
+  inset: var(--ei-top, 0px) 0 0 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  padding: 18px 20px 28px;
+  overflow: hidden auto;
+  text-align: center;
+  background-color: var(--wg-paper);
+  background-size: cover;
+  background-position: center;
+  container: wg-opening / size;
+}
+.wg-opening.is-leaving { animation: wg-leave 0.8s ease forwards; pointer-events: none; }
+@keyframes wg-leave { to { opacity: 0; visibility: hidden; } }
+
+.wg-stage { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 30rem; width: 100%; }
+.wg-art { position: relative; width: min(100%, calc(46 * var(--ei-vh, 1svh)), 520px); aspect-ratio: 1; transform-origin: 50% 62%; }
+.wg-words { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+
+.wg-step { opacity: 0; }
+.is-ready .wg-step { animation: wg-step 1s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.is-ready .wg-step.s1 { animation-delay: 2.3s; }
+.is-ready .wg-step.s2 { animation-delay: 3.4s; }
+.is-ready .wg-step.s3 { animation-delay: 4.3s; }
+.is-ready .wg-step.s4 { animation-delay: 4.6s; }
+@keyframes wg-step { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.wg-open-names { display: flex; flex-direction: column; align-items: center; font-family: var(--ei-names-font); font-weight: 400; line-height: 1.05; color: var(--wg-ink); font-size: clamp(40px, calc(11 * var(--ei-vw, 1vw)), 58px); overflow-wrap: anywhere; }
+.wg-open-names .wg-amp { font-size: 0.6em; line-height: 1.1; }
+.wg-open-names:lang(si), .wg-open-names:lang(ta) { font-size: clamp(26px, calc(7 * var(--ei-vw, 1vw)), 38px); line-height: 1.3; }
+.wg-open-date { margin-top: 4px; font-family: var(--ei-heading-font); font-size: 13px; font-weight: 600; letter-spacing: 0.26em; text-transform: uppercase; color: var(--ei-accent-text); }
+.wg-open-date.is-local { letter-spacing: normal; text-transform: none; font-size: 15px; }
+.wg-open-btn { margin-top: 8px; padding: 12px 32px; border-radius: 9999px; border: 1px solid var(--ei-accent); background: var(--ei-accent); color: var(--ei-on-accent, #fff); font-size: 12px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; box-shadow: 0 10px 22px -14px rgba(90, 40, 40, 0.6); transition: filter 0.3s; }
+.wg-open-btn:hover, .wg-open-btn:focus-visible { filter: brightness(1.12); }
+.wg-open-btn:disabled { cursor: default; }
+
+/* after the tap: the words lift away and you walk through the gate */
+.is-opening .wg-step, .is-opening .wg-open-names { animation: wg-lift 0.6s ease forwards; opacity: 1; }
+.is-opening .wg-art { animation: wg-through 1.4s cubic-bezier(0.55, 0, 0.3, 1) forwards; }
+@keyframes wg-lift { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes wg-through { to { transform: scale(2.6); opacity: 0.15; filter: blur(2px); } }
+
+/* wide screens: the painting beside the words */
+@container wg-opening (min-width: 900px) and (min-height: 560px) {
+  .wg-stage { flex-direction: row; justify-content: center; max-width: 64rem; gap: 56px; }
+  .wg-art { width: min(calc(80 * var(--ei-vh, 1svh)), 620px); flex-shrink: 0; }
+  .wg-words { gap: 12px; min-width: 21rem; }
+  .wg-open-names { font-size: clamp(54px, 5vw, 72px); }
+}
+
+/* ================================================================ invitation */
+.wg-invite { position: relative; overflow-x: clip; background: var(--ei-page); }
+.wg-invite.is-entering { animation: wg-enter 1s ease both; }
+@keyframes wg-enter { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: none; } }
+
+/* one spot in the garden: its painting, the flowers in front of it, then the words */
+.wg-walk { position: relative; max-width: 640px; margin: 0 auto; padding: 0 0 40px; --p: 0; }
+.wg-view { position: relative; width: min(94%, 560px); margin: 0 auto; }
+.wg-scene-wrap { position: relative; aspect-ratio: 1; transform: translateY(calc(var(--p) * -26px)) scale(calc(1.02 + var(--p) * var(--p) * 0.06)); will-change: transform; }
+.wg-fore {
+  position: absolute;
+  left: -8%;
+  bottom: -2%;
+  width: 116%;
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+  z-index: 2;
+  transform: translateY(calc(var(--p) * 60px));
+  will-change: transform;
+  /* the flowers in front fade into the paper below, so there's no hard edge */
+  -webkit-mask: linear-gradient(to bottom, #000 45%, transparent 92%), linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(to bottom, #000 45%, transparent 92%), linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+.wg-text { position: relative; z-index: 3; padding: 4px 26px 0; text-align: center; }
+.wg-first { padding-top: 18px; }
+.wg-first .wg-text { margin-top: -2%; }
+.wg-last { padding-bottom: 80px; }
+.wg-section { position: relative; max-width: 680px; margin: 0 auto; padding: 8px 22px 56px; }
+
+.wg-greeting { display: inline-block; margin-bottom: 14px; padding: 5px 16px; border-radius: 9999px; border: 1px solid var(--wg-line); background: rgba(255, 255, 255, 0.55); color: var(--ei-accent-text); font-size: 13px; font-weight: 600; }
+.wg-blessing, .wg-hostline { margin: 14px auto 0; max-width: 26rem; font-family: var(--ei-heading-font); font-size: 17px; color: var(--ei-accent-text); }
+.wg-hostline { color: var(--ei-muted); font-style: italic; }
+.wg-names { margin-top: 10px; font-family: var(--ei-names-font); font-weight: 400; line-height: 1.05; color: var(--wg-ink); overflow-wrap: anywhere; }
+.wg-names > span { display: block; }
+.wg-name { font-size: clamp(46px, 13vw, 68px); }
+.wg-name .ei-parents { font-family: var(--ei-heading-font); font-size: 15px; line-height: 1.5; color: var(--ei-muted); }
+.wg-names .wg-amp { font-size: clamp(30px, 8vw, 42px); line-height: 1.15; }
+.wg-names:lang(si) .wg-name, .wg-names:lang(ta) .wg-name { font-size: clamp(28px, 8.5vw, 42px); line-height: 1.3; }
+.wg-message { margin: 14px auto 0; max-width: 25rem; font-family: var(--ei-heading-font); font-size: 19px; line-height: 1.6; color: var(--ei-muted); }
+.wg-details { margin-top: -4px; }
+
+/* photos: soft, as if washed onto the paper */
+.wg-photos { display: grid; gap: 14px; margin-top: 18px; grid-template-columns: repeat(2, 1fr); }
+.wg-photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 8%, #000 92%, transparent);
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 8%, #000 92%, transparent);
+  mask-composite: intersect;
+}
+.wg-photos.count-1 { grid-template-columns: 1fr; }
+.wg-photos.count-1 .wg-photo { max-width: 360px; width: 100%; margin: 0 auto; }
+.wg-photos.count-3 .wg-photo:last-child,
+.wg-photos.count-5 .wg-photo:last-child { grid-column: 1 / -1; }
+.wg-photos.count-3 .wg-photo:last-child img,
+.wg-photos.count-5 .wg-photo:last-child img { aspect-ratio: 16 / 9; }
+@media (min-width: 640px) {
+  .wg-photos.count-3, .wg-photos.count-6 { grid-template-columns: repeat(3, 1fr); }
+  .wg-photos.count-3 .wg-photo:last-child { grid-column: auto; }
+  .wg-photos.count-3 .wg-photo:last-child img { aspect-ratio: 3 / 4; }
+}
+
+.wg-closing { margin-top: 40px; text-align: center; }
+.wg-closing .wg-stroke { margin: 0 auto 10px; }
+.wg-sign { font-family: var(--ei-names-font); font-size: 38px; color: var(--wg-ink); }
+.wg-sign .wg-amp { font-size: 0.8em; }
+.wg-invite:not(:lang(en)) .wg-sign { font-size: 26px; }
+
+/* ================================================================ thumbnails & reduced motion */
+.is-poster .wg-opening { position: absolute; inset: 0; }
+.is-poster .wg-opening *, .is-poster .wg-opening { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wg-opening *, .wg-opening { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .wg-bloom { transform: none; animation: none !important; }
+  .wg-write { clip-path: none; animation: none !important; }
+  .wg-invite.is-entering, .wg-fadein { animation: none; }
+  .wg-scene-wrap, .wg-fore { transform: none; }
+  .wg-stroke path { stroke-dashoffset: 0; animation: none !important; }
+  .wg-stroke circle { opacity: 0.75; animation: none !important; }
+}

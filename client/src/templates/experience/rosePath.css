@@ -1,0 +1,178 @@
+/* Crimson Rose Path (cr-). Deep red roses, burgundy velvet and gold.
+   Opening timeline (seconds, from when the pictures have loaded): 0.5–2.6 a breeze carries the
+   petals off the velvet, left to right · 1.3–2.5 the velvet melts into the rose garden ·
+   2.4 "To <guest>" (or "You are invited") · 2.7–3.2 the names · 3.5 the date · 3.9 "Open
+   Invitation". Loose petals keep drifting across the garden.
+   After the tap (is-opening): the words lift away · 0.7 the screen fades into the invitation. */
+
+.cr-root {
+  --cr-red: #8b1424;
+  --cr-ink: #3a2224;
+  --cr-gold: #a8823a;
+  --cr-line: rgba(168, 130, 58, 0.55);
+}
+
+.cr-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.32em; text-transform: uppercase; color: var(--ei-accent-text); }
+.cr-eyebrow.is-local { letter-spacing: normal; text-transform: none; font-size: 14px; }
+.cr-amp { font-family: var(--ei-heading-font); font-style: italic; font-weight: 400; color: var(--cr-gold); }
+.cr-rule { display: block; width: 130px; height: 1.5px; margin: 16px auto; background: linear-gradient(90deg, transparent, #b8913f 20%, #ecd08e 50%, #b8913f 80%, transparent); }
+
+/* ================================================================ opening */
+.cr-opening {
+  position: fixed;
+  inset: var(--ei-top, 0px) 0 0 0;
+  z-index: 50;
+  overflow: hidden;
+  text-align: center;
+  background: #4a0d16;
+  container-type: size;
+}
+.cr-opening.is-leaving { animation: cr-leave 0.8s ease forwards; pointer-events: none; }
+@keyframes cr-leave { to { opacity: 0; visibility: hidden; } }
+
+/* the rose garden, sized to cover the screen; the words are placed in its sky */
+.cr-scene {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, calc(100cqh * 1086 / 1448));
+  aspect-ratio: 1086 / 1448;
+  translate: -50% -50%;
+  background: var(--cr-path) center / 100% 100% no-repeat;
+  container-type: size;
+}
+/* the low sun at the end of the path, gently breathing */
+.cr-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 45% 30% at 50% 52%, rgba(255, 226, 160, 0.45), transparent 70%); mix-blend-mode: screen; animation: cr-glow 5s ease-in-out infinite alternate; }
+@keyframes cr-glow { from { opacity: 0.5; } to { opacity: 1; } }
+
+.cr-words {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 58%;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9cqh;
+}
+.cr-words::before { content: ''; position: absolute; inset: -18% -22%; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgba(255, 238, 205, 0.82), rgba(255, 238, 205, 0.5) 55%, transparent); }
+.cr-words .cr-eyebrow { color: #7a3a22; text-shadow: 0 0 12px rgba(255, 240, 210, 0.9); }
+.cr-open-names { display: flex; flex-direction: column; align-items: center; margin: 0.2cqh 0 0; font-family: var(--ei-names-font); color: var(--cr-red); font-size: clamp(34px, 6.6cqh, 72px); line-height: 1.02; overflow-wrap: anywhere; text-shadow: 0 1px 0 rgba(255, 240, 215, 0.8), 0 0 18px rgba(255, 236, 200, 0.85); }
+.cr-open-names .cr-amp { font-size: 0.5em; line-height: 1.3; }
+.cr-open-names:lang(si), .cr-open-names:lang(ta) { font-size: clamp(22px, 4cqh, 42px); line-height: 1.4; }
+.cr-words .cr-rule { margin: 0.6cqh auto 0; }
+.cr-open-date { font-family: var(--ei-heading-font); font-size: clamp(12px, 1.7cqh, 18px); font-weight: 700; letter-spacing: 0.26em; text-transform: uppercase; color: #5a1a1f; text-shadow: 0 0 12px rgba(255, 240, 210, 0.9); }
+.cr-open-date.is-local { letter-spacing: normal; text-transform: none; font-size: clamp(14px, 1.9cqh, 19px); }
+.cr-open-btn { margin-top: 1.4cqh; padding: 12px 30px; border-radius: 9999px; border: 1px solid #e2c98b; background: linear-gradient(135deg, #a3192c, #6e0d1a 60%, #8f1526); color: #fff3df; font-size: 11.5px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; white-space: nowrap; box-shadow: 0 0 0 3px rgba(226, 201, 139, 0.35), 0 12px 24px -12px rgba(80, 10, 20, 0.8); transition: filter 0.3s; }
+.cr-open-btn:hover, .cr-open-btn:focus-visible { filter: brightness(1.12); }
+.cr-open-btn:disabled { cursor: default; }
+
+/* a wide view on wider screens */
+@media (min-aspect-ratio: 1/1) {
+  .cr-scene { width: max(100%, calc(100cqh * 1672 / 941)); aspect-ratio: 1672 / 941; background-image: var(--cr-path-wide); }
+  .cr-glow { background: radial-gradient(ellipse 30% 30% at 50% 50%, rgba(255, 226, 160, 0.45), transparent 70%); }
+  .cr-words { width: 40%; gap: 1.1cqh; }
+  .cr-open-names { font-size: clamp(34px, 8cqh, 80px); }
+  .cr-open-names:lang(si), .cr-open-names:lang(ta) { font-size: clamp(22px, 5cqh, 48px); }
+  .cr-open-date { font-size: clamp(12px, 2cqh, 18px); }
+}
+
+.cr-step { opacity: 0; }
+.is-ready .cr-step { animation: cr-step 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.is-ready .cr-step.s1 { animation-delay: 2.4s; }
+.is-ready .cr-step.s2 { animation-delay: 2.7s; }
+.is-ready .cr-step.s3 { animation-delay: 2.95s; }
+.is-ready .cr-step.s4 { animation-delay: 3.2s; }
+.is-ready .cr-step.s5 { animation-delay: 3.5s; }
+.is-ready .cr-step.s6 { animation-delay: 3.9s; }
+@keyframes cr-step { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+.is-opening .cr-words { transition: opacity 0.6s ease, transform 0.6s ease; opacity: 0; transform: translateY(-12px); }
+.cr-words::before { opacity: 0; }
+.is-ready .cr-words::before { animation: cr-fade-in 1.4s ease 2.2s forwards; }
+@keyframes cr-fade-in { to { opacity: 1; } }
+
+/* the velvet cover and the petals strewn on it */
+.cr-cover { position: absolute; inset: 0; z-index: 3; background-size: 600px auto; box-shadow: inset 0 0 120px rgba(20, 0, 5, 0.6); pointer-events: none; }
+.is-ready .cr-cover { animation: cr-melt 1.2s ease 1.3s forwards; }
+@keyframes cr-melt { to { opacity: 0; visibility: hidden; } }
+.cr-strewn { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.cr-strewn img { position: absolute; height: auto; max-width: none; transform: rotate(var(--r)); filter: drop-shadow(0 4px 5px rgba(30, 0, 5, 0.45)); }
+.is-ready .cr-strewn img { animation: cr-blow 1.6s cubic-bezier(0.45, 0, 0.6, 1) var(--delay) forwards; }
+@keyframes cr-blow {
+  0% { transform: translate(0, 0) rotate(var(--r)); }
+  20% { transform: translate(-1vw, 1vh) rotate(calc(var(--r) - 12deg)); }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--r) + var(--spin))); opacity: 0.2; visibility: hidden; }
+}
+
+/* loose petals drifting across the garden afterwards */
+.cr-drift { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.cr-drift img { position: absolute; left: -8%; height: auto; max-width: none; opacity: 0; filter: drop-shadow(0 3px 3px rgba(60, 10, 10, 0.3)); }
+.is-ready .cr-drift img { animation: cr-drift var(--d) linear var(--delay) infinite; }
+@keyframes cr-drift {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  8% { opacity: 0.95; }
+  50% { transform: translate(55vw, 22vh) rotate(200deg); }
+  90% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(115vw, 38vh) rotate(380deg); }
+}
+
+/* ================================================================ invitation */
+.cr-invite { position: relative; overflow-x: clip; padding: 64px 18px 80px; background-color: #4a0d16; background-size: 600px auto; color: var(--ei-text); box-shadow: inset 0 0 160px rgba(20, 0, 5, 0.55); }
+.cr-invite.is-entering { animation: cr-fade 1s ease both; }
+@keyframes cr-fade { from { opacity: 0; } }
+
+/* an ivory card with a fine gold frame */
+.cr-card {
+  position: relative;
+  max-width: 540px;
+  margin: 0 auto 70px;
+  padding: 70px 26px 46px;
+  text-align: center;
+  background: linear-gradient(180deg, #fffaf1, #fbf2e4);
+  border-radius: 4px;
+  box-shadow: 0 2px 4px rgba(20, 0, 5, 0.35), 0 30px 60px -28px rgba(10, 0, 2, 0.8);
+}
+.cr-card::before { content: ''; position: absolute; inset: 11px; border: 1px solid var(--cr-line); outline: 1px solid rgba(168, 130, 58, 0.3); outline-offset: 4px; pointer-events: none; }
+.cr-card > * { position: relative; }
+/* a garland of crimson roses and gold leaves across the top of each card */
+.cr-garland { position: absolute !important; left: 50%; top: 0; width: min(88%, 400px); max-width: none; height: auto; translate: -50% -50%; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(40, 0, 8, 0.45)); }
+
+.cr-greeting { display: inline-block; margin: 0 0 12px; padding: 5px 16px; border-radius: 9999px; border: 1px solid var(--cr-line); color: var(--ei-accent-text); font-size: 13px; font-weight: 600; }
+.cr-blessing, .cr-hostline { margin: 12px auto 0; max-width: 26rem; font-family: var(--ei-heading-font); font-size: 17px; color: var(--ei-accent-text); }
+.cr-hostline { color: var(--ei-muted); font-style: italic; }
+.cr-names { margin-top: 10px; font-family: var(--ei-names-font); font-weight: 400; line-height: 1.08; color: var(--cr-red); overflow-wrap: break-word; }
+.cr-names > span { display: block; }
+.cr-name { font-size: clamp(44px, 12.5vw, 64px); animation: cr-step 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.cr-names .cr-amp { font-size: clamp(22px, 6vw, 28px); line-height: 1.5; }
+.cr-name .ei-parents { font-family: var(--ei-heading-font); font-size: 15px; font-style: italic; line-height: 1.5; color: var(--ei-muted); }
+.cr-names:lang(si) .cr-name, .cr-names:lang(ta) .cr-name { font-size: clamp(28px, 8.5vw, 42px); line-height: 1.35; }
+.cr-message { max-width: 25rem; margin: 0 auto; font-family: var(--ei-heading-font); font-size: 19px; line-height: 1.6; color: var(--ei-muted); }
+
+.cr-photos { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); }
+.cr-photo img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; box-shadow: 0 0 0 1px var(--cr-line), 0 0 0 5px #fffaf1, 0 0 0 6px rgba(168, 130, 58, 0.35); }
+.cr-photos.count-1 { grid-template-columns: 1fr; }
+.cr-photos.count-1 .cr-photo { max-width: 340px; width: 100%; margin: 0 auto; }
+.cr-photos.count-3 .cr-photo:last-child,
+.cr-photos.count-5 .cr-photo:last-child { grid-column: 1 / -1; }
+.cr-photos.count-3 .cr-photo:last-child img,
+.cr-photos.count-5 .cr-photo:last-child img { aspect-ratio: 16 / 9; }
+
+.cr-closing { margin-top: 30px; }
+.cr-sign { font-family: var(--ei-names-font); font-size: 38px; color: var(--cr-red); }
+.cr-sign .cr-amp { font-size: 0.6em; }
+.cr-invite:not(:lang(en)) .cr-sign { font-size: 24px; }
+.cr-card .dl-cel-label:not(.is-local) { white-space: nowrap; gap: 10px; }
+.cr-card .dl-cel-label span { min-width: 14px; }
+
+/* ================================================================ thumbnails & reduced motion */
+.is-poster .cr-opening { position: absolute; inset: 0; }
+.is-poster .cr-opening *, .is-poster .cr-opening { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+.is-poster .cr-drift { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-opening *, .cr-opening { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .cr-drift { display: none; }
+  .cr-glow { animation: none; }
+  .cr-name, .cr-invite.is-entering { animation: none; }
+}

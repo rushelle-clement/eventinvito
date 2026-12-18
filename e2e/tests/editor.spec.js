@@ -72,6 +72,9 @@ test.describe('Invitation editor', () => {
     await expect(page.getByRole('heading', { name: 'Ready to publish' })).toHaveCount(0)
     await expect(page.locator('[style*="Sample"]')).toHaveCount(1) // the Sample mark, on the preview only
     await page.goto(`/invitations/${id}/preview`)
+    // on a computer the preview starts in a phone; the mark is on the invitation inside it
+    await expect(page.frameLocator('iframe[title="Invitation preview on a phone"]').locator('[style*="Sample"]')).toHaveCount(1)
+    await page.getByRole('button', { name: 'Desktop', exact: true }).click()
     await expect(page.locator('[style*="Sample"]')).toHaveCount(1)
   })
 

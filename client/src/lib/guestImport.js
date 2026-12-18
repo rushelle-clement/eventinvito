@@ -12,6 +12,12 @@ export const MAX_ROWS = 1000
 export const FIELDS = [
   { key: 'name', label: 'Guest name', required: true, aliases: ['guest name', 'name', 'full name', 'guest', 'guest full name', 'nama', 'නම', 'பெயர்'] },
   { key: 'displayName', label: 'Name on invitation', aliases: ['name on invitation', 'name on the invitation', 'display name', 'invitation name', 'sinhala name', 'name in sinhala', 'ආරාධිත නම', 'ආරාධනාවේ නම'] },
+  // How many people the invitation is for (a family of 4…); empty means 1
+  {
+    key: 'guestCount',
+    label: 'Number of guests',
+    aliases: ['number of guests', 'no of guests', 'no. of guests', 'guest count', 'guests', 'count', 'pax', 'number', 'no of people', 'number of people', 'people', 'headcount', 'අමුත්තන් ගණන', 'ගණන', 'விருந்தினர் எண்ணிக்கை', 'எண்ணிக்கை'],
+  },
   { key: 'phone', label: 'Phone number', aliases: ['phone', 'phone number', 'mobile', 'mobile number', 'whatsapp', 'whatsapp number', 'contact number', 'tel', 'telephone', 'දුරකථන', 'தொலைபேசி'] },
   // Email is off for now: nothing is sent by email yet. Put this line back to import emails again.
   // { key: 'email', label: 'Email address', aliases: ['email', 'email address', 'e-mail', 'mail'] },
@@ -105,6 +111,7 @@ export function buildRows(rows, mapping) {
       group: pick(cells, 'group'),
       notes: pick(cells, 'notes'),
       cardType: pick(cells, 'cardType'),
+      guestCount: pick(cells, 'guestCount'),
     }
   })
 }
@@ -117,30 +124,30 @@ export function buildRows(rows, mapping) {
 //   printed – everyone gets a printed card: no phone or Card type columns (Printed Cards)
 const TEMPLATES = {
   online: {
-    headers: ['Guest Name (required)', 'Name on Invitation (required)', 'Phone Number', 'Group', 'Notes'],
-    widths: [28, 28, 18, 22, 30],
+    headers: ['Guest Name (required)', 'Name on Invitation (required)', 'Number of Guests', 'Phone Number', 'Group', 'Notes'],
+    widths: [28, 28, 12, 18, 22, 30],
     rows: [
-      ['Amal Perera', 'Mr & Mrs Perera', '0771234567', "Groom's family", ''],
-      ['Kamala Silva', 'Mrs Kamala Silva', '0712345678', "Bride's family", 'Aunt'],
-      ['Ruwan Fernando', 'Mr Ruwan Fernando', '+94763456789', 'Office', ''],
+      ['Amal Perera', 'Mr & Mrs Perera and family', 4, '0771234567', "Groom's family", ''],
+      ['Kamala Silva', 'Mrs Kamala Silva', 1, '0712345678', "Bride's family", 'Aunt'],
+      ['Ruwan Fernando', 'Mr & Mrs Ruwan Fernando', 2, '+94763456789', 'Office', ''],
     ],
   },
   mixed: {
-    headers: ['Guest Name (required)', 'Name on Invitation (required)', 'Card Type', 'Phone Number', 'Group', 'Notes'],
-    widths: [28, 28, 14, 18, 22, 30],
+    headers: ['Guest Name (required)', 'Name on Invitation (required)', 'Number of Guests', 'Card Type', 'Phone Number', 'Group', 'Notes'],
+    widths: [28, 28, 12, 14, 18, 22, 30],
     rows: [
-      ['Amal Perera', 'Mr & Mrs Perera', 'Online', '0771234567', "Groom's family", ''],
-      ['Kamala Silva', 'Mrs Kamala Silva', 'Physical', '', "Bride's family", 'Aunt — printed card'],
-      ['Ruwan Fernando', 'Mr Ruwan Fernando', 'Online', '+94763456789', 'Office', ''],
+      ['Amal Perera', 'Mr & Mrs Perera and family', 4, 'Online', '0771234567', "Groom's family", ''],
+      ['Kamala Silva', 'Mrs Kamala Silva', 1, 'Physical', '', "Bride's family", 'Aunt — printed card'],
+      ['Ruwan Fernando', 'Mr & Mrs Ruwan Fernando', 2, 'Online', '+94763456789', 'Office', ''],
     ],
   },
   printed: {
-    headers: ['Guest Name (required)', 'Name on Invitation (required)', 'Group', 'Notes'],
-    widths: [28, 28, 22, 30],
+    headers: ['Guest Name (required)', 'Name on Invitation (required)', 'Number of Guests', 'Group', 'Notes'],
+    widths: [28, 28, 12, 22, 30],
     rows: [
-      ['Amal Perera', 'Mr & Mrs Perera', "Groom's family", ''],
-      ['Kamala Silva', 'Mrs Kamala Silva', "Bride's family", 'Aunt'],
-      ['Ruwan Fernando', 'Mr Ruwan Fernando', 'Office', ''],
+      ['Amal Perera', 'Mr & Mrs Perera and family', 4, "Groom's family", ''],
+      ['Kamala Silva', 'Mrs Kamala Silva', 1, "Bride's family", 'Aunt'],
+      ['Ruwan Fernando', 'Mr & Mrs Ruwan Fernando', 2, 'Office', ''],
     ],
   },
 }
@@ -181,8 +188,8 @@ export async function downloadTemplateXlsx(kind = 'online') {
   // The required columns stand out (the upload ignores the "(required)" when matching columns).
   // Name on Invitation is marked required in the template only; the upload still accepts it empty.
   const header = t.headers.map((value) => ({ value, fontWeight: 'bold', ...(value.includes('(required)') && { backgroundColor: '#F6E7B8' }) }))
-  // Phone numbers as text so Excel keeps the leading 0
-  const body = t.rows.map((r) => r.map((value) => ({ value, type: String })))
+  // Phone numbers as text so Excel keeps the leading 0; the number of guests as a number
+  const body = t.rows.map((r) => r.map((value) => (typeof value === 'number' ? { value, type: Number } : { value, type: String })))
   const blob = await writeExcelFile([header, ...body], { columns: t.widths.map((width) => ({ width })) }).toBlob()
   download(blob, 'eventinvito-guest-template.xlsx')
 }
@@ -204,10 +211,10 @@ export function downloadReport(analysedRows, rawRows, filename, { onlyLeftOut = 
   const rawByRow = new Map(rawRows.map((r) => [r.row, r]))
   const list = analysedRows.filter((r) => (onlyLeftOut ? r.action === 'skip' || r.action === 'exclude' : r.action !== 'add' || describe(r)))
   const rows = [
-    ['Row', 'Guest Name', 'Name on Invitation', 'Phone Number', 'Email Address', 'Notes', 'Result', 'Details'],
+    ['Row', 'Guest Name', 'Name on Invitation', 'Number of Guests', 'Phone Number', 'Email Address', 'Notes', 'Result', 'Details'],
     ...list.map((r) => {
       const raw = rawByRow.get(r.row) || r.values
-      return [r.row, raw.name, raw.displayName || '', raw.phone, raw.email, raw.notes, label[r.action], describe(r)]
+      return [r.row, raw.name, raw.displayName || '', raw.guestCount ?? '', raw.phone, raw.email, raw.notes, label[r.action], describe(r)]
     }),
   ]
   download(new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' }), filename)

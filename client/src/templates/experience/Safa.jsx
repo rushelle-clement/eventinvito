@@ -18,7 +18,7 @@ import MusicButton from './MusicButton'
 import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } from './shared'
 import { formatDate } from '../strings'
 import './safa.css'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 // After the tap (ms): the star turns, then the screen fades into the invitation
@@ -280,15 +280,13 @@ export default function Safa({ invitation, guestName, rsvp, music, t, lang, star
                 </Reveal>
                 <h1 ref={headingRef} tabIndex={-1} className="sf-names outline-none">
                   <span className="sf-name" style={{ animationDelay: '0.3s' }}>
-                    <Parents text={invitation.partnerOneParents} />
-                    {one}
+                    <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                   </span>
                   <span className="sf-amp" style={{ animationDelay: '0.6s' }}>
                     {t.and}
                   </span>
                   <span className="sf-name" style={{ animationDelay: '0.8s' }}>
-                    <Parents text={invitation.partnerTwoParents} />
-                    {two}
+                    <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                   </span>
                 </h1>
                 <span className="sf-rule" aria-hidden="true">

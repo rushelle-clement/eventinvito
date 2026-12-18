@@ -11,6 +11,8 @@ import { sampleGuestName } from '../templates/strings'
 import Loader from '../components/Loader'
 import SampleWatermark from '../components/SampleWatermark'
 import { useAuth } from '../context/AuthContext'
+import { DeviceSwitch, PhoneFrame } from '../components/PreviewDevice'
+import { isFramed, useDeviceView } from '../lib/previewDevice'
 
 const BAR_HEIGHT = 56
 
@@ -21,6 +23,16 @@ export default function InvitationPreview() {
   const [invitation, setInvitation] = useState(null)
   const [error, setError] = useState('')
   const [run, setRun] = useState(0) // changing this replays the opening
+  // On a computer it starts in a phone (most guests open it on one); "Desktop" shows it full width
+  const framed = isFramed(params)
+  const { view, setView, canChoose } = useDeviceView(framed)
+  // the phone reloads with the new guest name once typing pauses, not on every letter
+  const typed = params.get('guest')
+  const [phoneGuest, setPhoneGuest] = useState(typed)
+  useEffect(() => {
+    const id = setTimeout(() => setPhoneGuest(typed), 600)
+    return () => clearTimeout(id)
+  }, [typed])
 
   useEffect(() => {
     api(`/invitations/${id}`)
@@ -46,6 +58,19 @@ export default function InvitationPreview() {
   }
 
   const guest = params.get('guest') ?? sampleGuestName(invitation.language)
+  const agendaHref = invitation.agendaVisible && invitation.limits?.agenda && invitation.agenda?.length ? `/invitations/${id}/preview/agenda` : ''
+  // A Premium design without its package yet: marked as a sample until it's paid for
+  const watermark = invitation.tier !== 'free' && !invitation.printed && !invitation.paid && !invitation.plan && user?.role !== 'admin'
+
+  // The page inside the phone: just the invitation, as a guest's phone shows it
+  if (framed) {
+    return (
+      <>
+        <InvitationExperience invitation={invitation} guestName={guest.trim()} agendaHref={agendaHref} />
+        {watermark && <SampleWatermark fixed />}
+      </>
+    )
+  }
 
   return (
     <>
@@ -57,7 +82,8 @@ export default function InvitationPreview() {
           <button type="button" onClick={() => setRun((n) => n + 1)} className="btn-secondary shrink-0 px-3 py-1.5 text-body-sm">
             <RotateCcw size={15} aria-hidden="true" /> <span className="hidden sm:inline">Replay opening</span>
           </button>
-          <p className="hidden flex-1 truncate text-center text-body-sm text-on-surface-variant md:block">
+          {canChoose && <DeviceSwitch view={view} onChange={setView} />}
+          <p className="hidden flex-1 truncate text-center text-body-sm text-on-surface-variant lg:block">
             Preview — {invitation.status === 'published' ? 'guests see this through their personal links' : 'guests can’t see this until it’s published'}
           </p>
           <label className="ml-auto flex min-w-0 items-center gap-2 text-body-sm text-on-surface-variant">
@@ -73,16 +99,26 @@ export default function InvitationPreview() {
         </div>
       </div>
 
-      <InvitationExperience
-        key={run}
-        invitation={invitation}
-        guestName={guest.trim()}
-        topOffset={BAR_HEIGHT}
-        // the "Day plan" button, as guests will see it (only when it's switched on and in the package)
-        agendaHref={invitation.agendaVisible && invitation.limits?.agenda && invitation.agenda?.length ? `/invitations/${id}/preview/agenda` : ''}
-      />
-      {/* A Premium design without its package yet: marked as a sample until it's paid for */}
-      {invitation.tier !== 'free' && !invitation.printed && !invitation.paid && !invitation.plan && user?.role !== 'admin' && <SampleWatermark fixed topOffset={BAR_HEIGHT} />}
+      {view === 'mobile' ? (
+        <PhoneFrame
+          key={run}
+          src={`/invitations/${id}/preview?frame=1&guest=${encodeURIComponent(phoneGuest ?? guest)}`}
+          topOffset={BAR_HEIGHT}
+          title="Invitation preview on a phone"
+        />
+      ) : (
+        <>
+          <InvitationExperience
+            key={run}
+            invitation={invitation}
+            guestName={guest.trim()}
+            topOffset={BAR_HEIGHT}
+            // the "Day plan" button, as guests will see it (only when it's switched on and in the package)
+            agendaHref={agendaHref}
+          />
+          {watermark && <SampleWatermark fixed topOffset={BAR_HEIGHT} />}
+        </>
+      )}
     </>
   )
 }

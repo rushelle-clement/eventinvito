@@ -12,7 +12,7 @@ import Reveal from './Reveal'
 import MusicButton from './MusicButton'
 import { ceremonyList, galleryClass, initials, names, numericDate, runTimeline, timeRange } from './shared'
 import { formatDate } from '../strings'
-import { Blessing, Parents, InviteLine } from './Wording'
+import { Blessing, InviteLine, NameWithParents } from './Wording'
 import { guestNamedInLine, hasParentsLines } from '../wording'
 
 const REVEAL_AT = 1300
@@ -116,15 +116,13 @@ export default function ModernRomance({ invitation, guestName, rsvp, music, t, l
               )}
               <h1 ref={headingRef} tabIndex={-1} className="mr-names outline-none">
                 <span className="mr-name" style={{ animationDelay: '0.3s' }}>
-                  <Parents text={invitation.partnerOneParents} />
-                  {one}
+                  <NameWithParents parents={invitation.partnerOneParents} lang={invitation.language}>{one}</NameWithParents>
                 </span>
                 <span className="mr-amp" style={{ animationDelay: '0.6s' }}>
                   {t.and}
                 </span>
                 <span className="mr-name" style={{ animationDelay: '0.8s' }}>
-                  <Parents text={invitation.partnerTwoParents} />
-                  {two}
+                  <NameWithParents parents={invitation.partnerTwoParents} lang={invitation.language}>{two}</NameWithParents>
                 </span>
               </h1>
             </div>
