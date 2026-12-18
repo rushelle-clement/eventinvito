@@ -7,7 +7,8 @@
 // Tapping starts the music (if chosen) and the screen fades into the invitation.
 //
 // The invitation: ivory cards with fine gold frames on burgundy rose-damask velvet, each crowned
-// with a garland of crimson roses and gold leaves.
+// with a garland of crimson roses and gold leaves; between them the rose garden melts out of
+// the velvet across the full width.
 
 import { useEffect, useRef, useState } from 'react'
 import { EventDetails, OpenReply } from './DetailLayouts'
@@ -120,6 +121,12 @@ export default function RosePath({ invitation, guestName, rsvp, music, t, lang, 
     '--cr-path-wide': `url(${asset('path-wide.webp')})`,
   }
   const garland = <img src={asset('garland.webp')} alt="" aria-hidden="true" className="cr-garland" loading="lazy" />
+  // the rose garden melting out of the velvet between the cards, so it carries on as guests scroll
+  const banner = (name) => (
+    <Reveal variant="fade" className="cr-banner">
+      <img src={asset(`banner-${name}.webp`)} alt="" aria-hidden="true" loading="lazy" />
+    </Reveal>
+  )
 
   return (
     <div className="cr-root">
@@ -225,10 +232,14 @@ export default function RosePath({ invitation, guestName, rsvp, music, t, lang, 
             </Reveal>
           </section>
 
+          {banner('path')}
+
           <section className="cr-card">
             {garland}
             <EventDetails variant="printed" invitation={invitation} t={t} lang={lang} />
           </section>
+
+          {banner('lantern-left')}
 
           {photos.length > 0 && (
             <section className="cr-card" aria-label={t.ourMoments}>
@@ -246,6 +257,8 @@ export default function RosePath({ invitation, guestName, rsvp, music, t, lang, 
               </div>
             </section>
           )}
+
+          {photos.length > 0 && banner('lantern-right')}
 
           <section className="cr-card cr-last">
             {garland}
