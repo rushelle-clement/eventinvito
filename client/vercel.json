@@ -16,7 +16,7 @@
       "destination": "https://eventinvito-api.onrender.com/api/invite/:token/share"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/).*)",
       "destination": "/index.html"
     }
   ],
