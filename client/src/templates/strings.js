@@ -7,9 +7,7 @@
 export const LANGUAGES = [
   { code: 'en', label: 'English', locale: 'en-GB' },
   { code: 'si', label: 'සිංහල (Sinhala)', locale: 'si-LK' },
-  // Tamil wording exists (existing Tamil invitations still display), but new invitations can't
-  // choose it until the translations have been checked — shown as "Coming soon" in the editor
-  { code: 'ta', label: 'தமிழ் (Tamil)', locale: 'ta-LK', comingSoon: true },
+  { code: 'ta', label: 'தமிழ் (Tamil)', locale: 'ta-LK' },
 ]
 
 export const STRINGS = {
@@ -142,12 +140,12 @@ export const STRINGS = {
     date: 'தேதி',
     time: 'நேரம்',
     venue: 'இடம்',
-    dressCode: 'ஆடை நெறி',
+    dressCode: 'உடை விதிமுறை',
     viewMap: 'வரைபடத்தில் காண்க',
-    rsvpBy: (date) => `${date} க்கு முன் உங்கள் வருகையை உறுதிப்படுத்தவும்`,
+    rsvpBy: (date) => `${date} க்கு முன் உங்கள் வருகையை உறுதிப்படுத்தவும்.`,
     rsvpPrompt: 'நீங்கள் கலந்துகொள்வீர்களா?',
-    accept: 'மகிழ்ச்சியுடன் வருகிறேன்',
-    decline: 'வருத்தத்துடன் வர இயலாது',
+    accept: 'மகிழ்ச்சியுடன் கலந்துகொள்கிறேன்',
+    decline: 'வர இயலாது',
     send: 'என் பதிலை அனுப்பு',
     sending: 'அனுப்புகிறது…',
     update: 'என் பதிலைப் புதுப்பி',
@@ -185,7 +183,7 @@ export const STRINGS = {
     pauseMusic: 'இசையை நிறுத்து',
     saveTheDate: 'தேதியைக் குறித்துக்கொள்ளுங்கள்',
     celebration: 'விழா',
-    kindlyReply: 'தயவுசெய்து பதிலளிக்கவும்',
+    kindlyReply: 'தயவுசெய்து உங்கள் வருகையை உறுதிப்படுத்தவும்',
     scrollDown: 'கீழே செல்லவும்',
     endedTitle: 'இந்த அழைப்பிதழ் நிறைவடைந்தது',
     endedMessage: (couple) => `${couple} அவர்களுடன் கொண்டாடியதற்கு நன்றி. இந்த அழைப்பிதழ் இனி கிடைக்காது.`,

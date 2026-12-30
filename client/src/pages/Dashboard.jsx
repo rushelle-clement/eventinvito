@@ -18,7 +18,7 @@ import PublishStatus from '../components/PublishStatus'
 import { siteUrl } from '../lib/siteUrl'
 import { qrInitials } from '../lib/qrStrings'
 import { drawQr } from '../lib/qrImage'
-import { PLAN_NAMES, packageOf, upgradeHref, upgradesFor } from '../lib/packages'
+import { PLAN_NAMES, PRINTED, packageOf, printedPackage, upgradeHref, upgradesFor } from '../lib/packages'
 import UpgradeModal from '../components/UpgradeModal'
 import { useSiteConfig } from '../lib/siteConfig'
 import ContactLine from '../components/ContactLine'
@@ -26,7 +26,8 @@ import PaymentSteps from '../components/PaymentSteps'
 
 // One invitation's package: its name, a request waiting for payment, or a way to upgrade it (drafts
 // too). A draft that can't be published yet (the free card is used, or it has a Premium design) says
-// so and offers its package right here. Printed cards pay for their own package (Rs. 1,000).
+// so and offers its package right here. Printed cards pay for their own package (Rs. 1,000 for 75
+// guests, Rs. 20 for each one more).
 function InvitationPackage({ inv, user, onChange }) {
   const { contact } = useSiteConfig()
   const [open, setOpen] = useState(false)
@@ -36,7 +37,11 @@ function InvitationPackage({ inv, user, onChange }) {
   if (!plan || inv.finished || inv.ended) return null
   const printedPaid = inv.printed && (inv.paid || inv.plan === 'printed')
   const options = inv.printed ? (printedPaid ? [] : [packageOf('printed')]) : upgradesFor(plan)
-  const waiting = packageOf(inv.requestedPlan)
+  // Printed cards: the package for the guests they asked for (more guests on paid cards: only the extra ones)
+  const waiting =
+    inv.printed && inv.requestedPlan === 'printed'
+      ? printedPackage(inv.requestedPrintedGuests, printedPaid ? inv.printedGuests || PRINTED.included : 0)
+      : packageOf(inv.requestedPlan)
   const asked = inv.requestedDesign
   const name = inv.partnerOne || inv.partnerTwo || inv.celebrant ? invitationTitle(inv) : 'my invitation'
   const payHref = waiting && upgradeHref(contact, waiting, asked ? `${name} (with the ${asked.name} design)` : name, user)
@@ -86,7 +91,7 @@ function InvitationPackage({ inv, user, onChange }) {
           )}
           <div className="min-w-0 flex-1">
             <p className="text-espresso">
-              <strong>{inv.printed ? 'Printed Cards' : `Upgrade to ${waiting.name}`}</strong> · {waiting.price} · waiting for payment
+              <strong>{inv.printed ? waiting.name : `Upgrade to ${waiting.name}`}</strong> · {waiting.price} · waiting for payment
             </p>
             <p className="mt-0.5 text-on-surface-variant">
               {asked
@@ -99,11 +104,9 @@ function InvitationPackage({ inv, user, onChange }) {
             <PaymentSteps className="mt-2" pkg={waiting} invitationName={asked ? `${name} (with the ${asked.name} design)` : name} printed={inv.printed} />
             {!payHref && <ContactLine className="mt-2 text-body-sm" />}
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              {!inv.printed && (
-                <button type="button" className="font-semibold text-gold-text underline underline-offset-4" onClick={() => setOpen(true)} disabled={busy}>
-                  Change
-                </button>
-              )}
+              <button type="button" className="font-semibold text-gold-text underline underline-offset-4" onClick={() => setOpen(true)} disabled={busy}>
+                {inv.printed ? 'Change the number of guests' : 'Change'}
+              </button>
               <button type="button" className="font-semibold text-gold-text underline underline-offset-4" onClick={cancel} disabled={busy}>
                 Cancel
               </button>
@@ -116,7 +119,7 @@ function InvitationPackage({ inv, user, onChange }) {
           <p className="font-semibold text-espresso">{inv.printed ? 'To publish these printed cards, pay for them.' : 'To publish this invitation, choose a package.'}</p>
           <p className="mt-0.5 text-on-surface-variant">{credit.note}</p>
           <button type="button" className="btn-primary mt-2 px-4 py-1.5 text-body-sm" onClick={() => setOpen(true)}>
-            {inv.printed ? 'Pay for printed cards · Rs. 1,000' : 'Choose a package'}
+            {inv.printed ? 'Pay for printed cards · from Rs. 1,000' : 'Choose a package'}
           </button>
         </div>
       ) : (
@@ -124,6 +127,12 @@ function InvitationPackage({ inv, user, onChange }) {
           {options.length > 0 && (
             <button type="button" className="inline-flex items-center gap-1.5 text-left font-semibold text-gold-text underline-offset-4 hover:underline" onClick={() => setOpen(true)}>
               <ArrowUpCircle size={15} aria-hidden="true" /> {upgradeLabel}
+            </button>
+          )}
+          {/* Paid printed cards: more guests at Rs. 20 each */}
+          {printedPaid && (
+            <button type="button" className="inline-flex items-center gap-1.5 text-left font-semibold text-gold-text underline-offset-4 hover:underline" onClick={() => setOpen(true)}>
+              <ArrowUpCircle size={15} aria-hidden="true" /> {inv.printedGuests || PRINTED.included} guests · add more (Rs. 20 each)
             </button>
           )}
           {canAddDesign && (
@@ -205,7 +214,7 @@ function PrintedModal({ onClose }) {
       <div className="space-y-4 px-5 py-5">
         <FormAlert>{error}</FormAlert>
         <p className="text-body-md text-on-surface-variant">
-          For invitations you print yourself. You get one QR code to put on every card; guests scan it, find their name and reply. Printed Cards is Rs. 1,000 per QR code, paid before you publish; drafts are free.
+          For invitations you print yourself. You get one QR code to put on every card; guests scan it, find their name and reply. Printed Cards is Rs. 1,000 per QR code with 75 guests included (Rs. 20 for each one more), paid before you publish; drafts are free.
         </p>
         <fieldset>
           <legend className="mb-2 text-label-md text-espresso uppercase">What are you celebrating?</legend>
@@ -222,7 +231,7 @@ function PrintedModal({ onClose }) {
           </div>
         </fieldset>
         <p className="rounded-lg bg-surface-container-low px-4 py-3 text-body-sm text-on-surface-variant">
-          Drafts are free. Before publishing, you pay for these printed cards (Rs. 1,000 for one QR code). Sending online invitations too? Premium Plus keeps paper-card and online guests on one guest list, with a QR code for the paper cards.
+          Drafts are free. Before publishing, you choose how many guests and pay for these printed cards (Rs. 1,000 for one QR code and 75 guests, Rs. 20 for each one more). Sending online invitations too? Premium Plus keeps paper-card and online guests on one guest list, with a QR code for the paper cards.
         </p>
       </div>
     </Modal>

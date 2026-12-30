@@ -1,5 +1,5 @@
 // Small pieces for the optional wording lines (see ../wording.js)
-import { inviteLineText, isArabic } from '../wording'
+import { inviteLineText, isArabic, parentsBeforeName } from '../wording'
 
 // The parents' line, shown above a partner's name (inside the names heading)
 export function Parents({ text, below = false }) {
@@ -8,9 +8,10 @@ export function Parents({ text, below = false }) {
 }
 
 // A partner's name with their parents' line ("Daughter of Mr. & Mrs. …"): under the name, except in
-// Sinhala, where the line is written to come before the name ("…ගේ ආදරණීය දියණිය අමායා")
+// Sinhala and Tamil, where the line is written to come before the name ("…ගේ ආදරණීය දියණිය අමායා",
+// "… தம்பதியரின் அன்பு மகள் பிரியங்கா")
 export function NameWithParents({ parents, lang, children }) {
-  if (lang === 'si') {
+  if (parentsBeforeName(lang)) {
     return (
       <>
         <Parents text={parents} />

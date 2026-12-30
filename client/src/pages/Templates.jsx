@@ -3,7 +3,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
-import { Eye, Search, Sparkles } from 'lucide-react'
+import { Eye, Search, Sparkles, Tag, X } from 'lucide-react'
 import TierBadge from '../components/TierBadge'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
@@ -11,8 +11,9 @@ import Modal from '../components/Modal'
 import FormAlert from '../components/FormAlert'
 import InvitationCard from '../templates/InvitationCard'
 import TemplateThumbnail from '../templates/TemplateThumbnail'
-import { getTheme, sampleInvitation } from '../templates/themes'
+import { getTheme, sampleInvitation, withSampleCountdown } from '../templates/themes'
 import { CATEGORIES, categoryOf, categoryOfDesign } from '../lib/categories'
+import { COLOURS, coloursOf } from '../lib/colours'
 import Loader from '../components/Loader'
 import SampleWatermark from '../components/SampleWatermark'
 
@@ -42,14 +43,18 @@ function matches(terms, fields) {
   return terms.every((term) => words.some((w) => w.startsWith(term)))
 }
 
-// Free and Premium designs spread evenly through the list (each keeps the server's order), so the
-// gallery doesn't open with a block of free cards. Always the same order, so coming back from a
-// preview finds every design where it was.
+// The designs placed at the very top (sort order below 1) come first, exactly in that order. After
+// them, Free and Premium designs spread evenly through the list (each keeps the server's order), so
+// the gallery doesn't open with a block of free cards. Always the same order, so coming back from
+// a preview finds every design where it was.
+const isTop = (t) => typeof t.sortOrder === 'number' && t.sortOrder < 1
 function mixed(list) {
   const custom = list.filter((t) => t.custom)
-  const free = list.filter((t) => !t.custom && t.tier === 'free')
-  const premium = list.filter((t) => !t.custom && t.tier !== 'free')
-  const out = [...custom]
+  const top = list.filter((t) => !t.custom && isTop(t))
+  const rest = list.filter((t) => !t.custom && !isTop(t))
+  const free = rest.filter((t) => t.tier === 'free')
+  const premium = rest.filter((t) => t.tier !== 'free')
+  const out = [...custom, ...top]
   let f = 0
   let p = 0
   while (f < free.length || p < premium.length) {
@@ -78,6 +83,7 @@ export default function Templates() {
   const category = CATEGORIES.find((c) => c.value === occasion)
   const plan = params.get('plan') || 'all'
   const query = params.get('q') || ''
+  const colour = COLOURS.find((c) => c.value === params.get('colour'))?.value || ''
   // Built from the address as it is right now, so quick changes (a filter, then typing) all stick
   const setFilter = (name, value, empty) => {
     const next = new URLSearchParams(window.location.search)
@@ -90,6 +96,8 @@ export default function Templates() {
   const setOccasion = (v) => setFilter('occasion', v, 'all')
   const setPlan = (v) => setFilter('plan', v, 'all')
   const setQuery = (v) => setFilter('q', v, '')
+  // picking the chosen colour again clears it
+  const setColour = (v) => setFilter('colour', v === colour ? '' : v, '')
   // How many designs are on the page: grows as the visitor scrolls. Coming back from a preview,
   // it's as many as before, so the page can scroll back to the same design.
   const [count, setCount] = useState(() => {
@@ -147,13 +155,14 @@ export default function Templates() {
     const list = templates.filter((t) => {
       if (category && !category.types.includes(t.eventType)) return false
       if (plan !== 'all' && (t.tier || 'premium') !== plan) return false
+      if (colour && !coloursOf(t).has(colour)) return false
       return matches(terms, [t.name, t.description, ...(t.styleTags || [])])
     })
     // Designs tagged with the search (e.g. "Red") come first, then the rest in their usual order
     if (!terms.length) return list
     const tagged = list.filter((t) => matches(terms, t.styleTags || []))
     return [...tagged, ...list.filter((t) => !tagged.includes(t))]
-  }, [templates, category, plan, query])
+  }, [templates, category, plan, query, colour])
   const shown = visible.slice(0, count)
   const hasMore = shown.length < visible.length
 
@@ -189,14 +198,22 @@ export default function Templates() {
   }
 
   return (
-    <div className="mx-auto max-w-[1200px] px-margin-mobile py-10 md:px-margin">
+    <div className="mx-auto max-w-[1400px] px-margin-mobile py-10 md:px-margin">
       <nav aria-label="Breadcrumb" className="text-label-sm text-on-surface-variant uppercase">
         Home <span className="mx-1">/</span> <span className="text-gold-text">Explore invitations</span>
       </nav>
-      <h1 className="mt-3 font-serif text-headline-lg-mobile text-espresso md:text-display">Find Your Perfect Invitation</h1>
-      <p className="mt-3 max-w-2xl text-body-lg text-on-surface-variant">
-        Pick a design, add your details, and preview it exactly as your guests will see it.
-      </p>
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <h1 className="mt-3 font-serif text-headline-lg-mobile text-espresso md:text-display">Find Your Perfect Invitation</h1>
+          <p className="mt-3 max-w-2xl text-body-lg text-on-surface-variant">
+            Pick a design, add your details, and preview it exactly as your guests will see it.
+          </p>
+        </div>
+        {/* the packages and their prices, on the home page */}
+        <Link to="/#pricing" className="btn-secondary shrink-0 self-start px-5 py-2.5 text-body-sm md:self-auto">
+          <Tag size={16} aria-hidden="true" /> View packages
+        </Link>
+      </div>
 
       {/* Ribbon: the custom design service (Signature) */}
       <Link
@@ -258,6 +275,44 @@ export default function Templates() {
             </button>
           ))}
         </div>
+        {/* Colour: one family at a time; "All" (or tapping the chosen colour again, which shows an ×) shows every colour */}
+        <div
+          className="-mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+          role="group"
+          aria-label="Colour"
+        >
+          <span className="mr-1 shrink-0 text-label-sm text-on-surface-variant uppercase">Colour</span>
+          <button
+            type="button"
+            onClick={() => setColour('')}
+            aria-pressed={!colour}
+            className={`flex shrink-0 items-center gap-2 rounded-full border py-1.5 pr-3.5 pl-2 text-body-sm whitespace-nowrap transition-colors ${
+              !colour ? 'border-espresso bg-espresso font-semibold text-white' : 'border-bone bg-ivory text-espresso hover:border-gold'
+            }`}
+          >
+            <span
+              className="h-4 w-4 shrink-0 rounded-full border border-black/10"
+              style={{ background: 'conic-gradient(#c0392b, #e8a33d, #f2e6c9, #6e9e6a, #3d6fa5, #8a5aa8, #c0392b)' }}
+              aria-hidden="true"
+            />
+            All
+          </button>
+          {COLOURS.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              onClick={() => setColour(c.value)}
+              aria-pressed={colour === c.value}
+              className={`flex shrink-0 items-center gap-2 rounded-full border py-1.5 pr-3.5 pl-2 text-body-sm whitespace-nowrap transition-colors ${
+                colour === c.value ? 'border-espresso bg-espresso font-semibold text-white' : 'border-bone bg-ivory text-espresso hover:border-gold'
+              }`}
+            >
+              <span className="h-4 w-4 shrink-0 rounded-full border border-black/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.15)]" style={{ background: c.swatch }} aria-hidden="true" />
+              {c.label}
+              {colour === c.value && <X size={14} className="-mr-1 shrink-0" aria-label="clear" />}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="mt-6">
@@ -274,6 +329,7 @@ export default function Templates() {
           <p className="mt-6 text-body-sm text-on-surface-variant" aria-live="polite">
             Showing {visible.length} design{visible.length === 1 ? '' : 's'}
             {category && <span className="text-on-surface-variant/80"> · {category.covers}</span>}
+            {colour && <span className="text-on-surface-variant/80"> · {COLOURS.find((c) => c.value === colour).label}</span>}
           </p>
 
           {visible.length === 0 ? (
@@ -290,7 +346,7 @@ export default function Templates() {
             </div>
           ) : (
             <>
-            <ul id="designs" className="mt-4 scroll-mt-24 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+            <ul id="designs" className="mt-4 scroll-mt-24 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {shown.map((t) => (
                 <li key={t.key} className="card flex flex-col overflow-hidden">
                   <div className="relative">
@@ -324,7 +380,7 @@ export default function Templates() {
                         onClick={rememberScroll}
                         className="btn-secondary !px-3 !py-2 text-body-sm"
                       >
-                        <Eye size={15} aria-hidden="true" /> Preview
+                        <Eye size={16} aria-hidden="true" className="shrink-0" /> Preview
                       </Link>
                       <button type="button" className="btn-primary !px-3 !py-2 text-body-sm" onClick={() => chooseDesign(t)} disabled={!!creating}>
                         {creating === t.key ? 'Creating…' : 'Use Design'}
@@ -369,7 +425,7 @@ export default function Templates() {
           <div className="relative p-4 sm:p-8" style={{ background: getTheme(previewing.key).page }}>
             <SampleWatermark />
             <InvitationCard
-              invitation={sampleInvitation(previewing.key, getTheme(previewing.key).occasion || 'wedding')}
+              invitation={withSampleCountdown(sampleInvitation(previewing.key, getTheme(previewing.key).occasion || 'wedding'))}
               templateKey={previewing.key}
               guestName="Amal Perera"
               className="mx-auto max-w-xl shadow-float"

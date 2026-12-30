@@ -13,13 +13,14 @@ import { CalendarDays, Clock, MapPin, Shirt } from 'lucide-react'
 import { getTheme } from './themes'
 import { STRINGS, formatDate, formatTime, stringsFor } from './strings'
 import { ceremonyList } from './experience/shared'
-import { guestNamedInLine, hasParentsLines, inviteLineText } from './wording'
+import { guestNamedInLine, hasParentsLines, inviteLineText, parentsBeforeName } from './wording'
 import StaticCard from './experience/StaticCard'
 import BirthdayCard from './experience/BirthdayCard'
 import CorporateCard from './experience/CorporateCard'
 import ChristmasCard from './experience/ChristmasCard'
 import { CorpLogo } from './experience/corporateShared'
 import { Blessing } from './experience/Wording'
+import Countdown from './experience/Countdown'
 
 function Ornament({ color, variant }) {
   if (variant === 'minimal') {
@@ -189,17 +190,17 @@ export default function InvitationCard({ invitation, templateKey, guestName, rsv
           ) : hasParents ? (
             <>
               <span className="block">
-                {invitation.language === 'si' && <ParentsLine text={invitation.partnerOneParents} theme={theme} />}
+                {parentsBeforeName(invitation.language) && <ParentsLine text={invitation.partnerOneParents} theme={theme} />}
                 {one}
-                {invitation.language !== 'si' && <ParentsLine text={invitation.partnerOneParents} theme={theme} below />}
+                {!parentsBeforeName(invitation.language) && <ParentsLine text={invitation.partnerOneParents} theme={theme} below />}
               </span>
               <span className="my-1 block text-[0.6em]" style={{ color: theme.accentText }}>
                 {t.and}
               </span>
               <span className="block">
-                {invitation.language === 'si' && <ParentsLine text={invitation.partnerTwoParents} theme={theme} />}
+                {parentsBeforeName(invitation.language) && <ParentsLine text={invitation.partnerTwoParents} theme={theme} />}
                 {two}
-                {invitation.language !== 'si' && <ParentsLine text={invitation.partnerTwoParents} theme={theme} below />}
+                {!parentsBeforeName(invitation.language) && <ParentsLine text={invitation.partnerTwoParents} theme={theme} below />}
               </span>
             </>
           ) : (
@@ -275,6 +276,11 @@ export default function InvitationCard({ invitation, templateKey, guestName, rsv
                       {c.venue}
                     </p>
                   )}
+                  {c.note && (
+                    <p className="text-[13px] italic" style={{ color: theme.muted }}>
+                      {c.note}
+                    </p>
+                  )}
                   {c.mapUrl && (
                     <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-[13px] font-semibold underline underline-offset-4" style={{ color: theme.accentText }}>
                       {t.viewMap}
@@ -286,8 +292,14 @@ export default function InvitationCard({ invitation, templateKey, guestName, rsv
           </div>
         )}
 
-        {/* RSVP area */}
+        {/* RSVP area (in the editor's preview, the countdown before it, when it's switched on;
+            on the guest's page it comes with the reply form) */}
         <div className="mx-auto mt-8 max-w-md">
+          {!rsvp && invitation.countdown && (
+            <div style={{ color: regal ? theme.accentText : theme.text, '--ei-accent-text': theme.accentText, '--ei-heading-font': theme.headingFont }}>
+              <Countdown invitation={invitation} lang={lang} />
+            </div>
+          )}
           <p className="text-[18px]" style={{ fontFamily: theme.headingFont, color: regal ? theme.accentText : theme.text }}>
             {t.rsvpPrompt}
           </p>

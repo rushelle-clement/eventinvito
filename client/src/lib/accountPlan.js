@@ -22,7 +22,7 @@ export function planOf(user) {
 }
 
 // Why a Printed Cards invitation's QR code is still locked, in words that fit the account.
-// Printed Cards is its own package (Rs. 1,000): Premium doesn't include a QR code at all, and
+// Printed Cards is its own package (Rs. 1,000 for 75 guests, Rs. 20 for each one more): Premium doesn't include a QR code at all, and
 // Premium Plus / Signature include one on their online invitations, not on a separate printed one.
 export function qrLockNote(user) {
   const plan = user?.plan || 'free'
@@ -30,18 +30,18 @@ export function qrLockNote(user) {
     const name = plan === 'plus' ? 'Premium Plus' : 'Signature'
     return {
       short: `Printed Cards is a separate package. Your ${name} invitations already have a QR code`,
-      long: `This is a Printed Cards invitation, a separate package (Rs. 1,000). Your ${name} package already includes a QR code on your online invitations: open one, mark paper-card guests as “Physical card”, and use its QR code page.`,
+      long: `This is a Printed Cards invitation, a separate package (from Rs. 1,000). Your ${name} package already includes a QR code on your online invitations: open one, mark paper-card guests as “Physical card”, and use its QR code page.`,
     }
   }
   if (plan === 'premium') {
     return {
       short: 'Printed cards need the Printed Cards package',
-      long: 'This is a Printed Cards invitation, a separate package (Rs. 1,000). On Premium Plus, the QR code comes with the online invitation itself: upgrade your online invitation to Premium Plus to use one there. You can add or import your guests now.',
+      long: 'This is a Printed Cards invitation, a separate package (from Rs. 1,000). On Premium Plus, the QR code comes with the online invitation itself: upgrade your online invitation to Premium Plus to use one there. You can add or import your guests now.',
     }
   }
   return {
     short: 'Ready once the Printed Cards package is paid for',
-    long: 'Your QR code is ready. You can download and print it once the Printed Cards package (Rs. 1,000) is paid for. You can add or import your guests now.',
+    long: 'Your QR code is ready. You can download and print it once the Printed Cards package (from Rs. 1,000) is paid for. You can add or import your guests now.',
   }
 }
 

@@ -1,7 +1,7 @@
 // What publishing an invitation needs, and whether it can be published now. Packages belong to
 // invitations: every account has one free card (one free invitation, a free design); any other
 // invitation needs its own package (an upgrade, paid and activated); printed cards need theirs
-// (Printed Cards, Rs. 1,000 per QR code). Shared by the editor, the dashboard and PublishStatus.
+// (Printed Cards, Rs. 1,000 per QR code with 75 guests, Rs. 20 for each one more). Shared by the editor, the dashboard and PublishStatus.
 // The server makes the real decision when Publish is pressed (invitationController.publishInvitation).
 //
 // `blocked`: it can't be published as it is. `buy`: it needs its own package (the couple chooses one
@@ -27,7 +27,7 @@ export function publishCredit({ printed = false, paid = false, paidKind = null, 
     if (requestedPlan === 'printed') return waiting
     if ((user?.printedCredits || 0) > 0) return { note: 'Publishing these printed cards uses your Printed Cards package.', blocked: false }
     return {
-      note: 'Printed Cards is Rs. 1,000 for one QR code. Pay for it, and you can publish these cards.',
+      note: 'Printed Cards is Rs. 1,000 for one QR code and 75 guests (Rs. 20 for each one more). Pay for it, and you can publish these cards.',
       blocked: true,
       buy: true,
       short: 'Pay for these printed cards to publish',

@@ -55,9 +55,9 @@ describe("Package rules (edge cases)", () => {
         const id = await draft(c.token);
         await ask(c.token, id, { plan: "premium" });
         await activate(id);
-        await Promise.all([importRows(c.token, id, rows(100)), importRows(c.token, id, rows(100, 100))]);
+        await Promise.all([importRows(c.token, id, rows(40)), importRows(c.token, id, rows(40, 40))]);
         const count = await guests(id);
-        assert.ok(count <= 150, `Premium has ${count} guests (limit 150)`);
+        assert.ok(count <= 50, `Premium has ${count} guests (limit 50)`);
     });
 
     it("counts the limit exactly: the last place can be filled, one more can't, and a removed guest frees a place", async () => {
@@ -81,7 +81,7 @@ describe("Package rules (edge cases)", () => {
         assert.equal((await api().post(`/api/invitations/${id}/guests`).set(auth(c.token)).send({ name: "G26" })).status, 403, "asking isn't paying");
         await activate(id);
         assert.equal((await api().post(`/api/invitations/${id}/guests`).set(auth(c.token)).send({ name: "G26" })).status, 201);
-        assert.equal((await get(c.token, id)).limits.guests, 150);
+        assert.equal((await get(c.token, id)).limits.guests, 50);
     });
 
     // ---- fields the editor never sends ----

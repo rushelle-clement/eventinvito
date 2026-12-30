@@ -8,7 +8,7 @@ const { LOGGED_FIELDS, checkPublishedLocks, recordPublishedChanges, rememberPubl
 const User = require("../models/User");
 const AppError = require("../utils/AppError");
 const { customDesignWaiting, KEPT_FOR_CUSTOM } = require("../utils/customDesigns");
-const { PAID, rank, bestCredit, limitsFor, invitationPlan, NAMES } = require("../utils/packages");
+const { PAID, rank, bestCredit, limitsFor, invitationPlan, NAMES, PRINTED, printedGuestsFrom, printedGuestsOf } = require("../utils/packages");
 const { MAX_AGENDA } = require("../models/Invitation");
 
 // Fields a couple may change through the API. Anything else in the request body is ignored,
@@ -210,6 +210,10 @@ function readChanges(body = {}, current = {}) {
         if (typeof body.agendaVisible !== "boolean") errors.agendaVisible = "Must be true or false.";
         else changes.agendaVisible = body.agendaVisible;
     }
+    if ("countdown" in body) {
+        if (typeof body.countdown !== "boolean") errors.countdown = "Must be true or false.";
+        else changes.countdown = body.countdown;
+    }
 
     // The RSVP deadline can't be after the event
     const eventDate = changes.eventDate ?? current.eventDate;
@@ -371,6 +375,11 @@ async function updateInvitation(req, res) {
     }
 
     if (Object.keys(errors).length) throw new AppError(400, "Please fix the highlighted fields.", errors);
+
+    // The countdown is part of Premium Plus and Signature. Switching it off is always allowed.
+    if (changes.countdown === true && !limitsFor(invitation, req.user).countdown) {
+        throw new AppError(403, "The countdown is part of Premium Plus and Signature. Upgrade this invitation to add it.", { countdown: "Part of Premium Plus and Signature." }, "needs_plus");
+    }
 
     // The day plan is part of Premium Plus and Signature. Clearing it or switching it off is always allowed.
     const addsAgenda = (changes.agenda && changes.agenda.length > 0) || changes.agendaVisible === true;
@@ -538,7 +547,7 @@ async function publishInvitation(req, res) {
 const NEEDS_PRINTED = () =>
     new AppError(
         403,
-        "Printed cards with a QR code are the Printed Cards package (Rs. 1,000 per QR code). Pay for it for these cards to publish them.",
+        "Printed cards with a QR code are the Printed Cards package (Rs. 1,000 for up to 75 guests, Rs. 20 for each one more). Pay for it for these cards to publish them.",
         undefined,
         "needs_printed"
     );
@@ -555,6 +564,8 @@ async function publishPrinted(req, res, invitation) {
         invitation.creditUsed = true;
         invitation.creditKind = "printed";
         invitation.plan = "printed";
+        // A Printed Cards credit from before guest counts: the 75 it includes
+        if (charged === "printed-credit") invitation.printedGuests = Math.max(PRINTED.included, invitation.printedGuests || 0);
     }
     invitation.status = "published";
     invitation.publishedAt ??= new Date();
@@ -580,12 +591,25 @@ async function requestUpgrade(req, res) {
     const invitation = await findOwned(req);
     const plan = req.body?.plan;
     if (invitation.printed) {
-        // Printed cards: their package is paid per invitation, and can't be upgraded to online cards
+        // Printed cards: their package is paid per invitation, and can't be upgraded to online cards.
+        // The couple chooses how many guests: 75 included, Rs. 20 for each one more. Once paid, they
+        // can ask for more guests the same way (they pay only for the extra ones).
         if (plan !== "printed") {
             throw new AppError(400, "Printed Cards is a separate package for paper cards only, so it can't be upgraded. For paper and online together, choose Premium Plus for an online invitation.", undefined, "printed_only");
         }
-        if (invitation.plan === "printed" || invitation.isPaid()) throw new AppError(400, "These printed cards are already paid for.", undefined, "already_paid");
+        const guests = req.body?.guests === undefined ? PRINTED.included : printedGuestsFrom(req.body.guests);
+        if (!guests) {
+            throw new AppError(400, `Choose from ${PRINTED.included} to ${PRINTED.max} guests.`, { guests: `A whole number from ${PRINTED.included} to ${PRINTED.max}.` });
+        }
+        const paid = invitation.plan === "printed" || invitation.isPaid();
+        if (paid) {
+            const current = printedGuestsOf(invitation);
+            if (guests <= current) {
+                throw new AppError(400, `These printed cards are already paid for ${current} guests. To add more, choose a number above ${current}.`, { guests: `More than ${current}.` }, "already_paid");
+            }
+        }
         invitation.requestedPlan = "printed";
+        invitation.requestedPrintedGuests = guests;
         invitation.requestedDesign = undefined;
         await invitation.save();
         return res.json({ success: true, invitation: invitation.toOwnerJSON(req.user) });
@@ -622,6 +646,7 @@ async function cancelUpgrade(req, res) {
     const invitation = await findOwned(req);
     invitation.requestedPlan = undefined;
     invitation.requestedDesign = undefined;
+    invitation.requestedPrintedGuests = undefined;
     await invitation.save();
     res.json({ success: true, invitation: invitation.toOwnerJSON(req.user) });
 }

@@ -78,6 +78,8 @@ templateSchema.methods.toPublicJSON = function (viewer) {
         languageSupport: this.languageSupport,
         tier: this.tier,
         version: this.version,
+        // the gallery keeps designs placed at the very top (below 1) first, in this order
+        sortOrder: this.sortOrder,
     };
 };
 

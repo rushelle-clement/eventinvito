@@ -21,8 +21,8 @@ describe("Packages", () => {
         const id = await createInvitation(plus.token);
         const { limits } = (await get(plus.token, id)).body.invitation;
         assert.deepEqual(limits, {
-            plan: "plus", planName: "Premium Plus", guests: 300, photos: 6, ownMusic: true, export: true, agenda: true,
-            rsvpDeadline: true, openDetails: true, visitDetails: true, import: true, groups: true, groupStats: true, bulkGroups: true, qrRsvp: true, onlineCards: true,
+            plan: "plus", planName: "Premium Plus", guests: 100, photos: 6, ownMusic: true, export: true, agenda: true,
+            rsvpDeadline: true, openDetails: true, visitDetails: true, import: true, groups: true, groupStats: true, bulkGroups: true, qrRsvp: true, onlineCards: true, countdown: true,
         });
 
         // A free design on an account with its free card left is a Simple Card
@@ -32,8 +32,8 @@ describe("Packages", () => {
         const premium = await registerUser("Premium couple", { plan: "premium" });
         const p = (await get(premium.token, await createInvitation(premium.token))).body.invitation.limits;
         assert.deepEqual(p, {
-            plan: "premium", planName: "Premium", guests: 150, photos: 3, ownMusic: false, export: true, agenda: false,
-            rsvpDeadline: true, openDetails: true, visitDetails: false, import: true, groups: true, groupStats: true, bulkGroups: true, qrRsvp: false, onlineCards: true,
+            plan: "premium", planName: "Premium", guests: 50, photos: 3, ownMusic: false, export: true, agenda: false,
+            rsvpDeadline: true, openDetails: true, visitDetails: false, import: true, groups: true, groupStats: true, bulkGroups: true, qrRsvp: false, onlineCards: true, countdown: false,
         });
     });
 
@@ -93,11 +93,11 @@ describe("Packages", () => {
         assert.equal((await api().post(`/api/invitations/${xid}/guests/group`).set(auth(plus.token)).send({ guestIds: [c.id], group: "Family" })).status, 200);
     });
 
-    it("allows 150 guests on Premium, 300 on Premium Plus and 500 on Signature", async () => {
+    it("allows 50 guests on Premium, 100 on Premium Plus and 200 on Signature", async () => {
         for (const [plan, limit] of [
-            ["premium", 150],
-            ["plus", 300],
-            ["signature", 500],
+            ["premium", 50],
+            ["plus", 100],
+            ["signature", 200],
         ]) {
             const couple = await registerUser(`${plan} couple`, { plan });
             const id = await createInvitation(couple.token);
@@ -128,7 +128,7 @@ describe("Packages", () => {
         const me = await api().get("/api/auth/me").set(auth(couple.token));
         assert.equal(me.body.user.publishCredits, 0);
         assert.equal(me.body.user.plan, "premium");
-        assert.equal((await get(couple.token, id)).body.invitation.limits.guests, 150);
+        assert.equal((await get(couple.token, id)).body.invitation.limits.guests, 50);
     });
 
     it("creates accounts on the admin page with their free card (packages are bought per invitation)", async () => {

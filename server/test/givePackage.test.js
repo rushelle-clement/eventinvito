@@ -57,7 +57,7 @@ describe("Giving a package (admin)", () => {
         assert.equal(res.status, 200);
         assert.equal(res.body.invitation.package, "premium");
         assert.deepEqual(res.body.invitation.canGive, ["plus", "signature"]);
-        assert.equal((await limits(c.token, id)).guests, 150);
+        assert.equal((await limits(c.token, id)).guests, 50);
         assert.equal((await publish(c.token, id)).status, 200);
     });
 

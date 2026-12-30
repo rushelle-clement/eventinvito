@@ -1,0 +1,187 @@
+/* Temple Lake (tlk-). Powder-blue dawn sky, lotus pink, warm temple stone.
+   Opening timeline (seconds, from when the pictures have loaded): 0–1.6 the white mist veil thins ·
+   0.3–4 two banks of mist drift apart and settle to a faint haze over the water · 1.8 a soft glow in
+   the middle of the screen, where the words appear · 1.9 Lord Ganesha's emblem · 2.3 "To <guest>" (or "You are invited") · 2.6–3.1 the names · 3.4 the date and venue ·
+   3.9 "Open Invitation".
+   After the tap (is-opening): the words lift away · 0.7 the screen fades into the invitation. */
+
+.tlk-root, .tlk-invite {
+  --tlk-ink: #2f2b45;
+  --tlk-pink: #b0456d;
+  --tlk-stone: #9a7a52;
+  --tlk-line: rgba(176, 69, 109, 0.28);
+}
+
+.tlk-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ei-accent-text); }
+.tlk-eyebrow.is-local { letter-spacing: normal; text-transform: none; font-size: 14px; }
+.tlk-amp { font-family: 'Great Vibes', var(--ei-heading-font); font-weight: 400; color: var(--tlk-pink); }
+.tlk-rule { display: block; width: 120px; height: 1px; margin: 16px auto; background: linear-gradient(90deg, transparent, rgba(176, 69, 109, 0.55), transparent); }
+/* Lord Ganesha: the line drawing as a mask, filled with the design's colour */
+.tlk-emblem { display: block; width: 64px; aspect-ratio: 370 / 560; margin: 0 auto; background: var(--tlk-ink); -webkit-mask: var(--tlk-emblem) center / contain no-repeat; mask: var(--tlk-emblem) center / contain no-repeat; }
+
+/* ================================================================ opening */
+.tlk-opening {
+  /* the words are sized to the screen's height, so the whole group fits on any screen */
+  --tlk-u: 0.42cqh;
+  position: fixed;
+  inset: var(--ei-top, 0px) 0 0 0;
+  z-index: 50;
+  overflow: hidden;
+  text-align: center;
+  background: #dfe6f7;
+  container-type: size;
+}
+.tlk-opening.is-leaving { animation: tlk-leave 0.8s ease forwards; pointer-events: none; }
+@keyframes tlk-leave { to { opacity: 0; visibility: hidden; } }
+
+.tlk-scene {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, calc(100cqh * 941 / 1672));
+  aspect-ratio: 941 / 1672;
+  translate: -50% -50%;
+  background: var(--tlk-scene) center / 100% 100% no-repeat;
+}
+@media (min-aspect-ratio: 1/1) {
+  .tlk-scene { width: max(100%, calc(100cqh * 1672 / 941)); aspect-ratio: 1672 / 941; background-image: var(--tlk-scene-wide); }
+}
+
+/* the mist: a white veil that thins, and two drifting banks */
+.tlk-veil { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(248, 250, 255, 0.97), rgba(255, 255, 255, 1) 60%); pointer-events: none; }
+.is-ready .tlk-veil { animation: tlk-veil 1.8s ease 0.1s forwards; }
+@keyframes tlk-veil { to { opacity: 0; visibility: hidden; } }
+.tlk-mist { position: absolute; left: -30%; right: -30%; bottom: -6%; z-index: 1; height: 85%; background-size: 100% 100%; background-repeat: no-repeat; pointer-events: none; opacity: 1; }
+.tlk-mist.b { bottom: 8%; height: 70%; transform: scaleX(-1); }
+.is-ready .tlk-mist.a { animation: tlk-part-a 3.8s cubic-bezier(0.4, 0, 0.3, 1) 0.3s forwards, tlk-drift 18s ease-in-out 4.1s infinite alternate; }
+.is-ready .tlk-mist.b { animation: tlk-part-b 3.8s cubic-bezier(0.4, 0, 0.3, 1) 0.3s forwards; }
+@keyframes tlk-part-a { to { transform: translateX(-24%) translateY(14%); opacity: 0.42; } }
+@keyframes tlk-part-b { to { transform: scaleX(-1) translateX(-30%) translateY(10%); opacity: 0; visibility: hidden; } }
+@keyframes tlk-drift { from { transform: translateX(-24%) translateY(14%); } to { transform: translateX(-16%) translateY(14%); } }
+
+.tlk-words {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: min(86%, 560px);
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.3 * var(--tlk-u));
+}
+/* a soft glow of morning light behind the group, so the words read clearly over the temple */
+.tlk-words::before { content: ''; position: absolute; inset: -12% -16%; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgba(252, 249, 255, 0.78), rgba(252, 249, 255, 0.45) 60%, transparent); opacity: 0; }
+.is-ready .tlk-words::before { animation: tlk-glow 1.4s ease 1.8s forwards; }
+@keyframes tlk-glow { to { opacity: 1; } }
+.tlk-words .tlk-emblem { width: clamp(40px, calc(15 * var(--tlk-u)), 80px); }
+.tlk-words .tlk-eyebrow { color: #6d3a55; }
+.tlk-open-names { display: flex; flex-direction: column; align-items: center; font-family: var(--ei-names-font); font-weight: 500; font-size: clamp(30px, calc(15 * var(--tlk-u)), 68px); line-height: 1.05; color: var(--tlk-ink); overflow-wrap: anywhere; text-shadow: 0 1px 12px rgba(255, 255, 255, 0.7); }
+.tlk-open-names .tlk-amp { font-size: 0.6em; line-height: 1.3; }
+.tlk-open-names:lang(si), .tlk-open-names:lang(ta) { font-size: clamp(24px, calc(10 * var(--tlk-u)), 48px); line-height: 1.35; }
+.tlk-open-names:lang(si) .tlk-amp, .tlk-open-names:lang(ta) .tlk-amp { font-family: var(--ei-heading-font); font-size: 0.55em; }
+.tlk-open-date { margin-top: calc(1 * var(--tlk-u)); font-size: clamp(12px, calc(4 * var(--tlk-u)), 17px); font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; color: var(--tlk-ink); }
+.tlk-open-date.is-local { letter-spacing: normal; text-transform: none; font-size: clamp(14px, calc(4.4 * var(--tlk-u)), 19px); }
+.tlk-open-venue { max-width: 26rem; font-size: clamp(12px, calc(3.6 * var(--tlk-u)), 15px); color: #4e4866; }
+.tlk-open-btn { margin-top: calc(2.6 * var(--tlk-u)); padding: 11px 28px; border-radius: 9999px; border: 1px solid rgba(255, 255, 255, 0.8); background: linear-gradient(135deg, #c25a83, #a63d66); color: #fff; font-size: 11.5px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; white-space: nowrap; box-shadow: 0 10px 22px -10px rgba(120, 40, 80, 0.7); transition: filter 0.3s; }
+.tlk-open-btn:lang(ta), .tlk-words:lang(ta) .tlk-open-btn, .tlk-words:lang(si) .tlk-open-btn { letter-spacing: normal; text-transform: none; font-size: 13px; }
+.tlk-open-btn:hover, .tlk-open-btn:focus-visible { filter: brightness(1.08); }
+.tlk-open-btn:disabled { cursor: default; }
+
+.tlk-step { opacity: 0; }
+.is-ready .tlk-step { animation: tlk-step 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.is-ready .tlk-step.s1 { animation-delay: 1.9s; animation-duration: 1.4s; }
+.is-ready .tlk-step.s2 { animation-delay: 2.3s; }
+.is-ready .tlk-step.s3 { animation-delay: 2.6s; }
+.is-ready .tlk-step.s4 { animation-delay: 2.85s; }
+.is-ready .tlk-step.s5 { animation-delay: 3.1s; }
+.is-ready .tlk-step.s6 { animation-delay: 3.4s; }
+.is-ready .tlk-step.s7 { animation-delay: 3.9s; }
+@keyframes tlk-step { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+.is-opening .tlk-words { transition: opacity 0.6s ease, transform 0.6s ease; opacity: 0; transform: translateY(-12px); }
+
+/* ================================================================ invitation */
+.tlk-invite { position: relative; overflow-x: clip; padding: 24px 0 64px; background: linear-gradient(180deg, #dfe6f7, #f6dfe6); color: var(--ei-text); }
+.tlk-invite.is-entering { animation: tlk-fade 1s ease both; }
+@keyframes tlk-fade { from { opacity: 0; } }
+/* the temple lake behind the cards, softened, staying in place as guests scroll */
+.tlk-backdrop {
+  position: sticky;
+  top: var(--ei-top, 0px);
+  z-index: 0;
+  height: calc(calc(100 * var(--ei-vh, 1svh)) - var(--ei-top, 0px));
+  margin: -24px 0 calc(24px - (calc(100 * var(--ei-vh, 1svh)) - var(--ei-top, 0px)));
+  overflow: hidden;
+  pointer-events: none;
+}
+.tlk-backdrop img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.tlk-backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(250, 251, 255, 0.3), rgba(255, 250, 252, 0.45)); }
+
+.tlk-section { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 0 18px 30px; }
+.tlk-last { padding-bottom: 40px; }
+.tlk-card {
+  position: relative;
+  z-index: 1;
+  padding: 36px 26px 34px;
+  text-align: center;
+  background: rgba(255, 253, 251, 0.92);
+  border-radius: 24px;
+  box-shadow: 0 1px 2px rgba(60, 50, 90, 0.08), 0 26px 50px -30px rgba(60, 50, 90, 0.45);
+}
+.tlk-card::before { content: ''; position: absolute; inset: 9px; border: 1px solid var(--tlk-line); border-radius: 17px; pointer-events: none; }
+.tlk-card > * { position: relative; }
+/* pink lotuses on top of the names card */
+.tlk-hero { margin-top: 70px; padding-top: 70px; }
+.tlk-lotus { position: absolute !important; left: 50%; top: 0; width: min(92%, 440px); max-width: none; height: auto; translate: -50% -58%; pointer-events: none; filter: drop-shadow(0 10px 12px rgba(80, 60, 90, 0.2)); }
+.tlk-emblem.in-card { width: 54px; margin-bottom: 12px; }
+
+.tlk-blessing { margin: 0 auto 10px; max-width: 26rem; font-family: var(--ei-heading-font); font-size: 17px; color: var(--ei-accent-text); }
+.tlk-greeting { display: inline-block; margin: 4px 0 10px; padding: 5px 16px; border-radius: 9999px; border: 1px solid var(--tlk-line); color: var(--ei-accent-text); font-size: 13px; font-weight: 600; }
+.tlk-greeting.is-local { font-size: 14px; }
+.tlk-hostline { margin: 6px auto 0; max-width: 26rem; font-family: var(--ei-heading-font); font-size: 17px; font-style: italic; color: var(--ei-muted); }
+.tlk-names { margin-top: 10px; font-family: var(--ei-names-font); font-weight: 500; line-height: 1.08; color: var(--tlk-ink); overflow-wrap: break-word; }
+.tlk-names > span { display: block; }
+.tlk-name { font-size: clamp(40px, calc(11 * var(--ei-vw, 1vw)), 58px); }
+.tlk-names .tlk-amp { font-size: clamp(24px, calc(6 * var(--ei-vw, 1vw)), 30px); line-height: 1.5; }
+.tlk-name .ei-parents { display: block; font-family: var(--ei-heading-font); font-size: 15px; font-weight: 400; font-style: italic; line-height: 1.5; color: var(--ei-muted); }
+.tlk-names:lang(si) .tlk-name, .tlk-names:lang(ta) .tlk-name { font-size: clamp(26px, calc(7.5 * var(--ei-vw, 1vw)), 38px); line-height: 1.35; }
+.tlk-names:lang(si) .tlk-name .ei-parents, .tlk-names:lang(ta) .tlk-name .ei-parents { font-style: normal; font-size: 14px; }
+.tlk-names:lang(si) .tlk-amp, .tlk-names:lang(ta) .tlk-amp { font-family: var(--ei-heading-font); font-size: 18px; }
+.tlk-message { max-width: 25rem; margin: 0 auto; font-family: var(--ei-heading-font); font-size: 19px; line-height: 1.6; color: var(--ei-muted); }
+
+.tlk-details-card, .tlk-details { text-align: left; }
+.tlk-details-card .dl-timeline, .tlk-details .dl-timeline { max-width: 440px; margin: 0 auto; }
+.tlk-details { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--tlk-line); }
+
+.tlk-photos { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); }
+.tlk-photo img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 16px; box-shadow: 0 0 0 4px #fff, 0 0 0 5px var(--tlk-line); }
+.tlk-photos.count-1 { grid-template-columns: 1fr; }
+.tlk-photos.count-1 .tlk-photo { max-width: 340px; width: 100%; margin: 0 auto; }
+.tlk-photos.count-3 .tlk-photo:last-child,
+.tlk-photos.count-5 .tlk-photo:last-child { grid-column: 1 / -1; }
+.tlk-photos.count-3 .tlk-photo:last-child img,
+.tlk-photos.count-5 .tlk-photo:last-child img { aspect-ratio: 16 / 9; }
+
+.tlk-closing { margin-top: 26px; }
+.tlk-sign { font-family: var(--ei-names-font); font-size: 34px; font-weight: 500; color: var(--tlk-ink); }
+.tlk-sign .tlk-amp { font-size: 0.7em; }
+.tlk-invite:not(:lang(en)) .tlk-sign { font-size: 24px; }
+.tlk-invite:not(:lang(en)) .tlk-sign .tlk-amp { font-family: var(--ei-heading-font); }
+
+/* ---- the free card: one still page ---- */
+.tlk-invite.is-still { min-height: calc(calc(100 * var(--ei-vh, 1svh)) - var(--ei-top, 0px)); padding: 24px 18px 40px; }
+.is-still .tlk-hero { max-width: 560px; margin: 70px auto 0; }
+.tlk-still-rsvp { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--tlk-line); }
+.tlk-still-rsvp .tlk-eyebrow { margin-bottom: 12px; }
+.tlk-note { position: relative; z-index: 1; max-width: 26rem; margin: 18px auto 0; text-align: center; font-size: 12px; color: var(--ei-muted); }
+
+/* ================================================================ thumbnails & reduced motion */
+.is-poster .tlk-opening { position: absolute; inset: 0; }
+.is-poster .tlk-opening *, .is-poster .tlk-opening { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+.is-poster .tlk-backdrop { position: absolute; inset: 0; height: auto; margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tlk-opening *, .tlk-opening { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .tlk-invite.is-entering { animation: none; }
+}

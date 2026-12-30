@@ -1,4 +1,5 @@
-// A still of a design's opening screen (envelope, palace gateway, photo title card, roses),
+// A still of a design's opening screen (envelope, palace gateway, photo title card, roses), or for
+// a few designs of its names card,
 // drawn by the real invitation code on a 440 × 620 "phone" and scaled to fill its box like a
 // photo crop. Used by the gallery, home page, dashboard and the editor's design picker.
 // A still is only drawn once it's near the screen (and its design's code is fetched then), so a
@@ -12,6 +13,8 @@ import SampleWatermark from '../components/SampleWatermark'
 
 const W = 440
 const H = 620
+// Designs whose picture shows the invitation itself (its names card) instead of the opening
+const SHOW_INVITATION = new Set(['ambekke'])
 
 // watermark: the public previews (gallery, home page) show "EventInvito · Sample" across the still
 export default function TemplateThumbnail({ templateKey, invitation, height = 300, guestName, occasion, watermark = false }) {
@@ -54,7 +57,12 @@ export default function TemplateThumbnail({ templateKey, invitation, height = 30
     <div ref={ref} aria-hidden="true" inert className="relative w-full overflow-hidden" style={{ height, background: getTheme(templateKey).page }}>
       {near && scale > 0 && (
         <div className="absolute top-1/2 left-1/2" style={{ width: W, height: H, transform: `translate(-50%, -50%) scale(${scale})` }}>
-          <InvitationExperience invitation={data} guestName={guestName ?? sampleGuestName(data.language)} poster />
+          <InvitationExperience
+            invitation={data}
+            guestName={guestName ?? sampleGuestName(data.language)}
+            startOpen={SHOW_INVITATION.has(templateKey)}
+            poster
+          />
         </div>
       )}
       {watermark && <SampleWatermark single />}

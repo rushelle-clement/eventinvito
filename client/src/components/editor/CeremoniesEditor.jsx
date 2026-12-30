@@ -4,17 +4,20 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 
 const MAX = 8
-// Quick-add suggestions. Church and Poruwa ceremonies come first for every wedding design;
+// Quick-add suggestions. Church and Poruwa ceremonies come first for every wedding design (with
+// Refreshments, which many churches serve after the service, beside the church ceremony);
 // the Royal Indian Wedding design also suggests Mehendi, Haldi and Sangeet.
-const COMMON = ['Church ceremony', 'Poruwa ceremony', 'Nikah ceremony', 'Walima', 'Wedding ceremony', 'Reception', 'Homecoming', 'Engagement']
+const COMMON = ['Church ceremony', 'Refreshments', 'Poruwa ceremony', 'Nikah ceremony', 'Walima', 'Wedding ceremony', 'Reception', 'Homecoming', 'Engagement']
 const INDIAN = ['Mehendi', 'Haldi', 'Sangeet']
 // Corporate events: the parts of the evening or the day
 const CORPORATE = ['Registration', 'Welcome address', 'Keynote', 'Awards ceremony', 'Dinner', 'Networking', 'Cocktails']
 // Christmas parties: the parts of the evening
 const CHRISTMAS = ['Welcome drinks', 'Carols', 'Christmas dinner', 'Secret Santa', 'Games', 'Dancing']
 const suggestionsFor = (templateKey, corporate, christmas) =>
-  christmas ? CHRISTMAS : corporate ? CORPORATE : templateKey === 'royal-red' ? [COMMON[0], COMMON[1], ...INDIAN, ...COMMON.slice(2)] : COMMON
+  christmas ? CHRISTMAS : corporate ? CORPORATE : templateKey === 'royal-red' ? [COMMON[0], COMMON[1], COMMON[2], ...INDIAN, ...COMMON.slice(3)] : COMMON
 const EMPTY = { name: '', date: '', time: '', venue: '', mapUrl: '', note: '' }
+// A link the server would refuse (it must start with http:// or https://)
+const badLink = (v) => Boolean(v) && !/^https?:\/\/\S+$/i.test(v) && !/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v)
 
 const inputClass = 'w-full rounded-lg border border-bone bg-white px-3 py-2 text-body-md outline-none focus:border-gold'
 
@@ -79,7 +82,22 @@ export default function CeremoniesEditor({ value = [], onChange, error, template
                 </label>
                 <label className="block text-body-sm text-on-surface-variant">
                   Location link (optional)
-                  <input type="url" inputMode="url" value={c.mapUrl || ''} maxLength={500} onChange={(e) => set(i, 'mapUrl', e.target.value.trim())} placeholder="Paste a Google Maps link" className={`mt-0.5 ${inputClass}`} />
+                  <input
+                    type="url"
+                    inputMode="url"
+                    value={c.mapUrl || ''}
+                    maxLength={500}
+                    onChange={(e) => set(i, 'mapUrl', e.target.value.trim())}
+                    onBlur={(e) => {
+                      const v = e.target.value.trim()
+                      // "maps.app.goo.gl/…" pasted without https:// still works
+                      if (v && !/^https?:\/\//i.test(v) && /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v)) set(i, 'mapUrl', `https://${v}`)
+                    }}
+                    placeholder="Paste a Google Maps link"
+                    aria-invalid={badLink(c.mapUrl) || undefined}
+                    className={`mt-0.5 ${inputClass} ${badLink(c.mapUrl) ? 'border-error' : ''}`}
+                  />
+                  {badLink(c.mapUrl) && <span className="mt-1 block text-error">Paste a full link starting with https://, or leave it empty.</span>}
                 </label>
                 <label className="block text-body-sm text-on-surface-variant sm:col-span-2">
                   Note (optional)

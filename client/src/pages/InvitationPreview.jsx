@@ -58,6 +58,8 @@ export default function InvitationPreview() {
   }
 
   const guest = params.get('guest') ?? sampleGuestName(invitation.language)
+  // The editor's "try the countdown" (before buying Premium Plus): shown here only, never to guests
+  const shown = params.get('countdown') === 'try' ? { ...invitation, countdown: true, limits: { ...invitation.limits, countdown: true } } : invitation
   const agendaHref = invitation.agendaVisible && invitation.limits?.agenda && invitation.agenda?.length ? `/invitations/${id}/preview/agenda` : ''
   // A Premium design without its package yet: marked as a sample until it's paid for
   const watermark = invitation.tier !== 'free' && !invitation.printed && !invitation.paid && !invitation.plan && user?.role !== 'admin'
@@ -66,7 +68,7 @@ export default function InvitationPreview() {
   if (framed) {
     return (
       <>
-        <InvitationExperience invitation={invitation} guestName={guest.trim()} agendaHref={agendaHref} />
+        <InvitationExperience invitation={shown} guestName={guest.trim()} agendaHref={agendaHref} />
         {watermark && <SampleWatermark fixed />}
       </>
     )

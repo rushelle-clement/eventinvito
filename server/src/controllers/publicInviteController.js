@@ -46,11 +46,15 @@ async function loadByToken(token) {
     return { guest, invitation };
 }
 
-// The day plan is shown when the couple switched it on and their package includes it
-async function showAgenda(invitation) {
-    if (invitation.isBirthday() || !invitation.agendaVisible || !(invitation.agenda || []).length) return false;
+// The day plan and the countdown are shown when the couple switched them on and their package
+// includes them (the countdown also needs the event's date)
+async function extrasFor(invitation) {
+    const wantsAgenda = !invitation.isBirthday() && invitation.agendaVisible && (invitation.agenda || []).length > 0;
+    const wantsCountdown = Boolean(invitation.countdown && invitation.eventDate);
+    if (!wantsAgenda && !wantsCountdown) return { showAgenda: false, showCountdown: false };
     const owner = await User.findById(invitation.owner).select("plan role publishCredits freeCredits credits");
-    return Boolean(owner && limitsFor(invitation, owner).agenda);
+    const limits = owner ? limitsFor(invitation, owner) : {};
+    return { showAgenda: Boolean(wantsAgenda && limits.agenda), showCountdown: Boolean(wantsCountdown && limits.countdown) };
 }
 
 async function guestView(guest, invitation) {
@@ -67,7 +71,7 @@ async function guestView(guest, invitation) {
             open: invitation.isRsvpOpen(),
             deadline: invitation.isFreeDesign() ? "" : invitation.rsvpDeadline, // Simple Card has no deadline
         },
-        invitation: invitation.toGuestJSON({ showAgenda: await showAgenda(invitation) }),
+        invitation: invitation.toGuestJSON(await extrasFor(invitation)),
     };
 }
 
@@ -183,7 +187,7 @@ function sharePreview(invitation) {
         const name = invitation.celebrant || "";
         who = lang === "en" && name ? (invitation.age != null ? `${name}'s ${ordinal(invitation.age)} birthday` : `${name}'s birthday`) : name;
     } else {
-        who = [invitation.partnerOne, invitation.partnerTwo].filter(Boolean).join(lang === "si" ? " සහ " : " & ");
+        who = [invitation.partnerOne, invitation.partnerTwo].filter(Boolean).join(lang === "si" ? " සහ " : lang === "ta" ? " மற்றும் " : " & ");
     }
     const title = invitation.isCorporate() || invitation.isChristmas() ? who || occasion : who ? `${who} · ${birthday && lang === "en" ? "Invitation" : occasion}` : occasion;
     const description = [[longDate(invitation.eventDate, lang), invitation.venueName].filter(Boolean).join(" · "), TAP[lang]].filter(Boolean).join(". ");

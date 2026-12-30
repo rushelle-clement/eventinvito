@@ -1,7 +1,8 @@
 // Upgrading one invitation (a draft or live) — packages belong to invitations. The package, and —
 // from a free design — the Premium design it switches to (with a reply-by date), or keeping the
 // current design (e.g. only a bigger guest list is needed). Printed cards pay for their own package
-// (Printed Cards, one QR code). Everything switches at once when the payment is in (the admin
+// (Printed Cards, one QR code): the couple chooses how many guests (75 included, Rs. 20 for each one
+// more), and paid printed cards can ask for more guests the same way. Everything switches at once when the payment is in (the admin
 // activates it); until then the invitation stays as it is. Used by the dashboard and the editor.
 
 import { useEffect, useState } from 'react'
@@ -13,7 +14,7 @@ import PaymentSteps from './PaymentSteps'
 import Loader from './Loader'
 import TemplateThumbnail from '../templates/TemplateThumbnail'
 import { formatDate, invitationTitle } from '../templates/strings'
-import { packageOf, upgradesFor } from '../lib/packages'
+import { GUESTS, PRINTED, packageOf, printedPackage, printedPrice, rupees, upgradesFor } from '../lib/packages'
 
 // The kind of designs an invitation can switch to: weddings, engagements and homecomings share theirs
 const familyOf = (eventType) => (['birthday', 'corporate', 'christmas'].includes(eventType) ? eventType : 'couple')
@@ -33,6 +34,13 @@ export default function UpgradeModal({ inv, onClose, onDone }) {
   const [fieldErrors, setFieldErrors] = useState({})
   const today = new Date().toISOString().slice(0, 10)
   const newDesign = freeDesign && mode === 'new'
+  // Printed cards: how many guests (paid cards: more than they have now)
+  const printedPaid = inv.printed && (inv.paid || inv.plan === 'printed')
+  const hasGuests = printedPaid ? inv.printedGuests || PRINTED.included : 0
+  const fewest = printedPaid ? hasGuests + 1 : PRINTED.included
+  const [guests, setGuests] = useState(String(inv.requestedPrintedGuests || (printedPaid ? hasGuests + 25 : PRINTED.included)))
+  const guestCount = Number(guests)
+  const guestsOk = Number.isInteger(guestCount) && guestCount >= fewest && guestCount <= PRINTED.max
 
   useEffect(() => {
     if (!freeDesign) return
@@ -41,7 +49,7 @@ export default function UpgradeModal({ inv, onClose, onDone }) {
       .catch(() => setTemplates([]))
   }, [freeDesign, inv.eventType])
 
-  const pkg = packageOf(choice)
+  const pkg = inv.printed ? printedPackage(guestsOk ? guestCount : fewest, hasGuests) : packageOf(choice)
   const design = templates?.find((t) => t.key === templateKey)
 
   async function submit() {
@@ -49,7 +57,7 @@ export default function UpgradeModal({ inv, onClose, onDone }) {
     setError('')
     setFieldErrors({})
     try {
-      const d = await api(`/invitations/${inv.id}/upgrade`, { method: 'POST', body: { plan: choice, ...(newDesign && { templateKey, rsvpDeadline: deadline }) } })
+      const d = await api(`/invitations/${inv.id}/upgrade`, { method: 'POST', body: { plan: choice, ...(newDesign && { templateKey, rsvpDeadline: deadline }), ...(inv.printed && { guests: guestCount }) } })
       onDone(d.invitation)
     } catch (err) {
       setError(err.message)
@@ -58,7 +66,7 @@ export default function UpgradeModal({ inv, onClose, onDone }) {
     }
   }
 
-  const ready = choice && (!newDesign || (templateKey && deadline))
+  const ready = choice && (!newDesign || (templateKey && deadline)) && (!inv.printed || guestsOk)
   const heading = 'text-label-md text-espresso uppercase'
   const option = (on) => `flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-left ${on ? 'border-gold bg-blush-tint' : 'border-bone bg-white hover:border-gold'}`
 
@@ -67,6 +75,7 @@ export default function UpgradeModal({ inv, onClose, onDone }) {
       title={(() => {
         // no names yet: not "Upgrade … & …"
         const named = inv.partnerOne || inv.partnerTwo || inv.celebrant || inv.eventTitle || inv.companyName ? invitationTitle(inv) : ''
+        if (printedPaid) return `More guests for ${named || 'your printed cards'}`
         return inv.printed ? `Printed cards for ${named || 'your event'}` : `Upgrade ${named || 'this invitation'}`
       })()}
       onClose={() => !busy && onClose()}
@@ -86,6 +95,60 @@ export default function UpgradeModal({ inv, onClose, onDone }) {
       <div className="space-y-6 px-5 py-5">
         <FormAlert>{error}</FormAlert>
 
+        {inv.printed && (
+          <fieldset>
+            <legend className={heading}>{printedPaid ? 'How many guests in total?' : 'How many guests?'}</legend>
+            <p className="mt-1 text-body-sm text-on-surface-variant">
+              {printedPaid
+                ? `Your printed cards are paid for ${hasGuests} guests. Choose the new total: each guest above ${hasGuests} is Rs. ${PRINTED.perExtra}.`
+                : `Rs. ${PRINTED.price.toLocaleString('en-US')} includes ${PRINTED.included} guests, and one QR code for every card. Each guest above ${PRINTED.included} is Rs. ${PRINTED.perExtra}. Each guest is one invitation, for a family or one person.`}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <input
+                type="number"
+                inputMode="numeric"
+                min={fewest}
+                max={PRINTED.max}
+                step={1}
+                value={guests}
+                onChange={(e) => setGuests(e.target.value)}
+                aria-label="Number of guests"
+                aria-invalid={!guestsOk || undefined}
+                className={`w-28 rounded-lg border bg-white px-3 py-2.5 text-body-md outline-none focus:border-gold ${guestsOk ? 'border-bone' : 'border-error'}`}
+              />
+              <span className="text-body-sm text-on-surface-variant">guests</span>
+              {[fewest, ...[100, 150, 200, 300].filter((n) => n > fewest)].slice(0, 5).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setGuests(String(n))}
+                  className={`rounded-full border px-3 py-1 text-body-sm ${guestCount === n ? 'border-gold bg-blush-tint font-semibold text-espresso' : 'border-bone bg-white text-on-surface-variant hover:border-gold'}`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            {guestsOk ? (
+              <p className="mt-2 text-body-md text-espresso">
+                <strong>{printedPaid ? rupees(PRINTED.perExtra * (guestCount - hasGuests)) : rupees(printedPrice(guestCount))}</strong>
+                <span className="text-body-sm text-on-surface-variant">
+                  {printedPaid
+                    ? ` for ${guestCount - hasGuests} more guest${guestCount - hasGuests === 1 ? '' : 's'}`
+                    : guestCount > PRINTED.included
+                      ? ` = Rs. ${PRINTED.price.toLocaleString('en-US')} + ${guestCount - PRINTED.included} × Rs. ${PRINTED.perExtra}`
+                      : ' for up to 75 guests'}
+                </span>
+              </p>
+            ) : (
+              <p className="mt-2 text-body-sm text-error" role="alert">
+                Choose a whole number from {fewest} to {PRINTED.max}.
+              </p>
+            )}
+            {fieldErrors.guests && <p className="mt-1 text-body-sm text-error">{fieldErrors.guests}</p>}
+          </fieldset>
+        )}
+
+        {!inv.printed && (
         <fieldset>
           <legend className={heading}>1. Package</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-3">
@@ -101,6 +164,7 @@ export default function UpgradeModal({ inv, onClose, onDone }) {
             ))}
           </div>
         </fieldset>
+        )}
 
         {freeDesign && (
           <fieldset>
@@ -118,7 +182,7 @@ export default function UpgradeModal({ inv, onClose, onDone }) {
                 <span>
                   <span className="block font-semibold text-espresso">Keep my current design</span>
                   <span className="block text-body-sm text-on-surface-variant">
-                    Your card stays as it is, with {pkg?.key === 'premium' ? '150' : pkg?.key === 'plus' ? '300' : '500'} guests, Excel import, groups and opened tracking. Photos, music and the animated opening need a Premium design — you can switch to one any time later, at no extra cost.
+                    Your card stays as it is, with {GUESTS[pkg?.key] || GUESTS.signature} guests, Excel import, groups and opened tracking. Photos, music and the animated opening need a Premium design — you can switch to one any time later, at no extra cost.
                   </span>
                 </span>
               </label>
@@ -175,7 +239,9 @@ export default function UpgradeModal({ inv, onClose, onDone }) {
             {freeDesign && (newDesign ? (design ? ` · ${design.name}` : ' · choose a design') : ' · keeps its current design')}
             {newDesign && deadline && ` · reply by ${formatDate(deadline, 'en', { day: 'numeric', month: 'short' })}`}
             <span className="mt-1 block text-body-sm text-on-surface-variant">
-              {inv.printed
+              {printedPaid
+                ? 'Your cards and QR code stay as they are. Once we’ve received your payment, you can add the extra guests.'
+                : inv.printed
                 ? 'Once we’ve received your payment, you can publish these cards and your QR reply page opens.'
                 : inv.status === 'published'
                   ? 'Your invitation stays as it is until we’ve received your payment; then everything switches on at once. Guests keep the same links and replies.'
@@ -183,7 +249,7 @@ export default function UpgradeModal({ inv, onClose, onDone }) {
             </span>
           </p>
         )}
-        <PaymentSteps pkg={packageOf(choice)} invitationName={invitationTitle(inv)} printed={inv.printed} button={false} />
+        <PaymentSteps pkg={pkg} invitationName={invitationTitle(inv)} printed={inv.printed} button={false} />
         <UpgradeContact text={inv.printed ? 'Questions about paying?' : 'Questions about upgrading?'} />
       </div>
     </Modal>

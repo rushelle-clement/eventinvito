@@ -10,8 +10,9 @@ import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import FormAlert from '../components/FormAlert'
 import { formatDate } from '../templates/strings'
-import { PLAN_NAMES, packageOf } from '../lib/packages'
+import { PLAN_NAMES, PRINTED, packageOf, printedPrice, rupees } from '../lib/packages'
 import Loader from '../components/Loader'
+import Modal from '../components/Modal'
 
 const input = 'w-full rounded-lg border border-bone bg-white px-4 py-3 text-body-md text-espresso outline-none focus:border-gold'
 const STATUS = {
@@ -230,7 +231,15 @@ function AccountRow({ account, me, onChange, onRemove, lockAfterEvent, onShowInv
     }
   }
 
-  const expanded = newPassword !== null || confirmDelete !== null || sent || error
+  // stable, so the dialog doesn't take focus back from the typing box on every keystroke
+  const closeDelete = useCallback(() => {
+    if (!busy) {
+      setConfirmDelete(null)
+      setError('')
+    }
+  }, [busy])
+
+  const expanded = newPassword !== null || sent || (error && confirmDelete === null)
   const cell = 'px-4 py-3 align-top'
 
   return (
@@ -302,19 +311,25 @@ function AccountRow({ account, me, onChange, onRemove, lockAfterEvent, onShowInv
                   {/* The couple asked to upgrade this invitation and is waiting for payment */}
                   {packageOf(i.requestedPlan) && (
                     <span className="mt-1 block max-w-[15rem] rounded-lg border border-gold/50 bg-blush-tint px-2.5 py-1.5">
-                      <span className="block text-[12px] leading-snug text-on-surface-variant">{i.requestedPlan === 'printed' ? 'Printed cards:' : 'Upgrade asked for:'}</span>
+                      <span className="block text-[12px] leading-snug text-on-surface-variant">
+                        {i.requestedPlan === 'printed' ? (i.printedGuests ? 'More guests for printed cards:' : 'Printed cards:') : 'Upgrade asked for:'}
+                      </span>
                       <span className="block font-semibold text-espresso">
-                        {packageOf(i.requestedPlan).name} · {packageOf(i.requestedPlan).price}
+                        {i.requestedPlan === 'printed'
+                          ? `${i.printedGuests ? `${i.printedGuests} → ` : ''}${i.requestedPrintedGuests} guests · ${rupees(i.requestedPrintedPrice ?? printedPrice(i.requestedPrintedGuests))}`
+                          : `${packageOf(i.requestedPlan).name} · ${packageOf(i.requestedPlan).price}`}
                       </span>
                       <span className="block text-[12px] leading-snug text-on-surface-variant">
                         {i.requestedPlan === 'printed'
-                          ? 'One QR code'
+                          ? i.printedGuests
+                            ? `${i.requestedPrintedGuests - i.printedGuests} more × Rs. ${PRINTED.perExtra}`
+                            : `One QR code · ${PRINTED.included} included${i.requestedPrintedGuests > PRINTED.included ? ` + ${i.requestedPrintedGuests - PRINTED.included} × Rs. ${PRINTED.perExtra}` : ''}`
                           : i.requestedDesign
                             ? `New design: ${i.requestedDesign.name}${i.requestedDesign.rsvpDeadline ? ` · reply by ${short(i.requestedDesign.rsvpDeadline)}` : ''}`
                             : 'Same design'}
                       </span>
                       <button type="button" className="btn-primary mt-1.5 w-full px-3 py-1 text-body-sm" onClick={() => activateUpgrade(i)} disabled={busy}>
-                        <Check size={14} aria-hidden="true" /> Paid · upgrade it
+                        <Check size={14} aria-hidden="true" /> {i.requestedPlan === 'printed' ? 'Paid · switch it on' : 'Paid · upgrade it'}
                       </button>
                     </span>
                   )}
@@ -368,6 +383,47 @@ function AccountRow({ account, me, onChange, onRemove, lockAfterEvent, onShowInv
                   <Trash2 size={14} aria-hidden="true" /> Delete
                 </button>
               )}
+              {/* deleting an account: in a dialog in the middle of the screen */}
+              {confirmDelete !== null && (
+                <Modal title={`Delete ${account.name}’s account?`} onClose={closeDelete}>
+                  <div className="px-5 py-4">
+                    <p className="text-body-sm text-espresso">
+                      This removes the account, all {account.invitations.length + (account.drafts || 0)} of its invitation(s), their guests and uploaded photos and music.
+                      Guest links stop working. <strong>It can’t be undone.</strong>
+                    </p>
+                    <label className="mt-4 block text-body-sm font-semibold text-espresso" htmlFor={`del-${account.id}`}>
+                      Type <span className="font-mono">{account.email}</span> to confirm
+                    </label>
+                    <input
+                      id={`del-${account.id}`}
+                      className={`${input} mt-1.5`}
+                      value={confirmDelete}
+                      onChange={(e) => setConfirmDelete(e.target.value)}
+                      placeholder={account.email}
+                      autoComplete="off"
+                      autoFocus
+                    />
+                    {error && (
+                      <div className="mt-3">
+                        <FormAlert>{error}</FormAlert>
+                      </div>
+                    )}
+                    <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                      <button type="button" className="btn-secondary shrink-0" onClick={closeDelete} disabled={busy}>
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-primary shrink-0 !bg-error !text-white"
+                        onClick={deleteAccount}
+                        disabled={busy || confirmDelete.trim().toLowerCase() !== account.email.toLowerCase()}
+                      >
+                        <Trash2 size={15} aria-hidden="true" /> {busy ? 'Deleting…' : 'Delete for good'}
+                      </button>
+                    </div>
+                  </div>
+                </Modal>
+              )}
             </div>
             {/* Only when accounts are set to close after their event (LOCK_AFTER_EVENT=true) */}
             {!isAdmin && lockAfterEvent && (
@@ -410,37 +466,8 @@ function AccountRow({ account, me, onChange, onRemove, lockAfterEvent, onShowInv
                 </button>
               </div>
             )}
-            {confirmDelete !== null && (
-              <div className="max-w-2xl rounded-lg border border-error/40 bg-white p-3">
-                <p className="text-body-sm text-espresso">
-                  <strong>Delete {account.name}’s account for good?</strong> This removes the account, all {account.invitations.length + (account.drafts || 0)} of its invitation(s), their guests
-                  and uploaded photos and music. Guest links stop working. It can’t be undone.
-                </p>
-                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                  <input
-                    className={input}
-                    value={confirmDelete}
-                    onChange={(e) => setConfirmDelete(e.target.value)}
-                    placeholder={`Type ${account.email} to confirm`}
-                    aria-label={`Type ${account.email} to confirm deleting the account`}
-                    autoComplete="off"
-                  />
-                  <button
-                    type="button"
-                    className="btn-primary shrink-0 !bg-error !text-white"
-                    onClick={deleteAccount}
-                    disabled={busy || confirmDelete.trim().toLowerCase() !== account.email.toLowerCase()}
-                  >
-                    <Trash2 size={15} aria-hidden="true" /> {busy ? 'Deleting…' : 'Delete for good'}
-                  </button>
-                  <button type="button" className="btn-secondary shrink-0" onClick={() => setConfirmDelete(null)} disabled={busy}>
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
             {sent && <CopyDetails text={sent} />}
-            {error && (
+            {error && confirmDelete === null && (
               <div className="mt-3">
                 <FormAlert>{error}</FormAlert>
               </div>
@@ -804,6 +831,7 @@ function GivePackageTab() {
   const [account, setAccount] = useState(null) // { account, invitations }
   const [choice, setChoice] = useState({}) // invitation id → package chosen
   const [confirm, setConfirm] = useState('') // invitation id waiting for "Yes, switch it on"
+  const [guestsFor, setGuestsFor] = useState({}) // printed cards: invitation id → guests paid for
   const [done, setDone] = useState('') // message after switching on
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -858,15 +886,37 @@ function GivePackageTab() {
     }
   }
 
+  // Printed cards: the guest count typed for this invitation (75 included, Rs. 20 for each one more)
+  const guestCountOf = (inv) => Number(guestsFor[inv.id] ?? (inv.printedGuests || inv.requestedPrintedGuests || PRINTED.included))
+  const guestCountOk = (n) => Number.isInteger(n) && n >= PRINTED.included && n <= PRINTED.max
+
+  // The couple paid for a different number of printed-card guests (e.g. more, by bank transfer)
+  async function setPrintedGuests(inv) {
+    const printedGuests = guestCountOf(inv)
+    setBusy(true)
+    setError('')
+    try {
+      const d = await api(`/admin/invitations/${inv.id}`, { method: 'PATCH', body: { printedGuests } })
+      setAccount((a) => ({ ...a, invitations: a.invitations.map((i) => (i.id === inv.id ? { ...i, ...d.invitation } : i)) }))
+      setDone(`${inv.names || 'These printed cards'} can now have ${printedGuests} guests.`)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function give(inv) {
     const plan = choice[inv.id]
     setBusy(true)
     setError('')
     try {
-      const d = await api(`/admin/invitations/${inv.id}/package`, { method: 'POST', body: { plan } })
+      const d = await api(`/admin/invitations/${inv.id}/package`, { method: 'POST', body: { plan, ...(plan === 'printed' && { guests: guestCountOf(inv) }) } })
       setAccount((a) => ({ ...a, invitations: a.invitations.map((i) => (i.id === inv.id ? { ...i, ...d.invitation } : i)) }))
       setChoice((c) => ({ ...c, [inv.id]: d.invitation.canGive[0] || '' }))
-      setDone(`${PLAN_NAMES[plan]} is switched on for ${inv.names || 'this invitation'}. Let the couple know they can publish (or that it’s already updated, if it’s live).`)
+      setDone(
+        `${PLAN_NAMES[plan]}${plan === 'printed' ? ` (${guestCountOf(inv)} guests)` : ''} is switched on for ${inv.names || 'this invitation'}. Let the couple know they can publish (or that it’s already updated, if it’s live).`,
+      )
       setConfirm('')
     } catch (err) {
       setError(err.message)
@@ -957,12 +1007,41 @@ function GivePackageTab() {
                       {i.freeDesign ? ' (free design)' : ''} · {i.eventDate ? short(i.eventDate) : 'no date'}
                       {i.requestedPlan && ` · asked for ${PLAN_NAMES[i.requestedPlan]}`}
                     </p>
-                    {i.canGive.length === 0 ? (
+                    {i.printed && i.printedGuests && !i.ended ? (
+                      // Paid printed cards: the guests they paid for (they can pay Rs. 20 for each one more)
+                      <div className="mt-3 flex flex-wrap items-center gap-2 text-body-sm">
+                        <label htmlFor={`pg-${i.id}`} className="text-on-surface-variant">
+                          Guests paid for
+                        </label>
+                        <input
+                          id={`pg-${i.id}`}
+                          type="number"
+                          min={PRINTED.included}
+                          max={PRINTED.max}
+                          value={guestsFor[i.id] ?? i.printedGuests}
+                          onChange={(e) => setGuestsFor((g) => ({ ...g, [i.id]: e.target.value }))}
+                          className="w-24 rounded-lg border border-bone bg-white px-3 py-2 text-espresso outline-none focus:border-gold"
+                        />
+                        {guestCountOf(i) > i.printedGuests && guestCountOk(guestCountOf(i)) && (
+                          <span className="text-on-surface-variant">+{guestCountOf(i) - i.printedGuests} × Rs. {PRINTED.perExtra} = {rupees(PRINTED.perExtra * (guestCountOf(i) - i.printedGuests))}</span>
+                        )}
+                        <button
+                          type="button"
+                          className="btn-secondary px-4 py-1.5 text-body-sm"
+                          onClick={() => setPrintedGuests(i)}
+                          disabled={busy || !guestCountOk(guestCountOf(i)) || guestCountOf(i) === i.printedGuests}
+                        >
+                          Save
+                        </button>
+                      </div>
+                    ) : i.canGive.length === 0 ? (
                       <p className="mt-2 text-body-sm text-on-surface-variant">{i.ended ? 'The event has taken place.' : 'Nothing higher to give.'}</p>
                     ) : confirm === i.id ? (
                       <div className="mt-3 rounded-lg border border-gold/50 bg-blush-tint px-3 py-2.5 text-body-sm">
                         <p className="text-espresso">
-                          Switch on <strong>{PLAN_NAMES[choice[i.id]]}</strong> ({packageOf(choice[i.id])?.price}) for <strong>{i.names || 'this invitation'}</strong>? Only after you’ve checked their payment.
+                          Switch on <strong>{PLAN_NAMES[choice[i.id]]}</strong>
+                          {choice[i.id] === 'printed' ? ` for ${guestCountOf(i)} guests (${rupees(printedPrice(guestCountOf(i)))})` : ` (${packageOf(choice[i.id])?.price})`} for{' '}
+                          <strong>{i.names || 'this invitation'}</strong>? Only after you’ve checked their payment.
                         </p>
                         <div className="mt-2 flex gap-2">
                           <button type="button" className="btn-primary px-4 py-1.5 text-body-sm" onClick={() => give(i)} disabled={busy}>
@@ -990,7 +1069,21 @@ function GivePackageTab() {
                             </option>
                           ))}
                         </select>
-                        <button type="button" className="btn-primary px-4 py-2 text-body-sm" onClick={() => setConfirm(i.id)}>
+                        {choice[i.id] === 'printed' && (
+                          <>
+                            <input
+                              type="number"
+                              min={PRINTED.included}
+                              max={PRINTED.max}
+                              value={guestsFor[i.id] ?? (i.requestedPrintedGuests || PRINTED.included)}
+                              onChange={(e) => setGuestsFor((g) => ({ ...g, [i.id]: e.target.value }))}
+                              aria-label="Guests paid for"
+                              className="w-24 rounded-lg border border-bone bg-white px-3 py-2 text-body-sm text-espresso outline-none focus:border-gold"
+                            />
+                            <span className="text-body-sm text-on-surface-variant">guests · {guestCountOk(guestCountOf(i)) ? rupees(printedPrice(guestCountOf(i))) : `${PRINTED.included}–${PRINTED.max}`}</span>
+                          </>
+                        )}
+                        <button type="button" className="btn-primary px-4 py-2 text-body-sm" onClick={() => setConfirm(i.id)} disabled={choice[i.id] === 'printed' && !guestCountOk(guestCountOf(i))}>
                           Upgrade this invitation
                         </button>
                       </div>

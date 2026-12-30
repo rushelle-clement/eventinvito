@@ -17,7 +17,7 @@ describe("Guest limits with error and duplicate rows", () => {
     const imp = (token, id, rows, extra = {}) => api().post(`/api/invitations/${id}/guests/import`).set(auth(token)).send({ rows, ...extra });
     const count = (id) => models.Guest.countDocuments({ invitation: id });
 
-    // A Premium invitation (150 guests) with `n` guests already on it
+    // A Premium invitation (50 guests) with `n` guests already on it
     async function premiumWith(n) {
         const c = await registerUser(`Limit couple ${Date.now()}`, { plan: null });
         const id = await createInvitation(c.token);
@@ -41,7 +41,7 @@ describe("Guest limits with error and duplicate rows", () => {
     ];
 
     it("counts only the new guests: errors, repeats and guests already on the list don't use up places", async () => {
-        const { c, id } = await premiumWith(148);
+        const { c, id } = await premiumWith(48);
         const dry = await imp(c.token, id, mixed(), { dryRun: true });
         assert.equal(dry.status, 200);
         const byStatus = dry.body.rows.map((r) => r.status);
@@ -52,18 +52,18 @@ describe("Guest limits with error and duplicate rows", () => {
         const done = await imp(c.token, id, mixed(), { dryRun: false });
         assert.equal(done.status, 200, JSON.stringify(done.body).slice(0, 300));
         assert.equal(done.body.summary.added, 2);
-        assert.equal(await count(id), 150, "exactly at the limit");
+        assert.equal(await count(id), 50, "exactly at the limit");
         // nothing from the error rows was saved
         assert.equal(await models.Guest.countDocuments({ invitation: id, phone: "0711000003" }), 0);
     });
 
     it("refuses a file that would go over, saves nothing, and shows how much room is left", async () => {
-        const { c, id } = await premiumWith(148);
+        const { c, id } = await premiumWith(48);
         const over = await imp(c.token, id, mixed(1), { dryRun: false });
         assert.equal(over.status, 403);
         assert.equal(over.body.code, "guest_limit");
-        assert.match(over.body.message, /151 guests/);
-        assert.equal(await count(id), 148, "nothing saved");
+        assert.match(over.body.message, /51 guests/);
+        assert.equal(await count(id), 48, "nothing saved");
 
         // the check can show the fit instead of an error
         const fit = await imp(c.token, id, mixed(1), { dryRun: true, showLimit: true });
@@ -74,25 +74,25 @@ describe("Guest limits with error and duplicate rows", () => {
         const rows = mixed(1).map((r) => (r.name === "Extra 1" ? { ...r, action: "exclude" } : r));
         const ok = await imp(c.token, id, rows, { dryRun: false });
         assert.equal(ok.status, 200);
-        assert.equal(await count(id), 150);
+        assert.equal(await count(id), 50);
         // a client can't sneak an error row in by asking to add it
         const sneaky = await imp(c.token, id, [{ row: 2, name: "", phone: "0711999999", action: "add" }], { dryRun: true });
         assert.equal(sneaky.body.rows[0].action, "exclude");
     });
 
     it("a guest who shares a phone with another needs a choice first; skipping it doesn't count", async () => {
-        const { c, id } = await premiumWith(149);
+        const { c, id } = await premiumWith(49);
         const rows = [{ row: 2, name: "Different Person", phone: "0770100000" }]; // Existing Guest 1's phone
         const unchosen = await imp(c.token, id, rows, { dryRun: false });
         assert.equal(unchosen.status, 400);
         assert.equal(unchosen.body.code, "choose_rows");
-        assert.equal(await count(id), 149);
+        assert.equal(await count(id), 49);
         const skipped = await imp(c.token, id, [{ ...rows[0], action: "skip" }], { dryRun: false });
         assert.equal(skipped.status, 200);
-        assert.equal(await count(id), 149);
+        assert.equal(await count(id), 49);
         const added = await imp(c.token, id, [{ ...rows[0], action: "add" }], { dryRun: false });
         assert.equal(added.status, 200);
-        assert.equal(await count(id), 150);
+        assert.equal(await count(id), 50);
         // full now: one more by hand is refused too
         const more = await api().post(`/api/invitations/${id}/guests`).set(auth(c.token)).send({ name: "One Too Many", phone: "0719999999" });
         assert.equal(more.status, 403);
@@ -100,7 +100,7 @@ describe("Guest limits with error and duplicate rows", () => {
     });
 
     it("an upgrade to Premium Plus makes room for the same file", async () => {
-        const { c, id } = await premiumWith(148);
+        const { c, id } = await premiumWith(48);
         assert.equal((await imp(c.token, id, mixed(5), { dryRun: false })).status, 403);
         // the couple asks for Premium Plus; the admin switches it on after payment
         assert.equal((await api().post(`/api/invitations/${id}/upgrade`).set(auth(c.token)).send({ plan: "plus" })).status, 200);

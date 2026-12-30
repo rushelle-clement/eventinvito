@@ -301,8 +301,8 @@ export default function ImportGuests() {
     }
   }
 
-  // The package's guest limit (Simple Card 50, Premium and Printed Cards 150, Premium Plus 300,
-  // Signature 500). A file with more rows than that can never fit, so it can't go further.
+  // The package's guest limit (Simple Card 25, Premium 50, Premium Plus 100, Signature 200, Printed
+  // Cards 75 or the count they paid for). A file with more rows than that can never fit, so it can't go further.
   // A file that only fits partly may still be fine (rows already on the list are updated, not
   // added), so that's a warning; the review step counts exactly.
   const guestLimit = invitation?.limits?.guests || 0

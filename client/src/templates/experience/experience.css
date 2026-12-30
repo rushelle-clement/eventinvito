@@ -19,6 +19,16 @@
 .ei-reveal-fade:not(.is-shown) { opacity: 0; }
 .ei-reveal-scale:not(.is-shown) { opacity: 0; transform: scale(0.94); }
 
+/* ---------- scroll animations added to every design (riseOnScroll.js) ---------- */
+/* sections and cards rise and settle; lines draw out from the centre; the big date pops in */
+.ei-rise { opacity: 0; transform: translateY(32px) scale(0.985); }
+.ei-draw { transform: scaleX(0); }
+.ei-pop { opacity: 0; transform: scale(0.82); }
+.ei-rise.is-in, .ei-draw.is-in, .ei-pop.is-in { opacity: 1; transform: none; transition-delay: var(--ei-delay, 0ms); }
+.ei-rise.is-in { transition-property: opacity, transform; transition-duration: 0.9s, 1.1s; transition-timing-function: ease, cubic-bezier(0.2, 0.7, 0.2, 1); }
+.ei-draw.is-in { transition: transform 1.2s cubic-bezier(0.6, 0, 0.2, 1) var(--ei-delay, 0ms); }
+.ei-pop.is-in { transition: opacity 0.6s ease var(--ei-delay, 0ms), transform 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) var(--ei-delay, 0ms); }
+
 .ei-music-btn {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
@@ -136,6 +146,7 @@
 /* ---------- reduced motion: show everything immediately ---------- */
 @media (prefers-reduced-motion: reduce) {
   .ei-reveal { transition: none; opacity: 1 !important; transform: none !important; }
+  .ei-rise, .ei-draw, .ei-pop { transition: none !important; opacity: 1 !important; transform: none !important; }
   .ei-eq i { animation: none; height: 10px; }
 }
 

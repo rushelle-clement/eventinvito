@@ -24,6 +24,7 @@ import {
   Music,
   ImageIcon,
   CalendarClock,
+  ListOrdered,
   QrCode,
   Sparkles,
   Lock,
@@ -37,7 +38,7 @@ import TierBadge from '../components/TierBadge'
 import { getTheme } from '../templates/themes'
 import { defaultTrackFor, getTrack } from '../templates/music'
 import { LANGUAGES, OCCASIONS, formatDate, invitationTitle, ordinalEn, sampleGuestName } from '../templates/strings'
-import { englishWordingFor, sinhalaWording } from '../templates/wording'
+import { englishWordingFor, sinhalaWording, tamilWording } from '../templates/wording'
 import { onlineUntil, untilText } from '../lib/onlineUntil'
 import { useAuth } from '../context/AuthContext'
 import ContactLine from '../components/ContactLine'
@@ -57,7 +58,7 @@ import SampleWatermark from '../components/SampleWatermark'
 const FIELDS = [
   'partnerOne', 'partnerTwo', 'celebrant', 'age', 'companyName', 'eventTitle', 'milestone', 'logoStyle', 'blessing', 'ceremonies', 'hostLine', 'partnerOneParents', 'partnerTwoParents', 'message', 'inviteLine', 'eventDate', 'eventTime', 'endTime',
   'venueName', 'address', 'mapUrl', 'dressCode', 'rsvpDeadline', 'language', 'eventType', 'templateKey', 'musicTrack',
-  'agenda', 'agendaVisible',
+  'agenda', 'agendaVisible', 'countdown',
 ]
 
 const FIELD_LABELS = {
@@ -74,7 +75,7 @@ const FIELD_LABELS = {
 }
 
 // Fields that aren't text, and what they are when empty
-const LIST_DEFAULTS = { ceremonies: [], agenda: [], agendaVisible: false, eventType: 'wedding', logoStyle: 'original' }
+const LIST_DEFAULTS = { ceremonies: [], agenda: [], agendaVisible: false, countdown: false, eventType: 'wedding', logoStyle: 'original' }
 
 function pickFields(inv) {
   return Object.fromEntries(
@@ -262,6 +263,11 @@ export default function InvitationEditor() {
     return () => window.removeEventListener('beforeunload', handler)
   }, [dirty])
 
+  // The countdown is part of Premium Plus and Signature. Others can still switch it on to see it in
+  // their previews: that stays here (never saved), so guests don't get it.
+  const countdownAllowed = Boolean(saved?.limits?.countdown)
+  const [tryCountdown, setTryCountdown] = useState(false)
+
   const update = useCallback((name, value) => {
     setForm((f) => ({ ...f, [name]: value }))
     setErrors((e) => ({ ...e, [name]: undefined }))
@@ -286,11 +292,17 @@ export default function InvitationEditor() {
       setStatus({ type: 'saved', message: 'All changes saved' })
       return true
     } catch (err) {
-      setErrors(err.fieldErrors || {})
-      setStatus({ type: 'error', message: err.message })
-      // Open the section that holds the first error
-      const first = Object.keys(err.fieldErrors || {})[0]
-      if (first) setOpen(sectionFor(first))
+      const fieldErrors = err.fieldErrors || {}
+      setErrors(fieldErrors)
+      // Say what is wrong, not just "fix the highlighted fields": the field may be in a closed step
+      const first = Object.keys(fieldErrors)[0]
+      setStatus({ type: 'error', message: first ? `Couldn’t save: ${fieldErrors[first]}` : err.message })
+      // Open the step that holds the first error, and bring it into view
+      if (first) {
+        const step = sectionFor(first)
+        setOpen(step)
+        setTimeout(() => document.getElementById(`${step}-panel`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80)
+      }
       return false
     }
   }, [form, saved, id, status.type])
@@ -314,7 +326,9 @@ export default function InvitationEditor() {
 
   async function openPreview() {
     if (dirty && !(await save())) return
-    navigate(`/invitations/${id}/preview?guest=${encodeURIComponent(previewGuest.trim())}`)
+    // Trying the countdown before buying Premium Plus: the animated preview shows it too
+    const tryIt = !countdownAllowed && tryCountdown ? '&countdown=try' : ''
+    navigate(`/invitations/${id}/preview?guest=${encodeURIComponent(previewGuest.trim())}${tryIt}`)
   }
 
   async function publish() {
@@ -399,7 +413,9 @@ export default function InvitationEditor() {
   const theme = getTheme(form.templateKey)
   // Photos and the couple's music are saved immediately, so they come from the saved copy
   const previewGuest = previewGuestInput ?? sampleGuestName(form.language)
-  const previewInvitation = { ...form, photos: noPhotos ? [] : saved.photos || [], customMusic: saved.customMusic }
+  // (the countdown: saved when their package includes it, otherwise only tried out in the previews)
+  const countdownShown = countdownAllowed ? Boolean(form.countdown) : tryCountdown
+  const previewInvitation = { ...form, photos: noPhotos ? [] : saved.photos || [], customMusic: saved.customMusic, countdown: countdownShown }
   const today = new Date().toISOString().slice(0, 10)
 
   // What publishing this uses: the free card (a free design), its own package, or Printed Cards.
@@ -525,7 +541,7 @@ export default function InvitationEditor() {
               <>
                 {buy && (
                   <button type="button" className="btn-primary mt-2.5 px-4 py-2 text-body-sm" onClick={() => setBuying(true)}>
-                    {printed ? 'Pay for printed cards · Rs. 1,000' : 'Choose a package'}
+                    {printed ? 'Pay for printed cards · from Rs. 1,000' : 'Choose a package'}
                   </button>
                 )}
                 {waiting && packageOf(saved.requestedPlan) && (
@@ -928,6 +944,7 @@ export default function InvitationEditor() {
           {!printed && (<>
           <Section id="wording" icon={NotebookPen} number={4} title="Wording" subtitle="The words on your invitation" open={open === 'wording'} onToggle={toggle}>
             {form.language === 'si' && !birthday && !corporate && !christmas && <SinhalaWordingFill form={form} update={update} />}
+            {form.language === 'ta' && !birthday && !corporate && !christmas && <TamilWordingFill form={form} update={update} />}
             {/* English: wording that suits the design (Nikah on the Muslim designs, church wording on the Christian ones) */}
             {form.language === 'en' && ['wedding', 'engagement', 'homecoming'].includes(form.eventType) && <EnglishWordingFill form={form} update={update} />}
             {/* The opening blessing is for weddings, engagements and homecomings only */}
@@ -941,7 +958,13 @@ export default function InvitationEditor() {
                 onChange={update}
                 error={errors.blessing}
                 maxLength={200}
-                placeholder="e.g. ॥ श्री गणेशाय नमः ॥, the Bismillah or a line of scripture"
+                placeholder={
+                  form.language === 'si'
+                    ? 'e.g. ශ්‍රී සුබ මංගලම්'
+                    : form.language === 'ta'
+                      ? 'e.g. திருமண அழைப்பிதழ் or சுபமுகூர்த்தம்'
+                      : 'e.g. ॥ श्री गणेशाय नमः ॥, ශ්‍රී සුබ මංගලම්, திருமண அழைப்பிதழ், the Bismillah or a line of scripture'
+                }
                 hint="Optional. Printed in small type at the very top, in any language or script (Arabic too). Each line shows on its own line."
               />
             )}
@@ -976,7 +999,13 @@ export default function InvitationEditor() {
               onChange={update}
               error={errors.partnerOneParents}
               maxLength={200}
-              placeholder={form.language === 'si' ? 'e.g. සුනිල් පෙරේරා මහතා සහ කමලා පෙරේරා මැතිනියගේ ආදරණීය දියණිය' : 'e.g. Daughter of Mr. & Mrs. Sunil Perera'}
+              placeholder={
+                form.language === 'si'
+                  ? 'e.g. සුනිල් පෙරේරා මහතා සහ කමලා පෙරේරා මැතිනියගේ ආදරණීය දියණිය'
+                  : form.language === 'ta'
+                    ? 'e.g. திரு. சிவகுமார் – திருமதி மீனாட்சி தம்பதியரின் அன்பு மகள்'
+                    : 'e.g. Daughter of Mr. & Mrs. Sunil Perera'
+              }
               hint={bracketHint(form.partnerOneParents) || 'Optional. Usually the parents’ names, shown just above the name.'}
             />
             <Field
@@ -988,7 +1017,13 @@ export default function InvitationEditor() {
               onChange={update}
               error={errors.partnerTwoParents}
               maxLength={200}
-              placeholder={form.language === 'si' ? 'e.g. රංජිත් සිල්වා මහතා සහ නිලන්ති සිල්වා මැතිනියගේ ආදරණීය පුත්' : 'e.g. Son of Mr. & Mrs. Ranjith Silva'}
+              placeholder={
+                form.language === 'si'
+                  ? 'e.g. රංජිත් සිල්වා මහතා සහ නිලන්ති සිල්වා මැතිනියගේ ආදරණීය පුත්'
+                  : form.language === 'ta'
+                    ? 'e.g. திரு. ராஜேந்திரன் – திருமதி கமலா தம்பதியரின் அன்பு மகன்'
+                    : 'e.g. Son of Mr. & Mrs. Ranjith Silva'
+              }
               hint={bracketHint(form.partnerTwoParents) || 'Optional.'}
             />
               </>
@@ -1012,17 +1047,31 @@ export default function InvitationEditor() {
               onChange={update}
               error={errors.inviteLine}
               maxLength={200}
-              placeholder={form.language === 'si' ? '{name} ඔබට කෙරෙන සුහද ඇරයුමයි මේ.' : 'e.g. We would be delighted to have you with us, {name}.'}
+              placeholder={
+                form.language === 'si' ? '{name} ඔබට කෙරෙන සුහද ඇරයුමයි මේ.' : form.language === 'ta' ? '{name} அவர்களை அன்புடன் அழைக்கிறோம்.' : 'e.g. We would be delighted to have you with us, {name}.'
+              }
               hint={
-                form.language === 'si'
+                form.language === 'si' || form.language === 'ta'
                   ? 'Leave empty to use the line shown. Write {name} where each guest’s name should go; the name is then not repeated at the top.'
                   : 'Optional. Write {name} where each guest’s name should go. When you use {name}, the “Dear …” greeting is left out.'
               }
             />
+          </Section>
+
+          {/* Separate events (a church service, refreshments, a reception…): their own step, not part of the wording */}
+          <Section
+            id="ceremonies"
+            icon={ListOrdered}
+            number={5}
+            title={corporate || christmas ? 'Programme' : 'Ceremonies'}
+            subtitle={corporate || christmas ? 'The parts of your event (optional)' : 'Church service, refreshments, reception… (optional)'}
+            open={open === 'ceremonies'}
+            onToggle={toggle}
+          >
             <CeremoniesEditor value={form.ceremonies} templateKey={form.templateKey} corporate={corporate} christmas={christmas} onChange={(list) => update('ceremonies', list)} error={errors.ceremonies} />
           </Section>
 
-          <Section id="design" icon={LayoutTemplate} number={5} title="Design" subtitle="Switch to another template" open={open === 'design'} onToggle={toggle}>
+          <Section id="design" icon={LayoutTemplate} number={6} title="Design" subtitle="Switch to another template" open={open === 'design'} onToggle={toggle}>
             <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Template">
               {/* Birthday, corporate and couple invitations each switch between their own designs */}
               {templates.filter((t) => kindOf(t.eventType) === kindOf(form.eventType)).map((t) => (
@@ -1045,7 +1094,7 @@ export default function InvitationEditor() {
             {errors.templateKey && <p className="text-body-sm text-error">{errors.templateKey}</p>}
           </Section>
 
-          <Section id="photos" icon={ImageIcon} number={6} title="Photos" subtitle="Cover photo and gallery" open={open === 'photos'} onToggle={toggle}>
+          <Section id="photos" icon={ImageIcon} number={7} title="Photos" subtitle="Cover photo and gallery" open={open === 'photos'} onToggle={toggle}>
             {freeDesign ? (
               <PremiumOnly>Photos are shown on the Premium designs. Your free design is a simple card without photos.</PremiumOnly>
             ) : noPhotos ? (
@@ -1065,7 +1114,7 @@ export default function InvitationEditor() {
             )}
           </Section>
 
-          <Section id="music" icon={Music} number={7} title="Music" subtitle="Optional background music" open={open === 'music'} onToggle={toggle}>
+          <Section id="music" icon={Music} number={8} title="Music" subtitle="Optional background music" open={open === 'music'} onToggle={toggle}>
             {freeDesign ? (
               <PremiumOnly>
                 Your free design plays “{getTrack(defaultTrackFor(form.templateKey, form.eventType))?.title}” softly in the background. Choosing another song, or your own, comes with
@@ -1090,7 +1139,7 @@ export default function InvitationEditor() {
           </>)}
 
           {!printed && (
-          <Section id="rsvp" icon={TicketCheck} number={printed ? 4 : 8} title="RSVP Settings" subtitle={freeDesign ? 'Guests reply on your card' : 'When guests must reply by'} open={open === 'rsvp'} onToggle={toggle}>
+          <Section id="rsvp" icon={TicketCheck} number={printed ? 4 : 9} title="RSVP Settings" subtitle={freeDesign ? 'Guests reply on your card' : 'When guests must reply by'} open={open === 'rsvp'} onToggle={toggle}>
             {freeDesign ? (
               <>
                 <p className="rounded-lg bg-surface-container-low px-4 py-3 text-body-sm text-on-surface-variant">
@@ -1122,6 +1171,26 @@ export default function InvitationEditor() {
                 </p>
               </>
             )}
+            {/* Optional countdown before the reply form: Premium Plus and Signature */}
+            <div className="rounded-lg border border-bone px-4 py-3">
+              <label className="flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  className="mt-1 h-4 w-4 accent-espresso"
+                  checked={countdownShown}
+                  onChange={(e) => (countdownAllowed ? update('countdown', e.target.checked) : setTryCountdown(e.target.checked))}
+                />
+                <span>
+                  <span className="block text-body-md font-semibold text-espresso">Show a countdown before the reply form</span>
+                  <span className="block text-body-sm text-on-surface-variant">
+                    {countdownAllowed
+                      ? 'Days, hours, minutes and seconds to your event, in your design’s colours. It disappears after the day.'
+                      : 'Part of Premium Plus and Signature. Switch it on to see it in your preview; your guests see it once you have one of those packages.'}
+                  </span>
+                </span>
+              </label>
+            </div>
+            {errors.countdown && <p className="text-body-sm text-error">{errors.countdown}</p>}
           </Section>
           )}
 
@@ -1142,7 +1211,7 @@ export default function InvitationEditor() {
           <Section
             id="agenda"
             icon={CalendarClock}
-            number={9}
+            number={10}
             title={corporate ? 'Event agenda' : 'Wedding day agenda'}
             subtitle="A timed plan of the day for your guests"
             open={open === 'agenda'}
@@ -1297,11 +1366,12 @@ export default function InvitationEditor() {
 function sectionFor(field) {
   if (['venueName', 'address', 'mapUrl'].includes(field)) return 'venue'
   if (['celebrant', 'age', 'companyName', 'eventTitle', 'milestone'].includes(field)) return 'details'
-  if (['hostLine', 'partnerOneParents', 'partnerTwoParents', 'message', 'inviteLine', 'blessing', 'ceremonies'].includes(field)) return 'wording'
+  if (['hostLine', 'partnerOneParents', 'partnerTwoParents', 'message', 'inviteLine', 'blessing'].includes(field)) return 'wording'
+  if (field === 'ceremonies') return 'ceremonies'
   if (field === 'templateKey') return 'design'
   if (field === 'language') return 'language'
   if (field === 'musicTrack') return 'music'
-  if (field === 'rsvpDeadline') return 'rsvp'
+  if (field === 'rsvpDeadline' || field === 'countdown') return 'rsvp'
   if (field === 'agenda' || field === 'agendaVisible') return 'agenda'
   return 'details'
 }
@@ -1338,6 +1408,33 @@ function SinhalaWordingFill({ form, update }) {
   )
 }
 
+// Fills the empty wording boxes with the traditional Tamil wording, which the couple then edits
+function TamilWordingFill({ form, update }) {
+  const [filled, setFilled] = useState(false)
+  const wording = tamilWording(form.eventType)
+  const empty = Object.keys(wording).filter((k) => !form[k]?.trim())
+  const fill = () => {
+    empty.forEach((k) => update(k, wording[k]))
+    setFilled(true)
+  }
+  return (
+    <div className="rounded-lg border border-gold/40 bg-blush-tint px-4 py-3">
+      <p className="text-body-sm text-espresso" lang="ta">
+        {wording.blessing} · … அன்பு மகள் · … அன்பு மகன் · {wording.message} · அன்புடன் அழைக்கிறோம்
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <button type="button" className="btn-secondary !px-4 !py-2 text-body-sm" onClick={fill} disabled={!empty.length}>
+          Use traditional Tamil wording
+        </button>
+        <span className="text-body-sm text-on-surface-variant" role="status">
+          {filled ? 'Filled in. Edit any line below.' : empty.length ? 'Fills the empty boxes below. You can edit every line.' : 'All wording boxes already have text.'}
+        </span>
+      </div>
+      <p className="mt-2 text-body-sm text-on-surface-variant">To show each guest’s name in Tamil, add it as “Name on invitation” on the Guests page.</p>
+    </div>
+  )
+}
+
 // Fills the empty wording boxes with English wording that suits the design: Nikah wording on the
 // Muslim designs (the Bismillah in Arabic and English, "Daughter of … / Son of …", a dua), church
 // wording on the Christian designs, and classic English wording on the rest
@@ -1365,7 +1462,7 @@ const ENGLISH_FILL = {
     title: 'Classic wording',
     button: 'Use classic wording',
     preview: null, // the tagline and lines for the occasion (below)
-    note: 'The tagline goes at the very top, in place of a verse or ශ්‍රී සුබ මංගලම්. Change it to your own if you like.',
+    note: 'The tagline goes at the very top, in place of a verse, ශ්‍රී සුබ මංගලම් or திருமண அழைப்பிதழ். Change it to your own if you like.',
   },
 }
 function EnglishWordingFill({ form, update }) {
@@ -1401,7 +1498,7 @@ function PremiumOnly({ children }) {
   return (
     <div className="flex items-start gap-3 rounded-lg border border-bone bg-surface-container-low px-4 py-3">
       <TierBadge tier="premium" className="mt-0.5 shrink-0" />
-      <p className="text-body-sm text-on-surface-variant">{children} Pick a Premium design in step 5 to use it.</p>
+      <p className="text-body-sm text-on-surface-variant">{children} Pick a Premium design in step 6 to use it.</p>
     </div>
   )
 }

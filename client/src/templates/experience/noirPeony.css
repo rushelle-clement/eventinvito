@@ -1,0 +1,246 @@
+/* Noir Peony (npy-). A black card, a fine double gold frame whose lines cross at the corners, and
+   lush peonies in the top-right and bottom-left corners; gold lettering.
+   Opening timeline (seconds, from when the bouquets have loaded): 0.2–2.0 the eight gold lines draw
+   themselves, outer frame then inner · 1.3–3.1 the bouquets drift in from their corners and open
+   out, then sway gently · 2.4 "To <guest>" · 2.7–3.2 the names · 3.5 the date · 3.7 the venue ·
+   4.0 "Open Invitation".
+   After the tap (is-opening): the bouquets part outwards, the frame and words fade · 0.9 the screen
+   fades into the invitation. */
+
+.npy-root, .npy-invite {
+  --npy-gold: #d2ad62;
+  --npy-gold-soft: rgba(210, 173, 98, 0.5);
+  --npy-goldtext: linear-gradient(180deg, #f7e6ae 0%, #dcb768 48%, #a77c34 100%);
+  --npy-ivory: #efe4cf;
+  --npy-muted: #b9ab93;
+}
+
+/* ================================================================ shared pieces */
+.npy-eyebrow { font-family: 'Cinzel', var(--ei-heading-font); font-size: 11.5px; font-weight: 600; letter-spacing: 0.28em; text-transform: uppercase; color: var(--npy-gold); }
+.npy-and { font-family: var(--ei-heading-font); font-style: italic; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--npy-gold); }
+.npy-rule { display: block; width: 120px; height: 1px; margin: 18px auto; background: linear-gradient(90deg, transparent, #b8924a 20%, #f0d68a 50%, #b8924a 80%, transparent); }
+.npy-label { display: block; margin-bottom: 6px; font-family: 'Cinzel', var(--ei-heading-font); font-size: 10.5px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--npy-gold); }
+
+/* the double gold frame: eight fine lines that cross at the corners */
+.npy-frame { position: absolute; inset: 0; pointer-events: none; }
+.npy-line { position: absolute; display: block; }
+.npy-line.o-t, .npy-line.o-b, .npy-line.i-t, .npy-line.i-b { height: 1.5px; background: linear-gradient(90deg, #7d5f27, #e9cc80 30%, #c49a4c 60%, #f0d68a 85%, #7d5f27); }
+.npy-line.o-l, .npy-line.o-r, .npy-line.i-l, .npy-line.i-r { width: 1.5px; background: linear-gradient(180deg, #7d5f27, #e9cc80 30%, #c49a4c 60%, #f0d68a 85%, #7d5f27); }
+.npy-line.o-t { top: 0; left: -14px; right: -14px; }
+.npy-line.o-b { bottom: 0; left: -14px; right: -14px; }
+.npy-line.o-l { left: 0; top: -14px; bottom: -14px; }
+.npy-line.o-r { right: 0; top: -14px; bottom: -14px; }
+.npy-line.i-t { top: 9px; left: -5px; right: -5px; }
+.npy-line.i-b { bottom: 9px; left: -5px; right: -5px; }
+.npy-line.i-l { left: 9px; top: -5px; bottom: -5px; }
+.npy-line.i-r { right: 9px; top: -5px; bottom: -5px; }
+
+/* the date as on the card: MONTH | DAY | YEAR */
+.npy-date-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0; }
+.npy-date-side { font-family: 'Cinzel', var(--ei-heading-font); font-size: 15px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--npy-gold); }
+.npy-date-side:first-child { text-align: right; padding-right: 16px; }
+.npy-date-side:last-child { text-align: left; padding-left: 16px; }
+.npy-date-day { padding: 0 16px; border-inline: 1px solid var(--npy-gold-soft); font-family: 'Cinzel', var(--ei-heading-font); font-size: 34px; font-weight: 600; line-height: 1.1; background: var(--npy-goldtext); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.npy-date-wd { margin-top: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: var(--npy-muted); }
+.npy-time { margin-top: 4px; font-family: var(--ei-heading-font); font-size: 18px; font-style: italic; color: var(--npy-ivory); }
+.npy-date:not(:lang(en)) .npy-date-side, .npy-date:not(:lang(en)) .npy-date-wd { letter-spacing: normal; text-transform: none; }
+
+/* ================================================================ opening */
+.npy-opening {
+  position: fixed;
+  inset: var(--ei-top, 0px) 0 0 0;
+  z-index: 50;
+  overflow: hidden;
+  text-align: center;
+  background: radial-gradient(ellipse 80% 70% at 50% 46%, #1b1511 0%, #0b0908 58%, #040303 100%);
+  container-type: size;
+}
+.npy-opening.is-leaving { animation: npy-leave 0.9s ease forwards; pointer-events: none; }
+@keyframes npy-leave { to { opacity: 0; visibility: hidden; } }
+
+/* the card-shaped stage in the middle: the frame, the bouquets and the words */
+.npy-stage {
+  --npy-w: min(84cqw, 60cqh);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--npy-w);
+  height: min(86cqh, calc(var(--npy-w) * 1.85));
+  translate: -50% -50%;
+  container-type: size;
+}
+
+/* the lines draw themselves, outer frame first, then the inner one */
+.npy-frame.is-drawing .npy-line { opacity: 0; }
+.npy-frame.is-drawing .o-t, .npy-frame.is-drawing .i-t { transform-origin: left center; }
+.npy-frame.is-drawing .o-r, .npy-frame.is-drawing .i-r { transform-origin: center top; }
+.npy-frame.is-drawing .o-b, .npy-frame.is-drawing .i-b { transform-origin: right center; }
+.npy-frame.is-drawing .o-l, .npy-frame.is-drawing .i-l { transform-origin: center bottom; }
+.is-ready .npy-frame.is-drawing .npy-line { animation: npy-draw-x 0.6s cubic-bezier(0.5, 0, 0.3, 1) forwards; }
+.is-ready .npy-frame.is-drawing .o-r, .is-ready .npy-frame.is-drawing .o-l,
+.is-ready .npy-frame.is-drawing .i-r, .is-ready .npy-frame.is-drawing .i-l { animation-name: npy-draw-y; }
+.is-ready .npy-frame.is-drawing .o-t { animation-delay: 0.2s; }
+.is-ready .npy-frame.is-drawing .o-r { animation-delay: 0.55s; }
+.is-ready .npy-frame.is-drawing .o-b { animation-delay: 0.9s; }
+.is-ready .npy-frame.is-drawing .o-l { animation-delay: 1.25s; }
+.is-ready .npy-frame.is-drawing .i-t { animation-delay: 0.5s; }
+.is-ready .npy-frame.is-drawing .i-r { animation-delay: 0.85s; }
+.is-ready .npy-frame.is-drawing .i-b { animation-delay: 1.2s; }
+.is-ready .npy-frame.is-drawing .i-l { animation-delay: 1.5s; }
+@keyframes npy-draw-x { from { opacity: 1; transform: scaleX(0); } to { opacity: 1; transform: none; } }
+@keyframes npy-draw-y { from { opacity: 1; transform: scaleY(0); } to { opacity: 1; transform: none; } }
+
+/* the bouquets drift in from their corners and open out, then sway */
+.npy-bq { position: absolute; display: block; height: auto; max-width: none; pointer-events: none; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6)); }
+.npy-stage .npy-bq.tr { width: 82%; top: -7%; right: -15%; transform-origin: 85% 15%; }
+.npy-stage .npy-bq.bl { width: 84%; bottom: -6%; left: -16%; transform-origin: 15% 85%; }
+.npy-bq.is-blooming { opacity: 0; }
+.is-ready .npy-bq.tr.is-blooming { animation: npy-bloom-tr 1.8s cubic-bezier(0.2, 0.75, 0.25, 1) 1.3s forwards, npy-sway 7s ease-in-out 3.1s infinite alternate; }
+.is-ready .npy-bq.bl.is-blooming { animation: npy-bloom-bl 1.8s cubic-bezier(0.2, 0.75, 0.25, 1) 1.55s forwards, npy-sway 8s ease-in-out 3.35s infinite alternate-reverse; }
+@keyframes npy-bloom-tr { from { opacity: 0; transform: translate(16%, -16%) scale(0.72) rotate(8deg); filter: blur(8px) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6)); } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes npy-bloom-bl { from { opacity: 0; transform: translate(-16%, 16%) scale(0.72) rotate(8deg); filter: blur(8px) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6)); } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes npy-sway { from { opacity: 1; transform: none; } to { opacity: 1; transform: rotate(-1.4deg) scale(1.015); } }
+
+/* after the tap: the bouquets part outwards, the frame and the words fade */
+.is-opening .npy-bq.tr.is-blooming { animation: npy-part-tr 0.9s cubic-bezier(0.5, 0, 0.75, 0.5) forwards; opacity: 1; }
+.is-opening .npy-bq.bl.is-blooming { animation: npy-part-bl 0.9s cubic-bezier(0.5, 0, 0.75, 0.5) forwards; opacity: 1; }
+@keyframes npy-part-tr { to { opacity: 0; transform: translate(30%, -30%) scale(1.15) rotate(-6deg); } }
+@keyframes npy-part-bl { to { opacity: 0; transform: translate(-30%, 30%) scale(1.15) rotate(-6deg); } }
+.is-opening .npy-frame, .is-opening .npy-words { transition: opacity 0.6s ease, transform 0.6s ease; opacity: 0; }
+.is-opening .npy-words { transform: scale(0.96); }
+
+/* a soft black glow behind the words, so they stand clear of the flowers */
+.npy-stage::after { content: ''; position: absolute; left: 50%; top: 50%; width: 92%; height: 58%; translate: -50% -50%; background: radial-gradient(closest-side, rgba(8, 6, 5, 0.85), rgba(8, 6, 5, 0.5) 60%, transparent); pointer-events: none; z-index: 1; }
+.npy-words {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 51%;
+  width: 78%;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6cqh;
+  color: var(--npy-ivory);
+}
+.npy-words .npy-eyebrow { font-size: clamp(10px, 3.2cqw, 13px); }
+.npy-open-names { display: flex; flex-direction: column; align-items: center; font-family: 'Cinzel', var(--ei-names-font); font-weight: 600; font-size: clamp(26px, 10.5cqw, 52px); line-height: 1.12; letter-spacing: 0.04em; text-transform: uppercase; overflow-wrap: anywhere; }
+.npy-open-names > span:not(.npy-and) { background: var(--npy-goldtext); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.npy-open-names .npy-and { font-size: 0.72em; line-height: 1.2; }
+.npy-open-age { margin-top: -0.6cqh; font-family: 'Pinyon Script', 'Great Vibes', var(--ei-heading-font); font-size: clamp(24px, 8.4cqw, 40px); line-height: 1.2; color: var(--npy-gold); }
+.npy-words .npy-date-side { font-size: clamp(11px, 4cqw, 17px); }
+.npy-words .npy-date-day { font-size: clamp(24px, 9cqw, 40px); }
+.npy-words .npy-time { font-size: clamp(14px, 4.6cqw, 20px); }
+.npy-words .npy-date-wd { font-size: clamp(9.5px, 2.9cqw, 12px); }
+.npy-open-venue { max-width: 24rem; font-family: 'Cinzel', var(--ei-heading-font); font-size: clamp(11px, 3.6cqw, 15px); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--npy-ivory); }
+.npy-open-btn { margin-top: 1.2cqh; padding: 11px 28px; border: 1px solid #d9b46a; background: rgba(12, 9, 7, 0.6); color: #f4e2b0; font-family: 'Cinzel', var(--ei-heading-font); font-size: 12px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; white-space: nowrap; box-shadow: 0 0 0 3px rgba(12, 9, 7, 0.8), 0 0 0 4px rgba(217, 180, 106, 0.45); transition: background 0.3s, color 0.3s; }
+.npy-open-btn:hover, .npy-open-btn:focus-visible { background: #d9b46a; color: #120e0a; }
+.npy-open-btn:disabled { cursor: default; }
+
+.npy-step { opacity: 0; }
+.is-ready .npy-step { animation: npy-step 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.is-ready .npy-step.s1 { animation-delay: 2.4s; }
+.is-ready .npy-step.s2 { animation-delay: 2.7s; animation-duration: 1.4s; }
+.is-ready .npy-step.s3 { animation-delay: 2.95s; }
+.is-ready .npy-step.s4 { animation-delay: 3.2s; animation-duration: 1.4s; }
+.is-ready .npy-step.s5 { animation-delay: 3.5s; }
+.is-ready .npy-step.s6 { animation-delay: 3.7s; }
+.is-ready .npy-step.s7 { animation-delay: 4s; }
+@keyframes npy-step { from { opacity: 0; transform: translateY(8px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* ================================================================ invitation */
+.npy-invite { position: relative; overflow-x: clip; padding: 0 0 56px; background-color: #070605; color: var(--npy-ivory); }
+.npy-invite-bg {
+  position: sticky;
+  top: var(--ei-top, 0px);
+  z-index: 0;
+  height: calc(calc(100 * var(--ei-vh, 1svh)) - var(--ei-top, 0px));
+  margin-bottom: calc(-1 * (calc(100 * var(--ei-vh, 1svh)) - var(--ei-top, 0px)));
+  background: radial-gradient(ellipse 70% 60% at 50% 40%, #1c1612 0%, #0b0908 60%, #050404 100%);
+  pointer-events: none;
+}
+.npy-invite.is-entering { animation: npy-fade 1s ease both; }
+@keyframes npy-fade { from { opacity: 0; } }
+
+.npy-section { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 0 20px 36px; }
+.npy-invite-bg + .npy-section { padding-top: 40px; }
+.npy-last { padding-bottom: 20px; }
+/* a black card with a fine gold frame */
+.npy-card {
+  position: relative;
+  padding: 38px 28px 34px;
+  text-align: center;
+  background: radial-gradient(ellipse 90% 70% at 50% 40%, #17120f 0%, #0d0b09 70%);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(210, 173, 98, 0.16), 0 30px 60px -30px rgba(0, 0, 0, 0.95);
+}
+.npy-card::before { content: ''; position: absolute; inset: 10px; border: 1px solid rgba(210, 173, 98, 0.45); pointer-events: none; }
+.npy-card > * { position: relative; }
+
+/* the printed card: the double frame and the bouquets in its corners */
+.npy-hero { padding: calc(36% + 6px) 34px calc(50% + 6px); }
+.npy-hero::before { display: none; }
+.npy-hero .npy-frame { position: absolute; inset: 16px; }
+.npy-hero .npy-bq { position: absolute; z-index: 1; }
+.npy-hero .npy-bq.tr { width: 60%; top: -5%; right: -11%; }
+.npy-hero .npy-bq.bl { width: 64%; bottom: 0; left: -12%; }
+.npy-hero-body { z-index: 2; }
+.npy-blessing { margin: 0 auto 10px; max-width: 24rem; font-family: var(--ei-heading-font); font-size: 17px; font-weight: 600; color: var(--npy-gold); }
+.npy-greeting { display: inline-block; margin: 0 0 12px; padding: 5px 16px; border: 1px solid var(--npy-gold-soft); color: var(--npy-ivory); font-size: 13px; font-weight: 500; }
+.npy-hostline { margin: 4px auto 0; max-width: 24rem; font-family: var(--ei-heading-font); font-size: 17px; font-style: italic; line-height: 1.5; color: var(--npy-muted); }
+.npy-names { margin-top: 14px; font-family: 'Cinzel', var(--ei-names-font); font-weight: 600; line-height: 1.12; letter-spacing: 0.04em; text-transform: uppercase; overflow-wrap: break-word; }
+.npy-names > span { display: block; }
+.npy-name { font-size: clamp(28px, calc(9 * var(--ei-vw, 1vw)), 44px); background: var(--npy-goldtext); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.npy-names .npy-and { font-size: clamp(26px, calc(7 * var(--ei-vw, 1vw)), 34px); line-height: 1.3; }
+.npy-name .ei-parents { display: block; margin-top: 2px; font-family: var(--ei-heading-font); font-size: 15px; font-weight: 400; font-style: italic; letter-spacing: 0; text-transform: none; line-height: 1.5; -webkit-text-fill-color: var(--npy-muted); color: var(--npy-muted); }
+.npy-age { margin-top: 2px; font-family: 'Pinyon Script', 'Great Vibes', var(--ei-heading-font); font-size: clamp(30px, calc(8 * var(--ei-vw, 1vw)), 40px); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--npy-gold); }
+.npy-message { max-width: 24rem; margin: 12px auto 0; font-family: var(--ei-heading-font); font-size: 19px; font-style: italic; line-height: 1.55; color: var(--npy-ivory); }
+.npy-hero-venue { margin-top: 16px; font-family: 'Cinzel', var(--ei-heading-font); font-size: 15px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--npy-ivory); }
+.npy-hero-address { margin-top: 3px; font-size: 13px; color: var(--npy-muted); }
+
+/* the details card, a blush peony on its corner */
+.npy-accent { position: absolute !important; z-index: 2; height: auto; max-width: none; pointer-events: none; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6)); }
+.npy-accent.peony { width: 28%; right: -8%; top: -8%; transform: rotate(12deg); }
+.npy-details { padding-top: 46px; }
+.npy-dt { max-width: 420px; margin: 0 auto; }
+.npy-dt-venue { font-family: var(--ei-heading-font); font-size: 25px; font-weight: 600; line-height: 1.3; color: var(--npy-ivory); }
+.npy-dt-sub { display: block; margin-top: 3px; font-size: 13.5px; line-height: 1.5; color: var(--npy-muted); }
+.npy-map { display: inline-block; margin-top: 10px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--npy-gold); border-bottom: 1px solid currentColor; }
+.npy-dt-dress { margin-top: 18px; font-size: 14.5px; color: var(--npy-ivory); }
+.npy-dt-dress .npy-label { display: inline; margin: 0 6px 0 0; }
+.npy-dt-prog { margin-top: 26px; }
+.npy-progtitle { display: flex; align-items: center; gap: 12px; font-family: 'Cinzel', var(--ei-heading-font); font-size: 11px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--npy-gold); }
+.npy-progtitle span { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--npy-gold-soft)); }
+.npy-progtitle span:last-child { background: linear-gradient(90deg, var(--npy-gold-soft), transparent); }
+.npy-dt-prog ol { margin-top: 6px; }
+.npy-dt-prog li { padding: 14px 0; }
+.npy-dt-prog li + li { border-top: 1px dashed rgba(210, 173, 98, 0.3); }
+.npy-ctime { display: block; font-size: 12.5px; font-weight: 600; letter-spacing: 0.12em; color: var(--npy-gold); }
+.npy-cname { display: block; margin-top: 2px; font-family: var(--ei-heading-font); font-size: 21px; font-weight: 600; color: var(--npy-ivory); }
+.npy-note { font-style: italic; }
+
+.npy-photos { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); }
+.npy-photo img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; box-shadow: 0 0 0 1px rgba(210, 173, 98, 0.6), 0 0 0 5px #0d0b09, 0 0 0 6px rgba(210, 173, 98, 0.3); }
+.npy-photos.count-1 { grid-template-columns: 1fr; }
+.npy-photos.count-1 .npy-photo { max-width: 340px; width: 100%; margin: 0 auto; }
+.npy-photos.count-3 .npy-photo:last-child,
+.npy-photos.count-5 .npy-photo:last-child { grid-column: 1 / -1; }
+.npy-photos.count-3 .npy-photo:last-child img,
+.npy-photos.count-5 .npy-photo:last-child img { aspect-ratio: 16 / 9; }
+
+.npy-reply { padding-bottom: 44px; }
+.npy-closing { margin-top: 26px; }
+.npy-sign { font-family: 'Pinyon Script', 'Great Vibes', var(--ei-names-font); font-size: 38px; line-height: 1.3; color: var(--npy-gold); }
+.npy-sign .npy-and { font-family: var(--ei-heading-font); font-style: italic; font-size: 0.7em; padding: 0 0.1em; }
+.npy-note-personal { max-width: 24rem; margin: 14px auto 0; font-size: 12px; color: var(--npy-muted); }
+.npy-garland { display: block; width: min(92%, 380px); height: auto; max-width: none; margin: 6px auto 0; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)); }
+
+/* ================================================================ thumbnails & reduced motion */
+.is-poster .npy-opening { position: absolute; inset: 0; }
+.is-poster .npy-opening *, .is-poster .npy-opening { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .npy-opening *, .npy-opening { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .npy-invite.is-entering { animation: none; }
+}

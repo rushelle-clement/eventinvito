@@ -101,11 +101,11 @@ test.describe('Import guests', () => {
 
   test('IMP-10 a list bigger than the package is refused', async ({ page }) => {
     const c = await couple()
-    const id = await liveInvitation(c) // Premium: 150 guests
-    for (let i = 0; i < 130; i += 1) await addGuest(c, id, { name: `Already ${i}` })
+    const id = await liveInvitation(c) // Premium: 50 guests
+    for (let i = 0; i < 30; i += 1) await addGuest(c, id, { name: `Already ${i}` })
     await upload(page, c, id, 'guests-26.csv')
     // Refused as soon as the file is chosen
-    await expect(page.getByRole('alert')).toContainText('26 are new, but there’s only room for 20 more (130 of 150 guests on Premium).')
+    await expect(page.getByRole('alert')).toContainText('26 are new, but there’s only room for 20 more (30 of 50 guests on Premium).')
     await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled()
     // …with a way to upgrade this invitation right here
     await page.getByRole('alert').getByRole('button', { name: 'upgrade this invitation' }).click()
@@ -115,7 +115,7 @@ test.describe('Import guests', () => {
     await expect(dlg).toHaveCount(0)
     await expect(page.getByRole('alert').getByRole('button', { name: 'upgrade this invitation' })).toHaveCount(0)
     expect((await ok(`/invitations/${id}`, { token: c.token })).invitation.requestedPlan).toBe('plus')
-    expect(await guests(c, id)).toHaveLength(130)
+    expect(await guests(c, id)).toHaveLength(30)
   })
 
   test('IMP-15 the free card can’t import: it shows the upgrade message', async ({ page }) => {

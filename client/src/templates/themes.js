@@ -1,7 +1,7 @@
 // Visual settings for each template. The `key` must match the server's template key
 // (server/src/data/templates.js). To add a design: add a theme here and a template there.
 
-import { NIKAH_WORDING, SINHALA_WORDING, englishWordingFor, sinhalaWording } from './wording'
+import { NIKAH_WORDING, SINHALA_WORDING, TAMIL_WORDING, englishWordingFor, sinhalaWording, tamilWording } from './wording'
 
 // Fallback fonts make Sinhala and Tamil text render properly in every design.
 const SI_TA = '"Noto Serif Sinhala", "Noto Serif Tamil"'
@@ -650,6 +650,143 @@ export const THEMES = {
     namesStyle: 'normal',
     bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
   },
+  'temple-lake': {
+    // Temple Lake: a Hindu wedding at dawn, a temple by a lotus lake in powder blue and pink; the mist clears
+    layout: 'classic',
+    page: '#e9edf8',
+    card: '#fffdfb',
+    text: '#2f2b45',
+    muted: '#5f5a74',
+    accent: '#a63d66', // lotus pink, dark enough for white button text
+    accentText: '#9a3a60',
+    onAccent: '#ffffff',
+    soft: '#f6e9f0',
+    border: '#e6dbe6',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'temple-lake-card': {
+    // Temple Lake Card (free): the same temple lake as one still page
+    free: true,
+    layout: 'classic',
+    page: '#e9edf8',
+    card: '#fffdfb',
+    text: '#2f2b45',
+    muted: '#5f5a74',
+    accent: '#a63d66', // lotus pink, dark enough for white button text
+    accentText: '#9a3a60',
+    onAccent: '#ffffff',
+    soft: '#f6e9f0',
+    border: '#e6dbe6',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'mayil': {
+    // Mayil: a Tamil wedding in peacock teal and gold on champagne-gold silk; the peacocks spread their tails
+    layout: 'classic',
+    page: '#efd3a2',
+    card: '#fffaf2',
+    text: '#3a2a1a',
+    muted: '#5e4226',
+    accent: '#135e59', // peacock teal, dark enough for white button text
+    accentText: '#135e59',
+    onAccent: '#ffffff',
+    soft: '#f6ead2',
+    border: '#e8d3b0',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'gopuram': {
+    // Gopuram: watercolour temple towers on both sides, terracotta and teal on cream; the towers rise from the mist
+    layout: 'classic',
+    page: '#f6e7d0',
+    card: '#fffbf4',
+    text: '#3f2a1e',
+    muted: '#6b5040',
+    accent: '#a3452a',
+    accentText: '#a3452a',
+    onAccent: '#ffffff',
+    soft: '#f8ebdc',
+    border: '#ecd4bf',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'thoranam': {
+    // Thoranam: a watercolour temple archway with jasmine and marigold; we walk through it towards the temple
+    layout: 'classic',
+    page: '#f6e7d0',
+    card: '#fffbf4',
+    text: '#3e2a18',
+    muted: '#6a5238',
+    accent: '#8a3a18',
+    accentText: '#8a3a18',
+    onAccent: '#ffffff',
+    soft: '#f8ecd8',
+    border: '#ead6b4',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'manavarai-sketch': {
+    // Manavarai Sketch: a hand-painted Tamil wedding at a manavarai on cream paper; temple red and gold
+    layout: 'classic',
+    page: '#fbf5ea',
+    card: '#fffaf1',
+    text: '#3a2117',
+    muted: '#6e4c40',
+    accent: '#8c2818', // deep temple red, like the silk saree
+    accentText: '#8c2818',
+    onAccent: '#ffffff',
+    soft: '#f5e4d2',
+    border: '#ead4ba',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Playfair Display", "Cormorant Garamond", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'arasi': {
+    // Arasi: a maroon arch with a dull gold border on ivory paisley damask; maroon cards, gold lettering
+    layout: 'classic',
+    page: '#4a0c1a', // maroon behind the page, so the light words below the cards stay readable
+    card: '#5a1020',
+    text: '#f3e6cc',
+    muted: '#dcc6a2',
+    accent: '#cfae6a', // dull gold
+    accentText: '#e2c482',
+    onAccent: '#3a0c16',
+    soft: '#6a1a2a',
+    border: '#8c6a3a',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
+  'noir-peony': {
+    // Noir Peony: a black card, a double gold frame and lush blush and burgundy peonies in two corners; the frame draws itself and the peonies bloom in
+    layout: 'classic',
+    page: '#0a0807',
+    card: '#110e0c',
+    text: '#efe4cf',
+    muted: '#b9ab93',
+    accent: '#d2ad62',
+    accentText: '#dcb76c',
+    onAccent: '#14100c',
+    soft: '#1a1512',
+    border: '#3b3123',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cinzel", "Cormorant Garamond", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
   'ring-ceremony': {
     // Ring Ceremony: a hand-painted engagement design (the ring going on); champagne gold and sage
     occasion: 'engagement', // the gallery and demo show it as an engagement
@@ -1028,6 +1165,24 @@ Object.assign(THEMES, {
     namesStyle: 'normal',
     bodyFont: KIDS_FONT,
   },
+  'little-princess': {
+    // Little Princess: a girl's fairy-tale party in teal, pink and gold; sparkles swirl in and the palace appears
+    birthday: true,
+    layout: 'classic',
+    page: '#fdf5f7',
+    card: '#fffafc',
+    text: '#3d2a35',
+    muted: '#6e5763',
+    accent: '#b8336a', // princess pink, dark enough for white button text
+    accentText: '#a82a5e',
+    onAccent: '#ffffff',
+    soft: '#fbe9ef',
+    border: '#f0d6df',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Great Vibes", "Cormorant Garamond", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
   'midnight-gala': {
     // Midnight Gala: his birthday in navy and gold; the gift's lid lifts off
     birthday: true,
@@ -1157,6 +1312,24 @@ Object.assign(THEMES, {
     namesStyle: 'normal',
     bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
   },
+  'noir-peony-birthday': {
+    // Noir Peony Birthday: the same black-and-gold peony card for a birthday
+    birthday: true,
+    layout: 'classic',
+    page: '#0a0807',
+    card: '#110e0c',
+    text: '#efe4cf',
+    muted: '#b9ab93',
+    accent: '#d2ad62',
+    accentText: '#dcb76c',
+    onAccent: '#14100c',
+    soft: '#1a1512',
+    border: '#3b3123',
+    headingFont: `"Cormorant Garamond", "Playfair Display", ${SI_TA}, serif`,
+    namesFont: `"Cinzel", "Cormorant Garamond", ${SI_TA}, serif`,
+    namesStyle: 'normal',
+    bodyFont: `"Plus Jakarta Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif`,
+  },
   'rose-wish': {
     // Rosé Wish: her birthday, blush and rose gold; "Make a wish" blows the candles out
     birthday: true,
@@ -1222,6 +1395,16 @@ const BIRTHDAY_SAMPLES = {
     eventTime: '16:00',
     endTime: '19:00',
   },
+  'little-princess': {
+    celebrant: 'Senuli',
+    age: 6,
+    hostLine: 'Mr. & Mrs. Fernando invite you to celebrate their little princess',
+    venueName: 'The Crystal Ballroom, Shangri-La Colombo',
+    address: '1 Galle Face, Colombo 02',
+    dressCode: 'Princess dresses and tiaras welcome',
+    eventTime: '15:30',
+    endTime: '18:30',
+  },
   'midnight-gala': {
     celebrant: 'Dinesh',
     age: 40,
@@ -1260,6 +1443,20 @@ const BIRTHDAY_SAMPLES = {
     ceremonies: [
       { name: 'Welcome & games', date: '', time: '16:00', venue: '', note: '' },
       { name: 'Cake cutting', date: '', time: '17:30', venue: '', note: '' },
+    ],
+  },
+  'noir-peony-birthday': {
+    celebrant: 'Shanaya',
+    age: 30,
+    message: 'Join us for an evening of dinner, champagne and dancing to celebrate her birthday.',
+    venueName: 'Cinnamon Grand Colombo',
+    address: '77 Galle Road, Colombo 03',
+    dressCode: 'Black tie',
+    eventTime: '19:00',
+    endTime: '23:30',
+    ceremonies: [
+      { name: 'Cocktails', date: '', time: '19:00', venue: '', note: '' },
+      { name: 'Dinner & cake', date: '', time: '20:30', venue: '', note: '' },
     ],
   },
   'rose-wish': {
@@ -1447,6 +1644,17 @@ const CHRISTMAS_SAMPLES = {
   'silent-night': { eventTitle: 'Christmas Carol Night', companyName: 'St. Mary’s Youth', venueName: 'St. Mary’s Church Hall', address: 'Church Road, Negombo', dressCode: 'Warm & cosy', eventTime: '18:00', endTime: '21:00' },
 }
 
+/**
+ * The countdown on design previews (TemplateDemo, the Explore preview), so visitors see it. The
+ * sample dates are fixed and may be past, so it counts to a day about six weeks ahead instead
+ * (`countdownDate`, used only by samples).
+ */
+export function withSampleCountdown(invitation) {
+  const d = new Date(Date.now() + 46 * 86400000)
+  const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return { ...invitation, countdown: true, countdownDate: ymd }
+}
+
 export function sampleInvitation(templateKey, occasion = 'wedding') {
   if (THEMES[templateKey]?.christmas) {
     return {
@@ -1501,11 +1709,13 @@ export function sampleInvitation(templateKey, occasion = 'wedding') {
   const message =
     extras?.language === 'si'
       ? sinhalaWording(eventType).message
-      : (eventType === 'wedding' && extras?.message) || SAMPLE_MESSAGE[eventType]
+      : extras?.language === 'ta'
+        ? tamilWording(eventType).message
+        : (eventType === 'wedding' && extras?.message) || SAMPLE_MESSAGE[eventType]
   const sample = { ...SAMPLE_INVITATION, photos, ...extras, templateKey, eventType, message }
   // English samples show the wording the editor offers for the design (classic, church or Nikah),
   // with the parents' lines under the names, unless the design's sample has its own
-  if (sample.language !== 'si' && !sample.partnerOneParents && !sample.partnerTwoParents) {
+  if (!['si', 'ta'].includes(sample.language) && !sample.partnerOneParents && !sample.partnerTwoParents) {
     const { wording } = englishWordingFor(templateKey, eventType)
     const ownWords = extras?.message && !extras?.hostLine // a sample message written for the parents' lines
     return {
@@ -1670,18 +1880,22 @@ export const SAMPLE_EXTRAS = {
     address: 'තැන්නෙකුඹුර, මහනුවර',
     dressCode: 'සාම්ප්‍රදායික ඇඳුම්',
   },
+  // Kanjeevaram is shown with the traditional Tamil wording
   kanjeevaram: {
-    partnerOne: 'Priyanka',
-    partnerTwo: 'Karthik',
+    language: 'ta',
+    partnerOne: 'பிரியங்கா',
+    partnerTwo: 'கார்த்திக்',
     hostLine: '',
-    partnerOneParents: 'Daughter of Mr. & Mrs. Sivakumar',
-    partnerTwoParents: 'Son of Mr. & Mrs. Rajendran',
-    venueName: 'Ramakrishna Mission Hall, Colombo',
-    address: '40 Ramakrishna Road, Colombo 06',
-    dressCode: 'Traditional silk',
+    blessing: TAMIL_WORDING.blessing,
+    partnerOneParents: 'திரு. சிவகுமார் – திருமதி மீனாட்சி தம்பதியரின் அன்பு மகள்',
+    partnerTwoParents: 'திரு. ராஜேந்திரன் – திருமதி கமலா தம்பதியரின் அன்பு மகன்',
+    inviteLine: TAMIL_WORDING.inviteLine,
+    venueName: 'இராமகிருஷ்ண மிஷன் மண்டபம், கொழும்பு',
+    address: 'இல. 40, இராமகிருஷ்ண வீதி, கொழும்பு 06',
+    dressCode: 'பாரம்பரிய பட்டு உடை',
     ceremonies: [
-      { name: 'Muhurtham', date: '', time: '09:15', venue: 'Ramakrishna Mission Hall', note: 'At the auspicious time' },
-      { name: 'Wedding lunch', date: '', time: '12:00', venue: 'Ramakrishna Mission Hall', note: '' },
+      { name: 'முகூர்த்தம்', date: '', time: '09:15', venue: 'இராமகிருஷ்ண மிஷன் மண்டபம்', note: 'சுப நேரத்தில்' },
+      { name: 'திருமண மதிய விருந்து', date: '', time: '12:00', venue: 'இராமகிருஷ்ண மிஷன் மண்டபம்', note: '' },
     ],
   },
   'old-ceylon': {
@@ -1756,6 +1970,122 @@ export const SAMPLE_EXTRAS = {
     ceremonies: [
       { name: 'Wedding ceremony', date: '', time: '17:00', venue: 'The Rose Garden', note: '' },
       { name: 'Reception', date: '', time: '19:30', venue: 'The Grand Ballroom', note: '' },
+    ],
+  },
+  // The Temple Lake designs are shown with the traditional Tamil wording
+  'temple-lake': {
+    language: 'ta',
+    partnerOne: 'காவ்யா',
+    partnerTwo: 'அர்ஜுன்',
+    hostLine: '',
+    blessing: TAMIL_WORDING.blessing,
+    partnerOneParents: 'திரு. சண்முகநாதன் – திருமதி வசந்தி தம்பதியரின் அன்பு மகள்',
+    partnerTwoParents: 'திரு. பாலசுப்பிரமணியம் – திருமதி லதா தம்பதியரின் அன்பு மகன்',
+    inviteLine: TAMIL_WORDING.inviteLine,
+    venueName: 'தாமரை திருமண மண்டபம், வெள்ளவத்தை',
+    address: 'இல. 12, காலி வீதி, கொழும்பு 06',
+    dressCode: 'பாரம்பரிய உடை',
+    ceremonies: [
+      { name: 'முகூர்த்தம்', date: '', time: '09:30', venue: 'தாமரை திருமண மண்டபம்', note: 'சுப நேரத்தில்' },
+      { name: 'திருமண விருந்து', date: '', time: '12:30', venue: 'தாமரை திருமண மண்டபம்', note: '' },
+    ],
+  },
+  'temple-lake-card': {
+    language: 'ta',
+    partnerOne: 'மீரா',
+    partnerTwo: 'சரவணன்',
+    hostLine: '',
+    blessing: TAMIL_WORDING.blessing,
+    partnerOneParents: 'திரு. இராஜரத்தினம் – திருமதி சுமதி தம்பதியரின் அன்பு மகள்',
+    partnerTwoParents: 'திரு. கணேசலிங்கம் – திருமதி பிரேமா தம்பதியரின் அன்பு மகன்',
+    inviteLine: TAMIL_WORDING.inviteLine,
+    venueName: 'தாமரை திருமண மண்டபம், வெள்ளவத்தை',
+    address: 'இல. 12, காலி வீதி, கொழும்பு 06',
+    dressCode: 'பாரம்பரிய உடை',
+  },
+  'mayil': {
+    language: 'ta',
+    partnerOne: 'அனுஷா',
+    partnerTwo: 'விக்னேஷ்',
+    hostLine: '',
+    blessing: TAMIL_WORDING.blessing,
+    partnerOneParents: 'திரு. சிவகுமார் – திருமதி கலா தம்பதியரின் அன்பு மகள்',
+    partnerTwoParents: 'திரு. மகேந்திரன் – திருமதி ராதா தம்பதியரின் அன்பு மகன்',
+    inviteLine: TAMIL_WORDING.inviteLine,
+    venueName: 'ஸ்ரீ முருகன் திருமண மண்டபம், கொழும்பு',
+    address: 'இல. 45, ஆட்டுப்பட்டித் தெரு, கொழும்பு 13',
+    dressCode: 'பாரம்பரிய உடை',
+    ceremonies: [
+      { name: 'முகூர்த்தம்', date: '', time: '10:00', venue: 'ஸ்ரீ முருகன் திருமண மண்டபம்', note: 'சுப நேரத்தில்' },
+      { name: 'திருமண விருந்து', date: '', time: '12:30', venue: 'ஸ்ரீ முருகன் திருமண மண்டபம்', note: '' },
+    ],
+  },
+  'gopuram': {
+    language: 'ta',
+    partnerOne: 'வித்யா',
+    partnerTwo: 'விக்ரம்',
+    hostLine: '',
+    blessing: TAMIL_WORDING.blessing,
+    partnerOneParents: 'திரு. பாபு – திருமதி கீதா தம்பதியரின் அன்பு மகள்',
+    partnerTwoParents: 'திரு. ரவிசங்கர் – திருமதி காயத்ரி தம்பதியரின் அன்பு மகன்',
+    inviteLine: TAMIL_WORDING.inviteLine,
+    venueName: 'ஸ்ரீ கதிரேசன் கோவில் மண்டபம், கொழும்பு',
+    address: 'இல. 88, காலி வீதி, கொழும்பு 04',
+    dressCode: 'பாரம்பரிய உடை',
+    ceremonies: [
+      { name: 'முகூர்த்தம்', date: '', time: '09:15', venue: 'ஸ்ரீ கதிரேசன் கோவில் மண்டபம்', note: 'சுப நேரத்தில்' },
+      { name: 'திருமண விருந்து', date: '', time: '12:00', venue: 'ஸ்ரீ கதிரேசன் கோவில் மண்டபம்', note: '' },
+    ],
+  },
+  'thoranam': {
+    language: 'ta',
+    partnerOne: 'அனன்யா',
+    partnerTwo: 'கார்த்திக்',
+    hostLine: '',
+    blessing: TAMIL_WORDING.blessing,
+    partnerOneParents: 'திரு. ராஜேந்திரன் – திருமதி மீனா தம்பதியரின் அன்பு மகள்',
+    partnerTwoParents: 'திரு. சுந்தரம் – திருமதி பத்மா தம்பதியரின் அன்பு மகன்',
+    inviteLine: TAMIL_WORDING.inviteLine,
+    venueName: 'ஸ்ரீ கிருஷ்ணா திருமண மண்டபம், யாழ்ப்பாணம்',
+    address: 'இல. 21, கஸ்தூரியார் வீதி, யாழ்ப்பாணம்',
+    dressCode: 'பாரம்பரிய உடை',
+    ceremonies: [
+      { name: 'முகூர்த்தம்', date: '', time: '10:15', venue: 'ஸ்ரீ கிருஷ்ணா திருமண மண்டபம்', note: 'சுப நேரத்தில்' },
+      { name: 'மதிய விருந்து', date: '', time: '12:30', venue: 'ஸ்ரீ கிருஷ்ணா திருமண மண்டபம்', note: '' },
+    ],
+  },
+  'manavarai-sketch': {
+    language: 'ta',
+    partnerOne: 'மீனாட்சி',
+    partnerTwo: 'அருண்',
+    hostLine: '',
+    blessing: TAMIL_WORDING.blessing,
+    partnerOneParents: 'திரு. சண்முகம் – திருமதி வசந்தா தம்பதியரின் அன்பு மகள்',
+    partnerTwoParents: 'திரு. நடராஜா – திருமதி லக்ஷ்மி தம்பதியரின் அன்பு மகன்',
+    inviteLine: TAMIL_WORDING.inviteLine,
+    venueName: 'ஸ்ரீ பொன்னம்பலவாணேஸ்வரர் மண்டபம், கொழும்பு',
+    address: 'இல. 12, ஸ்ரீ கதிரேசன் வீதி, கொழும்பு 13',
+    dressCode: 'பாரம்பரிய உடை',
+    ceremonies: [
+      { name: 'முகூர்த்தம்', date: '', time: '09:30', venue: 'ஸ்ரீ பொன்னம்பலவாணேஸ்வரர் மண்டபம்', note: 'சுப நேரத்தில்' },
+      { name: 'திருமண விருந்து', date: '', time: '12:30', venue: 'ஸ்ரீ பொன்னம்பலவாணேஸ்வரர் மண்டபம்', note: '' },
+    ],
+  },
+  'arasi': {
+    language: 'ta',
+    partnerOne: 'ஸ்ரேயா',
+    partnerTwo: 'கோவிந்த்',
+    hostLine: '',
+    blessing: TAMIL_WORDING.blessing,
+    partnerOneParents: 'திரு. பாலசுப்ரமணியம் – திருமதி சாந்தி தம்பதியரின் அன்பு மகள்',
+    partnerTwoParents: 'திரு. சிவராஜா – திருமதி கமலா தம்பதியரின் அன்பு மகன்',
+    inviteLine: TAMIL_WORDING.inviteLine,
+    venueName: 'கிங்ஸ்பரி ஹோட்டல், கொழும்பு',
+    address: 'இல. 48, ஜனாதிபதி மாவத்தை, கொழும்பு 01',
+    dressCode: 'பாரம்பரிய உடை',
+    ceremonies: [
+      { name: 'முகூர்த்தம்', date: '', time: '09:45', venue: 'கிங்ஸ்பரி ஹோட்டல்', note: 'சுப நேரத்தில்' },
+      { name: 'திருமண வரவேற்பு', date: '', time: '19:00', venue: 'கிங்ஸ்பரி ஹோட்டல்', note: '' },
     ],
   },
   'ring-ceremony': {

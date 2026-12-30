@@ -11,7 +11,7 @@ import { toWhatsAppNumber } from '../lib/share'
 
 const INCLUDED = [
   'An invitation design made only for you: your theme, colours, typography and style',
-  'Everything in Signature: up to 500 guests, personal guest links and replies',
+  'Everything in Signature: up to 200 guests, personal guest links and replies',
   'Your own music, photos and the wedding day plan',
   'A QR code for printed cards, if you’re sending paper invitations too',
   'Two rounds of design changes',

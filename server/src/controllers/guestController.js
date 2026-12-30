@@ -5,13 +5,20 @@
 const mongoose = require("mongoose");
 const Guest = require("../models/Guest");
 const AppError = require("../utils/AppError");
-const { limitsFor } = require("../utils/packages");
+const { limitsFor, NAMES, PRINTED } = require("../utils/packages");
 const { withInvitationLock } = require("../utils/invitationLock");
 
-// "Simple Card includes up to 50 guest invitations, each for a family or one person. Upgrade to add more."
-// (each guest on the list is one invitation: a family, a couple or one person)
+// "Premium includes up to 50 guest invitations, each for a family or one person. Upgrade to add more."
+// (each guest on the list is one invitation: a family, a couple or one person). Printed Cards add
+// guests at Rs. 20 each; Signature is the largest package.
 function guestLimitMessage(planName, limit) {
-    return `${planName} includes up to ${limit} guest invitations, each for a family or one person.${limit < 500 ? " Upgrade your package to add more." : ""}`;
+    const more =
+        planName === NAMES.printed
+            ? ` Need more? Each extra guest is Rs. ${PRINTED.perExtra}: ask for more guests on your dashboard.`
+            : planName !== NAMES.signature
+              ? " Upgrade your package to add more."
+              : "";
+    return `${planName} includes up to ${limit} guest invitations, each for a family or one person.${more}`;
 }
 const { findOwned } = require("./invitationController");
 const { newGuestToken, decrypt, guestLink } = require("../utils/guestToken");

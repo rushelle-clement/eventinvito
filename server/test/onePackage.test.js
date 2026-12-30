@@ -152,7 +152,7 @@ describe("Packages per invitation", () => {
         await activate(id);
         const inv = await get(c.token, id);
         assert.equal(inv.templateKey, "ivory-classic");
-        assert.equal(inv.limits.guests, 150);
+        assert.equal(inv.limits.guests, 50);
     });
 
     it("once its event has taken place, it can't go live again — even with a new date", async () => {

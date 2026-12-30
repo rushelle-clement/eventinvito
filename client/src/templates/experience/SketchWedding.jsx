@@ -8,6 +8,8 @@
 //                  gold, white roses and a brass lantern in the corners. Its opening is different
 //                  ("Through the arch"): a lattice arch with doves appears on the paper, then it
 //                  grows and fades as if you walk through it, and the painted couple appears.
+//   Manavarai Sketch: a Tamil couple with rose garlands under a manavarai hung with jasmine and
+//                  marigold; temple red and gold, a jasmine-marigold garland with a brass bell in the corners.
 //   Ring Ceremony: an engagement design; the couple's hands as he slips the ring on her finger,
 //                  with white roses and a ring box; champagne gold and sage, roses, eucalyptus
 //                  and a gold ribbon in the corners.
@@ -45,6 +47,7 @@ const VARIANTS = {
   chapel: { folder: 'chapel-sketch', mirrorCorners: false, opening: 'sketch', details: 'icons' },
   garden: { folder: 'garden-nikah', mirrorCorners: true, opening: 'arch', details: 'arch' },
   rings: { folder: 'ring-ceremony', mirrorCorners: false, opening: 'sketch' },
+  manavarai: { folder: 'manavarai-sketch', mirrorCorners: true, opening: 'sketch', details: 'icons' },
 }
 
 const asset = (folder, file) => `${import.meta.env.BASE_URL}${folder}/${file}`
@@ -356,6 +359,10 @@ export function ChapelSketch(props) {
 
 export function GardenNikah(props) {
   return <SketchWedding variant="garden" {...props} />
+}
+
+export function ManavaraiSketch(props) {
+  return <SketchWedding variant="manavarai" {...props} />
 }
 
 export function RingCeremony(props) {

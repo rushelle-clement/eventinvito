@@ -16,6 +16,11 @@ async function startServer() {
         .markPrintedMembers()
         .then((n) => n && console.log(`Marked ${n} Printed Cards account(s)`))
         .catch((err) => console.error("Printed Cards tidy-up failed:", err.message));
+    // Invitations paid for before the guest limits changed keep their old limits (runs once)
+    require("./utils/keepOldLimits")
+        .keepOldLimits()
+        .then((n) => n && console.log(`Kept the old guest limits for ${n} paid invitation(s)`))
+        .catch((err) => console.error("Keeping old guest limits failed:", err.message));
 
     if (!(process.env.ADMIN_LOGIN_CODE || "").trim()) {
         console.warn("ADMIN_LOGIN_CODE is not set: admins sign in with their password only.");

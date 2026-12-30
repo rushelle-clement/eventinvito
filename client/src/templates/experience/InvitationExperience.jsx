@@ -2,13 +2,15 @@
 // Picks the experience for the invitation's template; templates without their own animated
 // version yet use the classic card. Music, theme colours and wording are shared by all.
 
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { getTheme } from '../themes'
 import { STRINGS, stringsFor } from '../strings'
 import { defaultTrackFor, getTrack } from '../music'
 import InvitationCard from '../InvitationCard'
 import useBackgroundMusic from './useBackgroundMusic'
 import MusicButton from './MusicButton'
+import { startRiseOnScroll } from './riseOnScroll'
+import CountdownBlock from './CountdownBlock'
 import GuestCountSelect from '../GuestCountSelect'
 import { BirthdayCard, EXPERIENCES, StaticCard } from './designRegistry'
 import { siteHost, siteUrl } from '../../lib/siteUrl'
@@ -220,14 +222,32 @@ export default function InvitationExperience({ invitation, guestName, rsvp, star
   // this a new free design fell back to the classic preview card, which shows no reply buttons
   const Experience = EXPERIENCES[invitation.templateKey] || (theme.free ? (theme.birthday ? BirthdayCard : StaticCard) : ClassicCard)
 
+  // Every design's invitation page gets the shared scroll animations (riseOnScroll.js)
+  const rootRef = useRef(null)
+  useEffect(() => (poster ? undefined : startRiseOnScroll(rootRef.current)), [poster, invitation.templateKey])
+
+  // The countdown (Premium Plus and Signature, when switched on) gets its own block just above the
+  // reply section, in every design (CountdownBlock). Guests' pages only get `countdown` when it's allowed; the couple's own preview also
+  // checks their package.
+  const countdownOn = !poster && invitation.countdown && (invitation.limits ? invitation.limits.countdown : true)
+  const withCountdown = (node) =>
+    countdownOn ? (
+      <>
+        <CountdownBlock invitation={invitation} lang={lang} />
+        {node}
+      </>
+    ) : (
+      node
+    )
+
   // In previews there is no real guest, so show what the reply will look like
   const sampleRsvp = <SampleRsvp theme={theme} t={t} lang={lang} />
 
   return (
-    <div className={`ei-root ${poster ? 'is-poster' : ''}`} lang={lang} style={{ ...themeVars(theme), '--ei-top': `${topOffset}px` }}>
+    <div ref={rootRef} className={`ei-root ${poster ? 'is-poster' : ''}`} lang={lang} style={{ ...themeVars(theme), '--ei-top': `${topOffset}px` }}>
       {/* While the design downloads: its page colour, so nothing flashes */}
       <Suspense fallback={<div className={poster ? 'h-full' : 'min-h-screen'} style={{ background: theme.page }} />}>
-        <Experience invitation={invitation} guestName={guestName} rsvp={rsvp || sampleRsvp} music={music} t={t} lang={lang} startOpen={startOpen} poster={poster} />
+        <Experience invitation={invitation} guestName={guestName} rsvp={withCountdown(rsvp || sampleRsvp)} music={music} t={t} lang={lang} startOpen={startOpen} poster={poster} />
       </Suspense>
       {!poster && agendaHref && <DayPlanButton href={agendaHref} lang={lang} invitation={invitation} plan={samplePlan} music={music} t={t} />}
       {freeMusic && <MusicButton music={music} labels={t} />}

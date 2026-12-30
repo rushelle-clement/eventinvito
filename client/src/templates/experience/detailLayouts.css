@@ -124,6 +124,8 @@
 .dl-icons > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; align-items: start; }
 .dl-icons > li > div { padding-top: 4px; }
 .dl-icons .dl-value { font-size: 25px; font-weight: 500; }
+/* a long name with no spaces (common in Tamil and Sinhala venue names) wraps instead of running off the card */
+.dl .dl-value, .dl .dl-venue, .dl .dl-sub, .dl .dl-cel-name { overflow-wrap: anywhere; }
 .dl-icons .dl-sub { color: color-mix(in srgb, var(--ei-text) 72%, transparent); }
 .dl-seal { width: 56px; height: 56px; filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--ei-accent) 30%, transparent)); }
 .dl-seal .ring { fill: none; stroke: var(--dl-ring); stroke-width: 1.2; }
@@ -137,3 +139,17 @@
 .dl-reply-orn span { flex: 1; height: 1px; background: var(--dl-line); }
 .dl-reply-title { text-wrap: balance; margin-top: 8px; font-family: var(--ei-heading-font); font-size: clamp(28px, calc(7.4 * var(--ei-vw, 1vw)), 36px); line-height: 1.2; color: var(--ei-text); }
 .dl-reply-form { max-width: 28rem; margin: 0 auto; }
+
+/* Tamil letters are wide and tall, so Tamil wording is set a step smaller (and with more line
+   height) than the same wording in English */
+:lang(ta) .dl-reply-title { font-size: clamp(21px, calc(5.6 * var(--ei-vw, 1vw)), 27px); line-height: 1.4; }
+:lang(ta) .dl-value { font-size: calc(var(--dl-value, 24px) * 0.78); line-height: 1.45; }
+:lang(ta) .dl-value.small, :lang(ta) .dl-arch .dl-value { font-size: 17px; }
+:lang(ta) .dl-icons .dl-value { font-size: 19px; }
+:lang(ta) .dl-date { font-size: clamp(20px, calc(5.8 * var(--ei-vw, 1vw)), 25px); line-height: 1.4; }
+:lang(ta) .dl-venue { font-size: clamp(19px, calc(5.2 * var(--ei-vw, 1vw)), 23px); line-height: 1.4; }
+:lang(ta) .dl-cel-name { font-size: 18px; line-height: 1.4; }
+:lang(ta) .dl-small { font-size: 16px; }
+:lang(ta) .dl-cel-columns .dl-cel-when, :lang(ta) .dl-cel-centred .dl-cel-when { font-size: 15px; }
+:lang(ta) .dl-label.is-local { font-size: 13px; }
+:lang(ta) .dl-sub { font-size: 13.5px; }

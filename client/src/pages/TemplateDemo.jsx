@@ -3,11 +3,11 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, RotateCcw } from 'lucide-react'
+import { ArrowLeft, RotateCcw, Tag } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import InvitationExperience from '../templates/experience/InvitationExperience'
-import { THEMES, sampleInvitation } from '../templates/themes'
+import { THEMES, sampleInvitation, withSampleCountdown } from '../templates/themes'
 import { OCCASIONS, sampleGuestName } from '../templates/strings'
 import { SUGGESTED_TRACK } from '../templates/music'
 import SampleWatermark from '../components/SampleWatermark'
@@ -64,7 +64,7 @@ export default function TemplateDemo() {
     )
   }
 
-  const invitation = { ...sampleInvitation(key, occasion), musicTrack: SUGGESTED_TRACK[key] || '' }
+  const invitation = withSampleCountdown({ ...sampleInvitation(key, occasion), musicTrack: SUGGESTED_TRACK[key] || '' })
   // Birthday, corporate and Christmas designs make only their own kind of invitation, so there's no occasion to choose
   const birthday = Boolean(THEMES[key].birthday || THEMES[key].corporate || THEMES[key].christmas)
 
@@ -138,7 +138,11 @@ export default function TemplateDemo() {
           )}
           {canChoose && <DeviceSwitch view={view} onChange={setView} />}
           <p className="hidden flex-1 truncate text-center text-body-sm text-on-surface-variant lg:block">{error || 'Sample invitation — your own names, photos and details go here'}</p>
-          <button type="button" onClick={useDesign} disabled={creating} className="btn-primary ml-auto shrink-0 px-3 py-1.5 text-body-sm sm:px-4">
+          {/* the packages and their prices, on the home page */}
+          <Link to="/#pricing" className="btn-secondary ml-auto shrink-0 px-3 py-1.5 text-body-sm" aria-label="View packages">
+            <Tag size={15} aria-hidden="true" /> <span className="hidden sm:inline">Packages</span>
+          </Link>
+          <button type="button" onClick={useDesign} disabled={creating} className="btn-primary shrink-0 px-3 py-1.5 text-body-sm sm:px-4">
             {creating ? 'Creating…' : 'Use this design'}
           </button>
         </div>

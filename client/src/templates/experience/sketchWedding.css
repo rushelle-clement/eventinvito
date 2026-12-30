@@ -1,4 +1,4 @@
-/* Poruwa Sketch, Chapel Sketch, Garden Nikah & Ring Ceremony (sk-). Hand-painted pictures on cream paper; the pictures'
+/* Poruwa Sketch, Chapel Sketch, Garden Nikah, Ring Ceremony & Manavarai Sketch (sk-). Hand-painted pictures on cream paper; the pictures'
    paper is see-through, so they look painted straight onto the page.
    Opening timeline (seconds, from when both pictures have loaded): 0.1–2.3 the pencil drawing
    draws itself corner to corner · 2.2–3.7 the watercolour washes in from the middle out ·
@@ -33,6 +33,13 @@
   --sk-gold: #b0873a;
   --sk-wash: rgba(176, 135, 58, 0.14);
   --sk-paper: #fcf6ec;
+}
+.sk-manavarai {
+  --sk-ink: #4a1f14; /* deep temple-red brown ink */
+  --sk-line: rgba(140, 40, 24, 0.42);
+  --sk-gold: #b8862c;
+  --sk-wash: rgba(214, 120, 40, 0.15);
+  --sk-paper: #fbf5ea;
 }
 .sk-chapel {
   --sk-ink: #262d45; /* navy ink */

@@ -34,7 +34,7 @@ const FAQ = [
   ['What if a guest loses their link or it’s sent to the wrong person?', 'Open the guest on your list and reset their link. The old link stops working at once; send them the new one.'],
   ['A guest replied by phone. Can I add their answer?', 'Yes — open the guest on your list and enter their reply yourself. You can change it later.'],
   ['Can guests change their reply?', 'Yes, until the reply-by date. Their latest answer counts. (On the free Simple Card there’s no reply-by date: replies stay open until the event. Replies sent with the QR code on a printed card can only be changed by you.)'],
-  ['Does a family count as one or many?', 'One. Each guest on your list is one invitation, for a family or one person, e.g. “Mr & Mrs Silva and family”. The package limits (25, 150, 300, 500) count invitations, not people.'],
+  ['Does a family count as one or many?', 'One. Each guest on your list is one invitation, for a family or one person, e.g. “Mr & Mrs Silva and family”. The package limits (25, 50, 100, 200, and 75 or more on Printed Cards) count invitations, not people.'],
   ['What happens after the event?', 'The invitation stays online until the day after your event (or your last ceremony), then guests see a short thank-you note instead. 60 days after the event, your guests’ phone numbers and email addresses are deleted for their privacy; names and replies stay.'],
   ['Are my guests’ phone numbers safe?', 'Only you can see your guest list. Phone numbers, email addresses and notes are stored encrypted, guests never see anyone else’s details, and they’re deleted automatically 60 days after your event.'],
   ['Can I use Sinhala?', 'Yes — choose Sinhala in the editor and the invitation’s standard wording switches to Sinhala. You can also type Arabic in any box (for Nikah invitations).'],
@@ -152,7 +152,7 @@ export default function Help() {
               <Li><strong className="text-espresso">From Excel or CSV</strong> (Premium and above) — upload your list; you’ll see what will be added and fix anything flagged before it’s saved.</Li>
               <Li><strong className="text-espresso">Groups</strong> (Premium and above) — e.g. Bride’s side, Groom’s side, Office; filter your list and see counts and replies per group.</Li>
             </ul>
-            <P>How many invitations you can add depends on the package: Simple Card 25, Premium 150, Premium Plus 300, Signature 500, Printed Cards 150.</P>
+            <P>How many invitations you can add depends on the package: Simple Card 25, Premium 50, Premium Plus 100, Signature 200. Printed Cards include 75, and you choose how many more you need (Rs. 20 each).</P>
           </section>
 
           <section id="sending" className={card}>
@@ -174,10 +174,10 @@ export default function Help() {
             <ul className="mt-4 divide-y divide-bone border-y border-bone">
               {[
                 ['Simple Card', 'Free', '25 invitations · free designs, online replies'],
-                ['Premium', 'Rs. 2,000', '150 invitations · all Premium designs, 3 photos, music, reply-by date, groups, Excel import and download'],
-                ['Premium Plus', 'Rs. 3,500', '300 invitations · 6 photos, your own song, day plan, QR code for printed cards, visit details'],
-                ['Signature', 'Rs. 6,000+', '500 invitations · a custom design made for you, ready in 3–5 working days'],
-                ['Printed Cards', 'Rs. 1,000', '150 invitations · paper cards only: one QR code for replies'],
+                ['Premium', 'Rs. 2,000', '50 invitations · all Premium designs, 3 photos, music, reply-by date, groups, Excel import and download'],
+                ['Premium Plus', 'Rs. 4,000', '100 invitations · 6 photos, your own song, countdown, day plan, QR code for printed cards, visit details'],
+                ['Signature', 'Rs. 6,000+', '200 invitations · a custom design made for you, ready in 3–5 working days'],
+                ['Printed Cards', 'Rs. 1,000', '75 invitations (Rs. 20 for each one more) · paper cards only: one QR code for replies'],
               ].map(([n, p, h]) => (
                 <li key={n} className="py-2.5 text-body-sm sm:grid sm:grid-cols-[130px_90px_minmax(0,1fr)] sm:gap-3">
                   <span className="font-semibold text-espresso">{n}</span>
@@ -213,7 +213,7 @@ export default function Help() {
             <SectionTitle id="printed">Printed cards with a QR code</SectionTitle>
             <P>Printing your invitations? Put one QR code on every card. Guests scan it, find their name and reply — the replies come to the same guest list.</P>
             <ul className="mt-3 list-disc space-y-1.5 pl-5">
-              <Li><strong className="text-espresso">Printed Cards</strong> (Rs. 1,000) — paper cards only, for up to 150 invitations. One QR code per package.</Li>
+              <Li><strong className="text-espresso">Printed Cards</strong> (Rs. 1,000) — paper cards only, with 75 invitations included. Need more? Choose how many when you pay: Rs. 20 for each one above 75, and you can add more later. One QR code per package.</Li>
               <Li><strong className="text-espresso">Paper and online together?</strong> That’s Premium Plus: some guests get a personal online link, others a printed card with the QR code — all on one list.</Li>
               <Li>Download the QR code from your invitation’s QR page and send it to your printer.</Li>
             </ul>

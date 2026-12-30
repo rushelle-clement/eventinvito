@@ -54,7 +54,7 @@ export default function PublishStatus({ invitation, onPublished, compact = false
   ) : credit.buy ? (
     // It needs its own package: choose (and pay for) it right here
     <button type="button" className="btn-primary shrink-0 px-4 py-2 text-body-sm" onClick={() => setBuying(true)}>
-      {invitation.printed ? 'Pay for printed cards · Rs. 1,000' : 'Choose a package'}
+      {invitation.printed ? 'Pay for printed cards · from Rs. 1,000' : 'Choose a package'}
     </button>
   ) : credit.blocked ? (
     <a href="/#pricing" className="btn-secondary shrink-0 px-4 py-2 text-body-sm">

@@ -146,8 +146,8 @@
 .ak-panel img { display: block; width: 100%; height: auto; }
 
 /* the top: two carved pillars, and the names between them */
-.ak-hero { position: relative; max-width: 720px; margin: 0 auto; padding: 84px clamp(34px, 12vw, 150px) 30px; }
-.ak-pillar { position: absolute; top: 0; bottom: 0; width: clamp(46px, 13vw, 150px); height: 100%; object-fit: cover; object-position: 50% 0; filter: drop-shadow(0 18px 20px rgba(0, 0, 0, 0.55)); }
+.ak-hero { position: relative; max-width: 720px; margin: 0 auto; padding: 84px clamp(34px, calc(12 * var(--ei-vw, 1vw)), 150px) 30px; }
+.ak-pillar { position: absolute; top: 0; bottom: 0; width: clamp(46px, calc(13 * var(--ei-vw, 1vw)), 150px); height: 100%; object-fit: cover; object-position: 50% 0; filter: drop-shadow(0 18px 20px rgba(0, 0, 0, 0.55)); }
 .ak-pillar.left { left: 0; }
 .ak-pillar.right { right: 0; }
 .ak-hero-card { padding-top: 30px; }
@@ -157,10 +157,10 @@
 .ak-hostline { color: var(--ei-muted); font-style: italic; }
 .ak-names { margin-top: 8px; font-family: var(--ei-names-font); font-weight: 600; line-height: 1.12; overflow-wrap: anywhere; }
 .ak-names > span { display: block; }
-.ak-name { font-size: clamp(30px, 8.5vw, 46px); animation: ak-name 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.ak-names .ak-amp { font-size: clamp(24px, 6vw, 30px); }
+.ak-name { font-size: clamp(30px, calc(8.5 * var(--ei-vw, 1vw)), 46px); animation: ak-name 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.ak-names .ak-amp { font-size: clamp(24px, calc(6 * var(--ei-vw, 1vw)), 30px); }
 .ak-name .ei-parents { font-family: var(--ei-heading-font); font-weight: 400; font-size: 15px; line-height: 1.5; color: var(--ei-muted); }
-.ak-names:lang(si) .ak-name, .ak-names:lang(ta) .ak-name { font-size: clamp(26px, 7.5vw, 38px); line-height: 1.4; }
+.ak-names:lang(si) .ak-name, .ak-names:lang(ta) .ak-name { font-size: clamp(26px, calc(7.5 * var(--ei-vw, 1vw)), 38px); line-height: 1.4; }
 @keyframes ak-name { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .ak-message { margin: 14px auto 0; max-width: 25rem; font-family: var(--ei-heading-font); font-size: 18px; line-height: 1.6; color: var(--ei-muted); }
 

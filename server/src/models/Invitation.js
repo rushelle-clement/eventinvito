@@ -144,6 +144,9 @@ const invitationSchema = new mongoose.Schema(
             default: [],
         },
         agendaVisible: { type: Boolean, default: false },
+        // A countdown to the event just before the reply form (Premium Plus and Signature). Guests only
+        // see it when the couple switches it on and their package includes it.
+        countdown: { type: Boolean, default: false },
 
         // Optional text sent with each guest's link on WhatsApp / copy (FR-033).
         // {name} is replaced with the guest's name.
@@ -197,6 +200,12 @@ const invitationSchema = new mongoose.Schema(
         // only the QR reply page; every guest has a physical card. `template` is only kept
         // so the invitation has a design if they upgrade to online cards.
         printed: { type: Boolean, default: false },
+        // Printed Cards: the guest invitations paid for (75 included; each one more is Rs. 20), and a
+        // count asked for that's waiting for payment (utils/packages.js printedGuestsOf)
+        printedGuests: { type: Number, min: 75, max: 1000 },
+        requestedPrintedGuests: { type: Number, min: 75, max: 1000 },
+        // Paid for before the guest limits changed: keeps the old, larger limit (utils/keepOldLimits.js)
+        oldLimits: { type: Boolean, default: false },
 
         // After the first publish (utils/publishedLocks.js): the names it was published with (only
         // small spelling fixes after that), one-off unlocks an admin can give, and what changed since
@@ -345,6 +354,7 @@ invitationSchema.methods.toOwnerJSON = function (owner) {
         ceremonies: (this.ceremonies || []).map((c) => ({ name: c.name, date: c.date, time: c.time, venue: c.venue, mapUrl: c.mapUrl || "", note: c.note })),
         agenda: agendaJSON(this.agenda),
         agendaVisible: Boolean(this.agendaVisible),
+        countdown: Boolean(this.countdown),
         message: this.message,
         eventDate: this.eventDate,
         eventTime: this.eventTime,
@@ -368,6 +378,11 @@ invitationSchema.methods.toOwnerJSON = function (owner) {
         finished: Boolean(this.finished),
         paidKind: this.paidKind(),
         requestedPlan: this.requestedPlan || null, // an upgrade waiting for payment
+        // Printed Cards: the guests paid for, and a count asked for that's waiting for payment
+        ...(this.printed && {
+            printedGuests: Math.max(75, this.printedGuests || 75),
+            requestedPrintedGuests: this.requestedPlan === "printed" ? this.requestedPrintedGuests || 75 : null,
+        }),
         requestedDesign: this.requestedPlan && this.requestedDesign?.key ? { key: this.requestedDesign.key, name: this.requestedDesign.name, rsvpDeadline: this.requestedDesign.rsvpDeadline || "" } : null,
         onlineUntil: this.onlineUntil(), // guests can open it until the end of this day
         contactsClearOn: this.contactsClearOn(), // guests' phone numbers and emails are deleted on this day
@@ -464,7 +479,7 @@ invitationSchema.methods.isRsvpOpen = function () {
 // What a guest's personal page receives: the invitation content only —
 // no owner details, no other guests, no RSVP numbers (NFR-004).
 // `showAgenda`: the couple switched the day plan on and their package includes it.
-invitationSchema.methods.toGuestJSON = function ({ showAgenda = false } = {}) {
+invitationSchema.methods.toGuestJSON = function ({ showAgenda = false, showCountdown = false } = {}) {
     const free = this.isFreeDesign(); // free designs show no reply deadline, music or photos
     return {
         templateKey: this.templateKey,
@@ -500,6 +515,7 @@ invitationSchema.methods.toGuestJSON = function ({ showAgenda = false } = {}) {
         musicUrl: !free && this.musicTrack === "custom" && this.customMusic ? audioUrl(this.customMusic) : null,
         photos: this.showsPhotos() ? (this.photos || []).map(photoJSON) : [],
         agenda: showAgenda ? agendaJSON(this.agenda) : [],
+        countdown: Boolean(showCountdown),
     };
 };
 

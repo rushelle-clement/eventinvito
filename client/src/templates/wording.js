@@ -1,6 +1,6 @@
 // Optional wording lines every design can show (set in the editor's Wording section):
 //  • partnerOneParents / partnerTwoParents – a line above each name, e.g.
-//    "… මහතා සහ … මැතිනියගේ ආදරණීය දියණිය"
+//    "… මහතා සහ … මැතිනියගේ ආදරණීය දියණිය" or "திரு. … – திருமதி … தம்பதியரின் அன்பு மகள்"
 //  • inviteLine – a closing line addressed to the guest; "{name}" becomes the guest's name
 
 // The closing line with the guest's name filled in ('' when there is none)
@@ -15,13 +15,19 @@ export function guestNamedInLine(invitation) {
   return effectiveLine(invitation).includes('{name}')
 }
 
-// The couple's closing line; Sinhala invitations without one get the traditional line,
-// so the guest's name sits in the wording instead of a separate "ආදරණීය …" greeting
+// The couple's closing line; Sinhala and Tamil invitations without one get the traditional line,
+// so the guest's name sits in the wording instead of a separate "ආදරණීය …" / "அன்புள்ள …" greeting
 function effectiveLine(invitation) {
   const own = (invitation?.inviteLine || '').trim()
   if (own) return own
-  return invitation?.language === 'si' ? SINHALA_WORDING.inviteLine : ''
+  if (invitation?.language === 'si') return SINHALA_WORDING.inviteLine
+  if (invitation?.language === 'ta') return TAMIL_WORDING.inviteLine
+  return ''
 }
+
+// In Sinhala and Tamil the parents' line comes before the name ("…ගේ ආදරණීය දියණිය අමායා",
+// "… தம்பதியரின் அன்பு மகள் பிரியங்கா"); in English it goes under the name
+export const parentsBeforeName = (lang) => lang === 'si' || lang === 'ta'
 
 // Traditional Sinhala wording the editor can fill in. Words in [brackets] are for the couple to replace.
 export const SINHALA_WORDING = {
@@ -30,6 +36,17 @@ export const SINHALA_WORDING = {
   partnerTwoParents: '[පියාගේ නම] මහතා සහ [මවගේ නම] මැතිනියගේ ආදරණීය පුත්',
   message: 'සමඟ අතිනත ගැනීමේ ප්‍රීතිය නිමිත්තෙන්',
   inviteLine: '{name} ඔබට කෙරෙන සුහද ඇරයුමයි මේ.',
+}
+
+// Traditional Tamil wording the editor can fill in. Words in [brackets] are for the couple to replace.
+// The middle line follows the names: "[names] ஆகியோரின் திருமண வைபவம் இனிதே நடைபெறவுள்ளது".
+// NOTE: like the other Tamil lines, to be checked by a fluent speaker.
+export const TAMIL_WORDING = {
+  blessing: 'திருமண அழைப்பிதழ்',
+  partnerOneParents: 'திரு. [தந்தையின் பெயர்] – திருமதி [தாயின் பெயர்] தம்பதியரின் அன்பு மகள்',
+  partnerTwoParents: 'திரு. [தந்தையின் பெயர்] – திருமதி [தாயின் பெயர்] தம்பதியரின் அன்பு மகன்',
+  message: 'ஆகியோரின் திருமண வைபவம் இனிதே நடைபெறவுள்ளது',
+  inviteLine: '{name} அவர்களை அன்புடன் அழைக்கிறோம்.',
 }
 
 // Nikah (Muslim wedding) wording, in English with the Bismillah in Arabic. Words in [brackets] are
@@ -98,6 +115,14 @@ const SINHALA_MESSAGE = {
 }
 export function sinhalaWording(eventType) {
   return SINHALA_MESSAGE[eventType] ? { ...SINHALA_WORDING, message: SINHALA_MESSAGE[eventType] } : SINHALA_WORDING
+}
+const TAMIL_MESSAGE = {
+  engagement: 'ஆகியோரின் நிச்சயதார்த்த விழா இனிதே நடைபெறவுள்ளது',
+  homecoming: 'ஆகியோரின் மறுவீட்டு விழா இனிதே நடைபெறவுள்ளது',
+}
+const TAMIL_BLESSING = { engagement: 'நிச்சயதார்த்த அழைப்பிதழ்', homecoming: 'மறுவீட்டு விழா அழைப்பிதழ்' }
+export function tamilWording(eventType) {
+  return TAMIL_MESSAGE[eventType] ? { ...TAMIL_WORDING, blessing: TAMIL_BLESSING[eventType], message: TAMIL_MESSAGE[eventType] } : TAMIL_WORDING
 }
 
 // With the parents' lines filled in, the standard "together with their families" line is left out

@@ -277,7 +277,8 @@ export default function Home() {
 
       {/* ---------- Packages ---------- */}
       <section id="pricing" className="scroll-mt-24 border-y border-bone bg-surface-container-low py-20">
-        <div className="mx-auto max-w-[1200px] px-margin-mobile md:px-margin">
+        {/* wider than the other sections: five packages side by side on large screens */}
+        <div className="mx-auto max-w-[1440px] px-margin-mobile md:px-margin">
           <SectionHeading
             eyebrow="Packages"
             title="Choose the Right Package for Your Celebration"

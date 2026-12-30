@@ -9,13 +9,31 @@ export const INVITATION_NOTE = 'One invitation is for a family or one person, e.
 
 export const SIGNUP_PACKAGES = [
   { key: 'free', name: 'Simple Card', price: 'Free', line: 'Your first invitation · a free design · up to 25 invitations' },
-  { key: 'premium', name: 'Premium', price: 'Rs. 2,000', line: 'Online invitation · up to 150 invitations · photos · Excel' },
-  { key: 'plus', name: 'Premium Plus', price: 'Rs. 3,500', line: 'Online invitation + QR code for paper cards · up to 300 invitations' },
-  { key: 'signature', name: 'Signature', price: 'Rs. 6,000+', line: 'A custom design made for you · up to 500 invitations' },
-  { key: 'printed', name: 'Printed Cards', price: 'Rs. 1,000', line: 'Paper cards only: one QR code for replies · up to 150 invitations · per QR code' },
+  { key: 'premium', name: 'Premium', price: 'Rs. 2,000', line: 'Online invitation · up to 50 invitations · photos · Excel' },
+  { key: 'plus', name: 'Premium Plus', price: 'Rs. 4,000', line: 'Online invitation + QR code for paper cards · countdown · up to 100 invitations' },
+  { key: 'signature', name: 'Signature', price: 'Rs. 6,000+', line: 'A custom design made for you · up to 200 invitations' },
+  { key: 'printed', name: 'Printed Cards', price: 'Rs. 1,000', line: 'Paper cards only: one QR code for replies · 75 invitations included, Rs. 20 for each one more' },
 ]
 
-export const packageOf = (key) => SIGNUP_PACKAGES.find((p) => p.key === key) || null
+// Guest invitations per package (the server's utils/packages.js LIMITS)
+export const GUESTS = { free: 25, premium: 50, plus: 100, signature: 200, printed: 75 }
+
+// Printed Cards: Rs. 1,000 includes 75 guest invitations; each one more is Rs. 20 (the server's PRINTED)
+export const PRINTED = { included: 75, price: 1000, perExtra: 20, max: 1000 }
+export const printedPrice = (guests) => PRINTED.price + PRINTED.perExtra * Math.max(0, (Number(guests) || PRINTED.included) - PRINTED.included)
+export const rupees = (n) => `Rs. ${Number(n).toLocaleString('en-US')}`
+// The Printed Cards package for a guest count, as a package (name, price, line) for the payment steps
+export const printedPackage = (guests, extraOnly = 0) => {
+  const base = packageOf('printed')
+  const n = Math.max(PRINTED.included, Number(guests) || PRINTED.included)
+  return extraOnly
+    ? { ...base, name: `Printed Cards: ${n - extraOnly} more guests`, price: rupees(PRINTED.perExtra * (n - extraOnly)) }
+    : { ...base, name: `Printed Cards for ${n} guests`, price: rupees(printedPrice(n)) }
+}
+
+export function packageOf(key) {
+  return SIGNUP_PACKAGES.find((p) => p.key === key) || null
+}
 
 // One payment = one invitation at one package. An invitation can be upgraded to a higher online
 // package (full price); Printed Cards is separate and isn't upgraded.

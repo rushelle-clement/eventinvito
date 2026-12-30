@@ -27,7 +27,7 @@ describe("Printed Cards package", () => {
         assert.ok(inv.qr.code);
         assert.equal(inv.limits.plan, "printed");
         assert.equal(inv.limits.planName, "Printed Cards");
-        assert.equal(inv.limits.guests, 150);
+        assert.equal(inv.limits.guests, 75); // 75 included; more at Rs. 20 each
         assert.equal(inv.limits.onlineCards, false);
         assert.equal(inv.limits.qrRsvp, true);
         id = inv.id;
@@ -136,12 +136,12 @@ describe("Printed Cards package", () => {
         assert.equal((await api().post(`/api/qr/${code}/rsvp`).send({ guestId: m.id, response: "attending" })).status, 200);
     });
 
-    it("allows 150 guests", async () => {
-        const rows = Array.from({ length: 149 }, (_, i) => ({ row: i + 2, name: `Guest ${i + 1}`, displayName: `Guest ${i + 1}` }));
+    it("allows 75 guests", async () => {
+        const rows = Array.from({ length: 74 }, (_, i) => ({ row: i + 2, name: `Guest ${i + 1}`, displayName: `Guest ${i + 1}` }));
         const over = await api().post(`/api/invitations/${id}/guests/import`).set(auth(couple.token)).send({ rows, dryRun: true });
         assert.equal(over.status, 403);
         assert.equal(over.body.code, "guest_limit");
-        assert.equal((await api().post(`/api/invitations/${id}/guests/import`).set(auth(couple.token)).send({ rows: rows.slice(0, 148), dryRun: true })).status, 200);
+        assert.equal((await api().post(`/api/invitations/${id}/guests/import`).set(auth(couple.token)).send({ rows: rows.slice(0, 73), dryRun: true })).status, 200);
     });
 
     it("has paper cards only: no free online card, every guest gets a physical card", async () => {

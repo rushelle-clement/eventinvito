@@ -13,7 +13,7 @@ const { releaseFinishedDesigns } = require("../utils/customDesigns");
 const AppError = require("../utils/AppError");
 const { accountStatus } = require("../utils/accountAccess");
 const { checkNewAccount, createAccount, str } = require("./authController");
-const { PLANS, PAID, NAMES, higher, creditsOf, invitationPlan, rank } = require("../utils/packages");
+const { PLANS, PAID, NAMES, higher, creditsOf, invitationPlan, rank, PRINTED, printedPrice, printedGuestsFrom, printedGuestsOf } = require("../utils/packages");
 
 // Premium credits that come with each package: one invitation each (Signature's is its custom design)
 const PLAN_CREDITS = { free: 0, premium: 1, plus: 1, signature: 1 };
@@ -50,6 +50,18 @@ function invitationSummary(i) {
         requestedPlan: i.requestedPlan || null,
         requestedDesign: i.requestedPlan && i.requestedDesign?.key ? { name: i.requestedDesign.name, rsvpDeadline: i.requestedDesign.rsvpDeadline || "" } : null,
         printed: Boolean(i.printed),
+        // Printed Cards: the guests paid for, and a count asked for with its price (an unpaid
+        // request is the whole package; more guests on paid cards are Rs. 20 each)
+        ...(i.printed && (() => {
+            const paid = i.plan === "printed" || i.isPaid();
+            const guests = paid ? printedGuestsOf(i) : null;
+            const asked = i.requestedPlan === "printed" ? i.requestedPrintedGuests || PRINTED.included : null;
+            return {
+                printedGuests: guests,
+                requestedPrintedGuests: asked,
+                requestedPrintedPrice: asked ? (paid ? PRINTED.perExtra * Math.max(0, asked - guests) : printedPrice(asked)) : null,
+            };
+        })()),
         eventDate: i.eventDate,
         onlineUntil: i.onlineUntil(),
         ended: i.hasEnded(),
@@ -139,7 +151,7 @@ async function freeCardStats() {
     };
 }
 
-// PATCH /api/admin/invitations/:id  { namesUnlocked?, datesUnlocked? }
+// PATCH /api/admin/invitations/:id  { namesUnlocked?, datesUnlocked?, printedGuests? }
 // Lets a couple make one real name change, or move an ended event's date (it locks again after)
 async function updateInvitationLocks(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) throw new AppError(404, "Invitation not found.");
@@ -149,6 +161,18 @@ async function updateInvitationLocks(req, res) {
         if (key in (req.body || {})) {
             if (typeof req.body[key] !== "boolean") throw new AppError(400, `${key} must be true or false.`);
             invitation[key] = req.body[key];
+        }
+    }
+    // Printed Cards: the guests paid for (e.g. they paid for more by bank transfer)
+    if ("printedGuests" in (req.body || {})) {
+        if (!invitation.printed) throw new AppError(400, "Only printed cards have a guest count.", undefined, "not_printed");
+        const guests = printedGuestsFrom(req.body.printedGuests);
+        if (!guests) throw new AppError(400, `Choose from ${PRINTED.included} to ${PRINTED.max} guests.`, { printedGuests: `${PRINTED.included} to ${PRINTED.max}.` });
+        invitation.printedGuests = guests;
+        // A request for this many (or fewer) is settled by it
+        if (invitation.requestedPlan === "printed" && (invitation.requestedPrintedGuests || 0) <= guests && (invitation.plan === "printed" || invitation.isPaid())) {
+            invitation.requestedPlan = undefined;
+            invitation.requestedPrintedGuests = undefined;
         }
     }
     await invitation.save();
@@ -194,7 +218,7 @@ async function listAccounts(req, res) {
         .skip((page - 1) * limit)
         .limit(limit);
     const invitations = await Invitation.find({ owner: { $in: users.map((u) => u._id) }, status: { $ne: "archived" } }).select(
-        "owner partnerOne partnerTwo celebrant age companyName eventTitle eventType status eventDate ceremonies timeZone creditUsed creditKind plan requestedPlan requestedDesign publishedAt printed changeLog namesUnlocked datesUnlocked"
+        "owner partnerOne partnerTwo celebrant age companyName eventTitle eventType status eventDate ceremonies timeZone creditUsed creditKind plan requestedPlan requestedDesign publishedAt printed printedGuests requestedPrintedGuests oldLimits changeLog namesUnlocked datesUnlocked"
     );
     const customs = await Template.find({ reservedFor: { $in: users.map((u) => String(u.email).toLowerCase()) } });
     res.json({
@@ -294,7 +318,7 @@ async function updateUserAccount(req, res) {
     await user.save();
 
     const invitations = await Invitation.find({ owner: user._id, status: { $ne: "archived" } }).select(
-        "owner partnerOne partnerTwo celebrant age companyName eventTitle eventType status eventDate ceremonies timeZone creditUsed creditKind plan requestedPlan requestedDesign publishedAt printed changeLog namesUnlocked datesUnlocked"
+        "owner partnerOne partnerTwo celebrant age companyName eventTitle eventType status eventDate ceremonies timeZone creditUsed creditKind plan requestedPlan requestedDesign publishedAt printed printedGuests requestedPrintedGuests oldLimits changeLog namesUnlocked datesUnlocked"
     );
     const customs = await Template.find({ reservedFor: String(user.email).toLowerCase() });
     res.json({ success: true, user: await accountJSON(user, invitations, customs) });
@@ -323,7 +347,7 @@ async function activateAccount(req, res) {
     user.requestedPlan = undefined;
     await user.save();
     const invitations = await Invitation.find({ owner: user._id, status: { $ne: "archived" } }).select(
-        "owner partnerOne partnerTwo celebrant age companyName eventTitle eventType status eventDate ceremonies timeZone creditUsed creditKind plan requestedPlan requestedDesign publishedAt printed changeLog namesUnlocked datesUnlocked"
+        "owner partnerOne partnerTwo celebrant age companyName eventTitle eventType status eventDate ceremonies timeZone creditUsed creditKind plan requestedPlan requestedDesign publishedAt printed printedGuests requestedPrintedGuests oldLimits changeLog namesUnlocked datesUnlocked"
     );
     const customs = await Template.find({ reservedFor: String(user.email).toLowerCase() });
     res.json({ success: true, user: await accountJSON(user, invitations, customs) });
@@ -336,7 +360,7 @@ async function activateUpgrade(req, res) {
     const wanted = invitation.requestedPlan;
     if (![...PAID, "printed"].includes(wanted)) throw new AppError(400, "This invitation isn't waiting for an upgrade.", undefined, "not_waiting");
     await switchOnPackage(invitation, wanted);
-    res.json({ success: true, invitation: invitationSummary(invitation), message: `${NAMES[wanted]} activated.` });
+    res.json({ success: true, invitation: invitationSummary(invitation), message: wanted === "printed" ? `${NAMES.printed} activated for ${invitation.printedGuests} guests.` : `${NAMES[wanted]} activated.` });
 }
 
 async function findInvitation(id) {
@@ -349,8 +373,15 @@ async function findInvitation(id) {
 // Switches a paid package on for one invitation (the couple has paid): its package, and the
 // Premium design they asked for, if any. Upgrading the free invitation (published with the free
 // card) gives the account's free card back.
-async function switchOnPackage(invitation, wanted) {
+async function switchOnPackage(invitation, wanted, printedGuests) {
     const wasFreeCard = invitation.paidKind() === "free";
+    if (wanted === "printed") {
+        // The guests they asked for (or the admin chose), never fewer than they already had
+        const asked = printedGuests || (invitation.requestedPlan === "printed" ? invitation.requestedPrintedGuests : null) || PRINTED.included;
+        const had = invitation.plan === "printed" || invitation.isPaid() ? printedGuestsOf(invitation) : PRINTED.included;
+        invitation.printedGuests = Math.max(asked, had);
+        invitation.requestedPrintedGuests = undefined;
+    }
     invitation.plan = wanted;
     if (invitation.isPaid()) invitation.creditKind = wanted === "printed" ? "printed" : "premium";
     // The Premium design they chose switches in now, with its reply-by date (a date that has passed
@@ -493,10 +524,15 @@ async function givePackage(req, res) {
     const plan = req.body?.plan;
     const allowed = packagesFor(invitation, owner);
     if (invitation.hasEnded()) throw new AppError(400, "This event has already taken place.", undefined, "finished");
+    let guests;
+    if (plan === "printed" && req.body?.guests !== undefined) {
+        guests = printedGuestsFrom(req.body.guests);
+        if (!guests) throw new AppError(400, `Choose from ${PRINTED.included} to ${PRINTED.max} guests.`, { guests: `${PRINTED.included} to ${PRINTED.max}.` });
+    }
     if (!allowed.includes(plan)) {
         throw new AppError(400, allowed.length ? `Choose ${allowed.map((p) => NAMES[p]).join(" or ")}.` : "This invitation already has its package.", { plan: "Choose a higher package." }, "bad_plan");
     }
-    await switchOnPackage(invitation, plan);
+    await switchOnPackage(invitation, plan, guests);
     res.json({ success: true, invitation: { ...invitationSummary(invitation), package: plan, canGive: packagesFor(invitation, owner) }, message: `${NAMES[plan]} switched on.` });
 }
 

@@ -70,7 +70,7 @@ test.describe('Packages per invitation', () => {
     await expect(page.getByText('Free card: 1 left')).toBeVisible()
     const inv = (await ok(`/invitations/${id}`, { token: c.token })).invitation
     expect(inv.limits.plan).toBe('premium')
-    expect(inv.limits.guests).toBe(150)
+    expect(inv.limits.guests).toBe(50)
     expect(inv.templateKey).toBe(FREE_DESIGN) // kept its design
   })
 
@@ -157,7 +157,7 @@ test.describe('Packages per invitation', () => {
 })
 
 test.describe('Printed Cards', () => {
-  test('PRT-02 / PRT-03 / PRT-04 start printed cards, pay Rs. 1,000 for the QR code, then publish', async ({ page, browser }) => {
+  test('PRT-02 / PRT-03 / PRT-04 start printed cards, choose 100 guests (Rs. 1,500), pay, then publish', async ({ page, browser }) => {
     const c = await couple()
     await signIn(page, c)
     await page.goto('/dashboard')
@@ -171,10 +171,15 @@ test.describe('Printed Cards', () => {
     await ok(`/invitations/${id}`, { method: 'PATCH', token: c.token, body: { partnerOne: 'Paper', partnerTwo: 'Cards', eventDate: day(50), eventTime: '17:00', venueName: 'Cinnamon Grand', rsvpDeadline: day(40) } })
     await page.reload()
     await settled(page)
-    await expect(page.getByText('Printed Cards is Rs. 1,000 for one QR code.')).toBeVisible()
-    await page.getByRole('button', { name: 'Pay for printed cards · Rs. 1,000' }).click()
-    await upgradeDialog(page).getByRole('button', { name: 'Continue to payment' }).click()
+    await expect(page.getByText('Printed Cards is Rs. 1,000 for one QR code and 75 guests')).toBeVisible()
+    await page.getByRole('button', { name: 'Pay for printed cards · from Rs. 1,000' }).click()
+    // PRT-05: they choose how many guests: 75 included, Rs. 20 for each one more
+    const pay = upgradeDialog(page)
+    await pay.getByLabel('Number of guests').fill('100')
+    await expect(pay).toContainText('Rs. 1,500')
+    await pay.getByRole('button', { name: 'Continue to payment' }).click()
     await adminActivates(browser, c.email)
+    expect((await ok(`/invitations/${id}`, { token: c.token })).invitation.limits.guests).toBe(100)
     await page.reload()
     await settled(page)
     await page.getByRole('button', { name: 'Publish', exact: true }).click()

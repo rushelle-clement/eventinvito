@@ -358,15 +358,19 @@ function GuestFormModal({ invitationId, guest, language = 'en', guests = [], eve
               form.cardType === 'physical'
                 ? language === 'si'
                   ? 'e.g. අමල් පෙරේරා මහතා සහ මහත්මිය'
-                  : 'e.g. Mr. & Mrs. Amal Perera and family'
+                  : language === 'ta'
+                    ? 'e.g. திரு. திருமதி அமல் பெரேரா குடும்பத்தினர்'
+                    : 'e.g. Mr. & Mrs. Amal Perera and family'
                 : language === 'si'
                   ? 'Optional, e.g. අමල් පෙරේරා මහතා සහ මහත්මිය'
-                  : 'Optional, e.g. Mr. & Mrs. Amal Perera and family',
+                  : language === 'ta'
+                    ? 'Optional, e.g. திரு. திருமதி அமல் பெரேரா குடும்பத்தினர்'
+                    : 'Optional, e.g. Mr. & Mrs. Amal Perera and family',
           })}
           <p className="mt-1.5 text-body-sm text-on-surface-variant">
             {form.cardType === 'physical'
               ? 'The name written on their card. Guests type it on the QR page to find themselves, so it must be different for each card.'
-              : `Shown on their invitation instead of the guest name${language === 'si' ? ' — write it in Sinhala here' : ''}. You can also type it yourself.`}
+              : `Shown on their invitation instead of the guest name${language === 'si' ? ' — write it in Sinhala here' : language === 'ta' ? ' — write it in Tamil here' : ''}. You can also type it yourself.`}
           </p>
           <p className="mt-2 rounded-lg bg-surface-container-low px-3 py-2 text-body-sm text-espresso" lang={language}>
             Their invitation will say: <strong>{STRINGS[language]?.dear?.((form.displayName || form.name).trim() || '…') ?? `Dear ${form.displayName || form.name}`}</strong>
@@ -1361,7 +1365,8 @@ export default function ManageGuests() {
     stats[0].note = `of ${limits.guests} in ${limits.planName}`
   }
 
-  // The package sets the guest limit (Simple Card 50, Premium 150, Premium Plus 300, Signature 500)
+  // The package sets the guest limit (Simple Card 25, Premium 50, Premium Plus 100, Signature 200;
+  // Printed Cards 75, or the count they paid for)
   // and whether the list can be downloaded as Excel (Premium Plus and Signature)
   const guestLimit = limits.guests
   const full = Boolean(guestLimit) && guests.length >= guestLimit
@@ -1476,14 +1481,24 @@ export default function ManageGuests() {
           <Info size={18} className="mt-0.5 shrink-0 text-gold-text" aria-hidden="true" />
           <span>
             You’ve added all {guestLimit} guests your {limits.planName} package includes.{' '}
-            {guestLimit < 500 && (
+            {limits.plan === 'printed' ? (
               <>
-                To invite more,{' '}
-                <a href="/#pricing" className="font-semibold text-gold-text underline underline-offset-2">
-                  see the packages
-                </a>
+                Need more? Each extra guest is Rs. 20:{' '}
+                <Link to="/dashboard" className="font-semibold text-gold-text underline underline-offset-2">
+                  add more guests from your dashboard
+                </Link>
                 .
               </>
+            ) : (
+              limits.plan !== 'signature' && (
+                <>
+                  To invite more,{' '}
+                  <a href="/#pricing" className="font-semibold text-gold-text underline underline-offset-2">
+                    see the packages
+                  </a>
+                  .
+                </>
+              )
             )}
           </span>
         </p>
@@ -1770,8 +1785,10 @@ export default function ManageGuests() {
                     <div className="min-w-0">
                       <p className="text-title-md text-espresso [overflow-wrap:anywhere]">{g.name}</p>
                       {g.displayName && g.displayName !== g.name && <p className="text-body-sm text-espresso [overflow-wrap:anywhere]" lang={invitation.language}>{g.displayName}</p>}
-                      {!g.displayName && invitation.language === 'si' && (
-                        <p className="truncate text-body-sm text-on-surface-variant italic">No Sinhala name yet: the invitation will show “{g.name}”</p>
+                      {!g.displayName && (invitation.language === 'si' || invitation.language === 'ta') && (
+                        <p className="truncate text-body-sm text-on-surface-variant italic">
+                          No {invitation.language === 'si' ? 'Sinhala' : 'Tamil'} name yet: the invitation will show “{g.name}”
+                        </p>
                       )}
                       {g.group && can.groups && (
                         <button
@@ -2008,7 +2025,7 @@ export default function ManageGuests() {
           <div className="px-5 py-5">
             <p className="text-body-md text-on-surface-variant">
               {UPGRADE[modal.reason]?.text ||
-                `${limits.planName || 'Your package'} includes up to ${guestLimit} guests per invitation. Premium includes 150, Premium Plus 300 and Signature 500.`}
+                `${limits.planName || 'Your package'} includes up to ${guestLimit} guests per invitation. Premium includes 50, Premium Plus 100 and Signature 200.`}
             </p>
             <UpgradeContact className="mt-3" />
           </div>

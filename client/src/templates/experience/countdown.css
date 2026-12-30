@@ -1,0 +1,44 @@
+/* The countdown before the reply form (Countdown.jsx). It sits inside every design, so it takes the
+   design's colours: numbers in its accent colour and heading font, labels in the surrounding text
+   colour. The --ei- variables come from the design (InvitationExperience); the editor's preview
+   falls back to the text colour. */
+.ei-countdown {
+  margin: 4px auto 22px;
+  max-width: 420px;
+  text-align: center;
+  color: inherit;
+}
+.ei-countdown-heading {
+  margin-bottom: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.ei-countdown:not(:lang(en)) .ei-countdown-heading { letter-spacing: normal; text-transform: none; font-size: 14px; }
+.ei-countdown-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ei-countdown-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 4px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+.ei-countdown-num {
+  font-family: var(--ei-heading-font, inherit);
+  font-size: clamp(26px, 8vw, 36px);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ei-accent-text, currentColor);
+  font-variant-numeric: tabular-nums;
+}
+.ei-countdown-label { margin-top: 6px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.72; }
+.ei-countdown:not(:lang(en)) .ei-countdown-label { letter-spacing: normal; text-transform: none; font-size: 12px; }
+.ei-countdown-today { font-family: var(--ei-heading-font, inherit); font-size: 26px; font-weight: 600; color: var(--ei-accent-text, currentColor); }
+
+/* Its own block above the reply section (CountdownBlock.jsx): a copy of that section's frame */
+.ei-countdown-block .ei-countdown { margin: 0 auto; }
+.ei-countdown-card { margin-bottom: 0; }

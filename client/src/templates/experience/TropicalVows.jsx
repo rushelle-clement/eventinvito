@@ -2,18 +2,21 @@
 // golden yellow on ivory (heliconia, red and pink ginger, anthurium, monstera and palm).
 //
 // Opening ("Into the garden"): a soft tropical garden at golden hour. Curtains of leaves and
-// flowers slide in from both sides and sway; a hanging heliconia drops in from the top; petals
-// drift. A card crowned with tropical flowers appears with the guest's name, the couple's names,
-// the date, the venue and "Open Invitation". Tapping it starts the music (if chosen): the leaves
-// sweep apart, the heliconia lifts away, petals scatter and the invitation opens.
+// flowers slide in from both sides and sway; a few petals drift. A card crowned with tropical
+// flowers appears with the guest's name, the couple's names, the date, the venue and "Open
+// Invitation". Tapping it starts the music (if chosen): the leaves sweep apart, petals scatter
+// and the invitation opens.
+//
+// The invitation: ivory cards over the soft tropical garden (it stays put as guests scroll), one
+// flower crown on the names card, and all the details together in one card.
 //
 // The flowers and leaves are watercolour illustration in /public/tropical-vows (transparent WebP).
 
 import { useEffect, useRef, useState } from 'react'
-import { CalendarDays, Clock, MapPin, Shirt } from 'lucide-react'
 import Reveal from './Reveal'
+import { EventDetails } from './DetailLayouts'
 import MusicButton from './MusicButton'
-import { ceremonyList, names, prefersReducedMotion, timeRange, galleryClass } from './shared'
+import { names, prefersReducedMotion, galleryClass } from './shared'
 import { formatDate } from '../strings'
 import { DriftingPieces } from './floralParts'
 import './tropicalVows.css'
@@ -75,8 +78,6 @@ export default function TropicalVows({ invitation, guestName, rsvp, music, t, la
   }
 
   const date = formatDate(invitation.eventDate, lang)
-  const time = timeRange(invitation.eventTime, invitation.endTime, lang)
-  const ceremonies = ceremonyList(invitation, lang)
   const photos = invitation.photos || []
   const local = latin ? '' : 'is-local'
 
@@ -92,7 +93,7 @@ export default function TropicalVows({ invitation, guestName, rsvp, music, t, la
             </picture>
           </div>
           <span className="tv-glow" aria-hidden="true" />
-          {!poster && <DriftingPieces srcs={PETALS} count={7} className="tv-open-drift" duration={[11, 18]} />}
+          {!poster && <DriftingPieces srcs={PETALS} count={4} className="tv-open-drift" duration={[12, 19]} />}
 
           <div className="tv-curtains" aria-hidden="true">
             <span className="tv-curtain left">
@@ -100,9 +101,6 @@ export default function TropicalVows({ invitation, guestName, rsvp, music, t, la
             </span>
             <span className="tv-curtain right">
               <img src={img('leaves-right')} alt="" decoding="async" />
-            </span>
-            <span className="tv-heliconia">
-              <img src={img('hanging-heliconia')} alt="" decoding="async" />
             </span>
           </div>
 
@@ -136,10 +134,14 @@ export default function TropicalVows({ invitation, guestName, rsvp, music, t, la
       {/* ---------- The invitation ---------- */}
       {phase !== 'closed' && (
         <main className={`tv-invite ${phase === 'revealing' ? 'is-entering' : ''}`} lang={lang}>
-          <DriftingPieces srcs={PETALS} count={6} className="tv-invite-drift" duration={[16, 26]} />
+          {/* the garden at golden hour behind the cards, staying in place as guests scroll */}
+          <div className="tv-invite-bg" aria-hidden="true">
+            <picture>
+              <source media="(min-aspect-ratio: 1/1)" srcSet={img('bg-wide')} />
+              <img src={img('bg-tall')} alt="" decoding="async" />
+            </picture>
+          </div>
           <section className="tv-section tv-hero">
-            <img className="tv-corner tl" src={img('corner')} alt="" aria-hidden="true" decoding="async" />
-            <img className="tv-corner br" src={img('corner')} alt="" aria-hidden="true" decoding="async" />
             <div className="tv-card">
               <img className="tv-crown" src={img('crown')} alt="" aria-hidden="true" decoding="async" />
               <div className="tv-card-body">
@@ -175,71 +177,12 @@ export default function TropicalVows({ invitation, guestName, rsvp, music, t, la
             </div>
           </section>
 
+          {/* the date, time, venue, dress code and celebrations together, in one card */}
           <section className="tv-section">
-            <div className="tv-details">
-              <Reveal className="tv-panel">
-                <CalendarDays className="tv-icon" size={20} aria-hidden="true" />
-                <p className={`tv-eyebrow ${local}`}>{t.when}</p>
-                <p className="tv-panel-title">{date || '—'}</p>
-                {time && (
-                  <p className="tv-sub inline-flex items-center gap-2">
-                    <Clock size={15} aria-hidden="true" /> {time}
-                  </p>
-                )}
-              </Reveal>
-              <Reveal className="tv-panel" delay={120}>
-                <MapPin className="tv-icon" size={20} aria-hidden="true" />
-                <p className={`tv-eyebrow ${local}`}>{t.where}</p>
-                <p className="tv-panel-title">{invitation.venueName || '—'}</p>
-                {invitation.address && <p className="tv-sub">{invitation.address}</p>}
-                {invitation.mapUrl && (
-                  <a href={invitation.mapUrl} target="_blank" rel="noopener noreferrer" className="tv-link">
-                    {t.viewMap}
-                  </a>
-                )}
-              </Reveal>
+            <div className="tv-panel tv-all">
+              <EventDetails variant="timeline" invitation={invitation} t={t} lang={lang} />
             </div>
-            {invitation.dressCode && (
-              <Reveal className="mt-6 text-center">
-                <p className="tv-sub inline-flex items-center gap-2">
-                  <Shirt size={15} aria-hidden="true" /> {t.dressCode}: {invitation.dressCode}
-                </p>
-              </Reveal>
-            )}
           </section>
-
-          {/* Optional: church ceremony, Poruwa ceremony, homecoming, reception… */}
-          {ceremonies.length > 0 && (
-            <section className="tv-section" aria-labelledby="tv-cer-h">
-              <Reveal className="tv-panel">
-                <img className="tv-panel-flower" src={img('anthurium')} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-                <h2 id="tv-cer-h" className={`tv-eyebrow ${local}`}>
-                  {t.programme}
-                </h2>
-                <ol className="tv-ceremonies">
-                  {ceremonies.map((c, i) => (
-                    <li key={`${c.name}-${i}`}>
-                      <p className="tv-cer-name">{c.name}</p>
-                      {(c.dateText || c.timeText) && (
-                        <p className="tv-cer-when">
-                          {c.dateText && <span className="whitespace-nowrap">{c.dateText}</span>}
-                          {c.dateText && c.timeText && ' · '}
-                          {c.timeText && <span className="whitespace-nowrap">{c.timeText}</span>}
-                        </p>
-                      )}
-                      {c.venue && <p className="tv-sub">{c.venue}</p>}
-                      {c.mapUrl && (
-                        <a href={c.mapUrl} target="_blank" rel="noopener noreferrer" className="tv-link ei-cer-map">
-                          {t.viewMap}
-                        </a>
-                      )}
-                      {c.note && <p className="tv-sub italic">{c.note}</p>}
-                    </li>
-                  ))}
-                </ol>
-              </Reveal>
-            </section>
-          )}
 
           {photos.length > 0 && (
             <section className="tv-section" aria-label={t.ourMoments}>
@@ -258,7 +201,6 @@ export default function TropicalVows({ invitation, guestName, rsvp, music, t, la
 
           <section className="tv-section tv-last" aria-labelledby="tv-rsvp-h">
             <Reveal className="tv-panel tv-rsvp">
-              <img className="tv-bouquet" src={img('bouquet')} alt="" aria-hidden="true" loading="lazy" decoding="async" />
               <p className={`tv-eyebrow ${local}`}>{t.kindlyReply}</p>
               <h2 id="tv-rsvp-h" className="tv-panel-title big">
                 {t.rsvpPrompt}
@@ -270,7 +212,6 @@ export default function TropicalVows({ invitation, guestName, rsvp, music, t, la
               <p className="tv-sign">
                 {one} {t.and} {two}
               </p>
-              <img className="tv-sign-spray" src={img('spray')} alt="" aria-hidden="true" loading="lazy" decoding="async" />
               {guestName && (
                 <p className="mx-auto mt-4 max-w-sm text-[12px]" style={{ color: 'var(--ei-muted)' }}>
                   {t.personalNote(guestName)}

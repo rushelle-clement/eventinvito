@@ -45,6 +45,8 @@ const PoruwaSketch = design(loadSketchWedding, (m) => ({ default: m.PoruwaSketch
 const ChapelSketch = design(loadSketchWedding, (m) => ({ default: m.ChapelSketch }))
 const GardenNikah = design(loadSketchWedding, (m) => ({ default: m.GardenNikah }))
 const RingCeremony = design(loadSketchWedding, (m) => ({ default: m.RingCeremony }))
+const ManavaraiSketch = design(loadSketchWedding, (m) => ({ default: m.ManavaraiSketch }))
+const Arasi = design(() => import('./Arasi'))
 const WatercolourGarden = design(() => import('./WatercolourGarden'))
 const BotanicalJournal = design(() => import('./BotanicalJournal'))
 const MidnightGarden = design(() => import('./MidnightGarden'))
@@ -57,6 +59,13 @@ const GateFold = design(() => import('./GateFold'))
 const MirrorPampas = design(() => import('./MirrorPampas'))
 const BlushArch = design(() => import('./BlushArch'))
 const RosePath = design(() => import('./RosePath'))
+const LittlePrincess = design(() => import('./LittlePrincess'))
+const TempleLake = design(() => import('./TempleLake'))
+const TempleLakeCard = design(() => import('./TempleLakeCard'))
+const Mayil = design(() => import('./Mayil'))
+const NoirPeony = design(() => import('./NoirPeony'))
+const Gopuram = design(() => import('./Gopuram'))
+const Thoranam = design(() => import('./Thoranam'))
 const loadFirstBirthday = () => import('./FirstBirthday')
 const FirstBirthdayPink = design(loadFirstBirthday, (m) => ({ default: m.FirstBirthdayPink }))
 const FirstBirthdayBlue = design(loadFirstBirthday, (m) => ({ default: m.FirstBirthdayBlue }))
@@ -97,6 +106,11 @@ export const EXPERIENCES = {
   'chapel-sketch': ChapelSketch,
   'garden-nikah': GardenNikah,
   'ring-ceremony': RingCeremony,
+  'manavarai-sketch': ManavaraiSketch,
+  'arasi': Arasi,
+  // Noir Peony (NoirPeony.jsx): the same black-and-gold peony card for a wedding and a birthday
+  'noir-peony': NoirPeony,
+  'noir-peony-birthday': NoirPeony,
   'watercolour-garden': WatercolourGarden,
   'botanical-journal': BotanicalJournal,
   'midnight-garden': MidnightGarden,
@@ -120,6 +134,12 @@ export const EXPERIENCES = {
   'balloon-bash': BirthdayParty,
   'ocean-adventure': BirthdayParty,
   'fairy-garden': BirthdayParty,
+  'little-princess': LittlePrincess,
+  'temple-lake': TempleLake,
+  'temple-lake-card': TempleLakeCard,
+  'mayil': Mayil,
+  'gopuram': Gopuram,
+  'thoranam': Thoranam,
   'midnight-gala': BirthdayParty,
   'rose-wish': BirthdayParty,
   'midnight-glam': BirthdayParty,
